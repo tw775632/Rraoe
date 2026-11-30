@@ -4,18 +4,50 @@
         <meta charset="UTF-8">
         <title>chat</title>
         <style>
+            #app {
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+            }
+
+            #pageContainer {
+                flex: 1;
+                overflow: hidden;
+                position: relative;
+            }
+            .page {
+                display:none;
+                height:100%;
+                overflow-y: auto;
+            }
+            .page.active {
+                display: block;
+            }
+            #bottomBar{
+                flex-shrink:0;
+                display:flex;
+                justify-content: space-around;
+                padding: 10px 0;
+                border-top: 1px solid #ccc;
+            }
+            #bottomBar button {
+                flex: 1;
+                padding: 10px;
+                border: none;
+                background: none;
+                font-size:14px;
+            }
+            
             body {
                 margin: 0;
                 height: 100vh;
             }
             #chatPage {
                 height: 100%;
+            }
+               #chatPage.active{
                 display: flex;
                 flex-direction: column;
-            }
-            #chatArea {
-                flex: 1;
-                overflow-y: auto;
             }
             #inputArea {
                 flex-shrink: 0;
@@ -30,6 +62,7 @@
                 flex-wrap: wrap;
                 gap: 10px;
                 padding: 10px;
+            }
             
             #wordTools textarea {
                 flex-basis: 100%;
@@ -39,31 +72,65 @@
             #wordTools input {
                 flex: 0 0 auto;
             }
-            }
+            
     </style>
 
 <body>
-<div id = "chatPage">
-    <div id = "chatArea">
-        <div id="messages"></div>
+    <div id="app"><!--app container-->
+        <div id="pageContainer"><!--page now-->
+        <div id="homePage"class="page active">主页面</div>
+
+        <div id = "chatPage"class="page">
+            <div id = "chatArea">
+                <div id="messages"></div>
     </div>
+
     <div id = "inputArea">
-    <input id="input" type="text" placeholder="talking something"><!--消息显示区-->>
-    <button id="send">Send</button><!--输入按钮-->
-    <button id="peerSend">peerSend</button><!--peer回复按钮-->
+        <input id="input" type="text" placeholder="talking something"><!--消息显示区-->
+        <button id="send">Send</button><!--输入按钮-->
+        <button id="peerSend">peerSend</button><!--peer回复按钮-->
+    </div>
+
+    <div id = "wordTools">
+        <textarea id="wordsInput"></textarea><!--字卡库框-->
+        <button id="saveWords"> 保存字卡</button><!--保存字卡按钮-->
+        <button id="exportBtn"> 导出文件</button>  <!--导出文件按钮-->
+        <button id="exportWordsBtn"> 导出字卡</button><!--导出字卡按钮-->
+        <input type="file" id="importFile" accept=".json"><!--导入文件输入框-->
+        <button id="importBtn"> 导入文件</button><!--导入文件按钮-->
+        </div>
+    </div>
+
+        <div id="collectionsPage"class="page"></div>
+        <div id="settingPage"class="page"></div>
 </div>
-<div id = "wordTools">
-    <textarea id="wordsInput"></textarea><!--字卡库框-->
-    <button id="saveWords"> 保存字卡</button><!--保存字卡按钮-->
-    <button id="exportBtn"> 导出文件</button>  <!--导出文件按钮-->
-    <button id="exportWordsBtn"> 导出字卡</button><!--导出字卡按钮-->
-    <input type="file" id="importFile" accept=".json"><!--导入文件输入框-->
-    <button id="importBtn"> 导入文件</button><!--导入文件按钮-->
+
+    <div id="bottomBar">
+        <button class="barBtn" data-page="homePage">主页面</button>
+        <button class="barBtn" data-page="collectionsPage">字卡编辑</button>
+        <button class="barBtn" data-page="settingPage">设置</button>
+
     </div>
 </div>
 <script src="db.js"></script>
 <script src="tarot.js"></script>  <!--塔罗牌库-->
 <script>
+//页面
+const pages = document.querySelectorAll(".page")
+const barBtn = document.querySelectorAll(".barBtn");
+
+function showPage(pageId){
+    pages.forEach(function(page){
+        page.classList.remove("active");
+    });
+    document.getElementById(pageId).classList.add("active");
+}
+
+barBtn.forEach(function(btn){
+    btn.addEventListener("click",function(){
+        showPage(btn.dataset.page);
+    });
+});
     //词库
         let wordGroups = {
             "问候":["你好","晚上好"],
