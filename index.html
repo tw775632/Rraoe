@@ -141,10 +141,11 @@ barBtn.forEach(function(btn){
     });
 });
     //词库
-        let wordGroups = {
-            "问候":["你好","晚上好"],
-            "回应":["我在","是我"]
-        };
+        let wordGroups = [
+            {name:"未分组",words:[]},
+            {name:"问候",words:["你好","晚上好"]},
+            {name:"回应",words:["我在","是我"]}
+        ];
 
 
     let messagesData = [];//消息数据
@@ -206,10 +207,21 @@ await openDB();
  //read collections
 const savedGroups = await loadData("collections","all");
         if(savedGroups !== null && savedGroups !== undefined){
-            wordGroups = savedGroups;
+            if (Array.isArray(savedGroups)){
+                wordGroups = savedGroups;
+            }else{
+                wordGroups = Object.entries(savedGroups).map(function(pair){
+                    return {name:pair[0],words:pair[1]};
+                });
+            }
         }
-    wordsInput.value = Object.entries(wordGroups).map(function(pair){
-        return pair[0]+":"+pair[1].join(",");
+        wordGroup = wordGroups.filter(function(g){
+            return g.name !== "未分组";
+        });
+            wordGroups.unshift({name:"未分组",words:[]});
+        
+    wordsInput.value = wordGroups.map(function(group){
+        return group.name+":"+group.words.join(",");
     }).join("\n");
 
   //把读出来的消息从重新显示到页面上
@@ -228,7 +240,9 @@ renderMessages();
         messages.appendChild(div);
 
         //随机回复
-        const allWords = Object.values(wordGroups).flat();
+        const allWords = wordGroups.flatMap(function(group){
+            return group.words
+            ;});
         const totalPool = allWords.map(function(w){ return {kind:"word",value:w};})
         .concat(tarotDeck.map(function(c){ return {kind:"tarotCard",value:c};}));
         const picked = totalPool[Math.floor(Math.random()*totalPool.length)];
@@ -247,7 +261,9 @@ renderMessages();
     });
         //让peer回复一条消息
 async function peerSendOne() {
-    const allWords = Object.values(wordGroups).flat();
+    const allWords = wordGroups.flatMap(function(group){
+            return group.words
+            ;});
     const reply =allWords[Math.floor(Math.random()*allWords.length)];
     messagesData.push({ who:"peer",text:reply, time:new Date().toLocaleString() });
     await saveData("messages","all",messagesData);
@@ -286,7 +302,7 @@ input.addEventListener("keydown",function(event){
 
     //保存字卡函数
     document.getElementById("saveWords").addEventListener("click",async function() {
-        const newGroups = {};
+        const newGroups = [];
         wordsInput.value.split("\n").forEach(function(line){
          if (line.trim() === "") return;
             const parts =line.split(":");
@@ -296,12 +312,14 @@ input.addEventListener("keydown",function(event){
         }).filter(function(w){
             return w !== "";
         });
-            newGroups[name] = words;
+            newGroups.push({name:name,words:words});
     });        
+    if(newGroups.some(g=>g.name === "未分组" )){
+        newGroups.unshift({name:"未分组",words:[]});
+    }
         wordGroups =newGroups;
         //保存字卡
         await saveData("collections","all",wordGroups);
-
 });
 chatArea.scrollTop = chatArea.scrollHeight;
 
@@ -347,41 +365,56 @@ chatArea.scrollTop = chatArea.scrollHeight;
         },1000);
     });
 //导入文件函数
-document.getElementById("importBtn").addEventListener("click",function(){
-    //step1: get file
-    const file =document.getElementById("importFile").files[0];
-    if(!file) {
+document.getElementById("importBtn").addEventListener("click", async function() {
+    const file = document.getElementById("importFile").files[0];
+    if (!file) {
         alert("请选择文件");
         return;
     }
-    //step2: read file
+
     const reader = new FileReader();
-    reader.onload =function(event){ //text in file
-        const text = event.target.result;
-    //step3:parse json and send back
-    }
-    reader.readAsText(file);//read file as text
+    reader.readAsText(file);
 
-    reader.onload =async function(event){ //json in file
+    reader.onload = async function(event) {
         const text = event.target.result;
-        console.log(text); //print json text
-//prase text as json object
-        const data = JSON.parse(text);
-        if(data.wordGroups !== undefined){
-            wordGroups = data.wordGroups;
-            await saveData("collections","all",wordGroups);
+        let data;
+        try {
+            data = JSON.parse(text);                 // 解析 JSON，格式不对就报错
+        } catch (e) {
+            alert("文件不是合法 JSON");
+            return;
         }
-        if(data.messagesData !== undefined){
-            messagesData = data.messagesData || [];//update messagesData
-            await saveData("messages","all",messagesData);
-        }
-        renderMessages();
-        wordsInput.value =Object.entries(wordGroups).map(function(pair){
-            return pair[0] + ":" +pair[1].join(",");
-        }).join("\n");
-    }
-});
 
+        // 导入字卡：兼容旧对象格式和新数组格式
+        if (data.wordGroups !== undefined) {
+            if (Array.isArray(data.wordGroups)) {
+                wordGroups = data.wordGroups;        // 新格式：数组，直接用
+            } else {
+                wordGroups = Object.entries(data.wordGroups).map(function(pair) {
+                    return { name: pair[0], words: pair[1] };   // 旧格式：对象转数组
+                });
+            }
+           wordGroups = wordGroups.filter(function(g){
+            return g.name !== "未分组";
+           });
+           wordGroups.unshift({name:"未分组",words:[]});
+        
+            await saveData("collections", "all", wordGroups);
+        }
+
+        // 导入消息
+        if (data.messagesData !== undefined) {
+            messagesData = data.messagesData;
+            await saveData("messages", "all", messagesData);
+        }
+
+        renderMessages();                            // 统一重绘
+
+        wordsInput.value = wordGroups.map(function(group) {
+            return group.name + ": " + group.words.join(", ");
+        }).join("\n");                               // 字卡框按数组格式填
+    }
+    });
     </script>
 </body>
 </html>
