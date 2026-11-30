@@ -61,42 +61,15 @@
     <button id="importBtn"> 导入文件</button><!--导入文件按钮-->
     </div>
 </div>
-
-
-    <script>
+<script src="db.js"></script>
+<script src="tarot.js"></script>  <!--塔罗牌库-->
+<script>
     //词库
         let wordGroups = {
             "问候":["你好","晚上好"],
             "回应":["我在","是我"]
         };
-    //塔罗牌库
-    const tarotNames = [
-//major Arcana
-    "愚人", "魔术师", "女祭司", "皇帝","女皇", "教皇", "恋人",
-    "战车", "力量", "隐士", "命运之轮", "正义", "倒吊人",
-    "死神", "节制", "恶魔", "高塔", "星星", "月亮",
-    "太阳", "审判", "世界",
-     // 权杖
-    "权杖Ace", "权杖二", "权杖三", "权杖四", "权杖五", "权杖六",
-    "权杖七", "权杖八", "权杖九", "权杖十",
-    "权杖侍从", "权杖骑士", "权杖王后", "权杖国王",
-    // 宝剑
-    "宝剑Ace", "宝剑二", "宝剑三", "宝剑四", "宝剑五", "宝剑六",
-    "宝剑七", "宝剑八", "宝剑九", "宝剑十",
-    "宝剑侍从", "宝剑骑士", "宝剑王后", "宝剑国王",
-    // 圣杯
-    "圣杯Ace", "圣杯二", "圣杯三", "圣杯四", "圣杯五", "圣杯六",
-    "圣杯七", "圣杯八", "圣杯九", "圣杯十",
-    "圣杯侍从", "圣杯骑士", "圣杯王后", "圣杯国王",
-    // 星币
-    "星币Ace", "星币二", "星币三", "星币四", "星币五", "星币六",
-    "星币七", "星币八", "星币九", "星币十",
-    "星币侍从", "星币骑士", "星币王后", "星币国王"
-    ];
 
-const tarotDeck = tarotNames.map(function(name){
-    return { name: name };
-});
 
     let messagesData = [];//消息数据
 
@@ -133,11 +106,11 @@ const tarotDeck = tarotNames.map(function(name){
                 }
             }
                     div.style.touchAction = "manipulation";
-                    div.addEventListener("dblclick",function(){
+                    div.addEventListener("dblclick",async function(){
                         const note = prompt("注释",msg.note||"");
                         if(note === null) return;
                         msg.note = note;
-                        localStorage.setItem("messagesData",JSON.stringify(messagesData));
+                        await saveData("messages","all",messagesData);
                         renderMessages();
                     })
                   messages.appendChild(div);
@@ -146,31 +119,34 @@ const tarotDeck = tarotNames.map(function(name){
                 chatArea.scrollTop = chatArea.scrollHeight;
                 }
 
-    const savedGroups = localStorage.getItem("wordGroups");
-        if(savedGroups !== null){
-            wordGroups = JSON.parse(savedGroups);
+    //从indexDB加载消息数据
+(async function() {
+await openDB();
+//read messages
+    const saveMessages = await loadData("messages","all");
+        if(saveMessages !== null && saveMessages !== undefined){
+        messagesData = saveMessages;
+    }
+ //read collections
+const savedGroups = await loadData("collections","all");
+        if(savedGroups !== null && savedGroups !== undefined){
+            wordGroups = savedGroups;
         }
-        wordsInput.value = Object.entries(wordGroups).map(function(pair){
-            return pair[0]+":"+pair[1].join(",");
-        }).join("\n");
-        input.focus();
+    wordsInput.value = Object.entries(wordGroups).map(function(pair){
+        return pair[0]+":"+pair[1].join(",");
+    }).join("\n");
 
-    //从localStorage加载消息数据
- const saved = localStorage.getItem("messagesData");
- if(saved !== null){
-    messagesData = JSON.parse(saved);
- }
-    //把读出来的消息从重新显示到页面上
-    renderMessages();
-    
+  //把读出来的消息从重新显示到页面上
+renderMessages();
+    })();
 //发送函数
-    sendBtn.addEventListener("click",function() {
+    sendBtn.addEventListener("click",async function() {
         const text =input.value;
         if(text.trim() === "") return;
 
         //保存消息数据
         messagesData.push({ who:"user",text:text, time:new Date().toLocaleString() });
-        localStorage.setItem("messagesData",JSON.stringify(messagesData));
+       await saveData("messages","all",messagesData);
         const div =document.createElement("div");
         div.textContent = "user: "+text;
         messages.appendChild(div);
@@ -180,10 +156,10 @@ const tarotDeck = tarotNames.map(function(name){
         const totalPool = allWords.map(function(w){ return {kind:"word",value:w};})
         .concat(tarotDeck.map(function(c){ return {kind:"tarotCard",value:c};}));
         const picked = totalPool[Math.floor(Math.random()*totalPool.length)];
-        setTimeout(function() {
+        setTimeout(async function() {
             if(picked.kind === "word"){
                 messagesData.push({ who:"peer",text:picked.value, time:new Date().toLocaleString() });
-            localStorage.setItem("messagesData",JSON.stringify(messagesData));
+                await saveData("messages","all",messagesData);
             renderMessages();
         }else{
             drawTarotCard(picked.value);
@@ -194,11 +170,11 @@ const tarotDeck = tarotNames.map(function(name){
     input.focus();
     });
         //让peer回复一条消息
-function peerSendOne() {
+async function peerSendOne() {
     const allWords = Object.values(wordGroups).flat();
     const reply =allWords[Math.floor(Math.random()*allWords.length)];
     messagesData.push({ who:"peer",text:reply, time:new Date().toLocaleString() });
-    localStorage.setItem("messagesData",JSON.stringify(messagesData));
+    await saveData("messages","all",messagesData);
     const peerDiv = document.createElement("div");
     peerDiv.textContent = "peer: "+reply;
     messages.appendChild(peerDiv);
@@ -209,7 +185,7 @@ document.getElementById("peerSend").addEventListener("click",function() {
     peerSendOne();
 });
 //抽塔罗牌
-function drawTarotCard(card) {
+async function drawTarotCard(card) {
     const picked = card||tarotDeck[Math.floor(Math.random()*tarotDeck.length)];
     const position = Math.random()<0.5 ? "正位":"逆位";
     messagesData.push({ 
@@ -220,13 +196,10 @@ function drawTarotCard(card) {
         note:"",
         time:new Date().toLocaleString()
     });
-    localStorage.setItem("messagesData",JSON.stringify(messagesData));
+    await saveData("messages","all",messagesData);
     renderMessages();
 }
     
-
-
- 
 
         //按Enter键发送消息
 input.addEventListener("keydown",function(event){
@@ -236,7 +209,7 @@ input.addEventListener("keydown",function(event){
     });
 
     //保存字卡函数
-    document.getElementById("saveWords").addEventListener("click",function() {
+    document.getElementById("saveWords").addEventListener("click",async function() {
         const newGroups = {};
         wordsInput.value.split("\n").forEach(function(line){
          if (line.trim() === "") return;
@@ -251,7 +224,8 @@ input.addEventListener("keydown",function(event){
     });        
         wordGroups =newGroups;
         //保存字卡
-        localStorage.setItem("wordGroups",JSON.stringify(wordGroups));
+        await saveData("collections","all",wordGroups);
+
 });
 chatArea.scrollTop = chatArea.scrollHeight;
 
@@ -312,23 +286,27 @@ document.getElementById("importBtn").addEventListener("click",function(){
     }
     reader.readAsText(file);//read file as text
 
-    reader.onload =function(event){ //json in file
+    reader.onload =async function(event){ //json in file
         const text = event.target.result;
         console.log(text); //print json text
 //prase text as json object
         const data = JSON.parse(text);
-        wordGroups = data.wordGroups || {};//update words
-        messagesData = data.messagesData || [];//update messagesData
-        //导入后存进localStorage
-        localStorage.setItem("wordGroups",JSON.stringify(wordGroups));
-        localStorage.setItem("messagesData",JSON.stringify(messagesData));
+        if(data.wordGroups !== undefined){
+            wordGroups = data.wordGroups;
+            await saveData("collections","all",wordGroups);
+        }
+        if(data.messagesData !== undefined){
+            messagesData = data.messagesData || [];//update messagesData
+            await saveData("messages","all",messagesData);
+        }
         //clear messages div and display again as messagesData
-        messages.innerHTML ="";
-        messagesData.forEach(function(msg){
-            const div = document.createElement("div");
-            div.textContent = msg.who+":" + msg.text;
-            messages.appendChild(div);
-        });
+        //messages.innerHTML ="";
+        //messagesData.forEach(function(msg){
+        //    const div = document.createElement("div");
+        //    div.textContent = msg.who+":" + msg.text;
+        //    messages.appendChild(div);
+        //});
+        renderMessages();
         wordsInput.value =Object.entries(wordGroups).map(function(pair){
             return pair[0] + ":" +pair[1].join(",");
         }).join("\n");

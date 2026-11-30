@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>IndexDB 测试</title>
+</head>
+<body>
+<script src="db.js"></script>
+<script>
+//open the database,named testDB,version 1.0
+const request = indexedDB.open("testDB",1);//open a database,else create a new one
+//first time create the database,or upgrade the database version,create a new object store
+request.onupgradeneeded = function(event){
+    const db = event.target.result;
+    if(!db.objectStoreNames.contains("Store")){
+        db.createObjectStore("Store");
+    }
+};
+//open the database success
+request.onsuccess = function(event){
+    const db = event.target.result;//get the database object
+//got something
+const tx = db.transaction("Store","readwrite");
+const store = tx.objectStore("Store");
+store.put("hello IndexedDB","testKey");
+
+tx.oncomplete = function(){
+    console.log("put success");
+
+    const tx2 = db.transaction("Store","readonly");
+    const store2 = tx2.objectStore("Store");
+    const getReq = store2.get("testKey");
+    getReq.onsuccess = function(){
+        console.log("read it",getReq.result);
+        };
+    };
+};
+//if the database open failed
+request.onerror = function(event){
+    console.log("open database failed",event.target.error);
+}
+</script>
+</body>
+</html>
