@@ -72,6 +72,12 @@
             #wordTools input {
                 flex: 0 0 auto;
             }
+            #collectionsPage textarea {
+                display: block;
+                width: 100%;
+                min-height: 120px;
+                margin:10px 0;
+            }
             
     </style>
 
@@ -92,8 +98,12 @@
         <button id="send">Send</button><!--输入按钮-->
         <button id="peerSend">peerSend</button><!--peer回复按钮-->
     </div>
+</div>
 
-    <div id = "wordTools">
+        <div id="collectionsPage"class="page">
+        <button id="newGroupBtn"> 新增分组</button><!--新增分组按钮-->
+        <button id="renameGroupBtn" >重命名分组</button><!--重命名分组按钮-->
+ <div id = "wordTools">
         <textarea id="wordsInput"></textarea><!--字卡库框-->
         <button id="saveWords"> 保存字卡</button><!--保存字卡按钮-->
         <button id="exportBtn"> 导出文件</button>  <!--导出文件按钮-->
@@ -102,11 +112,8 @@
         <button id="importBtn"> 导入文件</button><!--导入文件按钮-->
         </div>
     </div>
-
-        <div id="collectionsPage"class="page"></div>
         <div id="settingPage"class="page"></div>
-</div>
-
+        </div>
     <div id="bottomBar">
         <button class="barBtn" data-page="homePage">主页面</button>
         <button class="barBtn" data-page="collectionsPage">字卡编辑</button>
@@ -134,11 +141,60 @@ document.getElementById("openChatBtn").addEventListener("click",function(){
     document.getElementById("backHomeBtn").addEventListener("click",function(){
         showPage("homePage");
     });
-
+document.getElementById("newGroupBtn").addEventListener("click",async function(){
+    const name = prompt("请输入分组名称");
+    if(name === null)return;
+    const trimmed = name.trim();
+    if(trimmed === "")return;
+    if(trimmed === "未分组"){
+        alert("未分组不能新增");
+        return;
+    }
+    if(wordGroups.some(function(g){return g.name === trimmed})){
+        alert("分组名称已存在");
+        return;
+    }
+        wordGroups.push({name:trimmed,words:[]});
+        await saveData("collections", "all", wordGroups);
+        refreshWordsInput();
+});
 barBtn.forEach(function(btn){
     btn.addEventListener("click",function(){
         showPage(btn.dataset.page);
     });
+});
+function refreshWordsInput(){
+    wordsInput.value = wordGroups.map(function(group){
+        return group.name + ":" + group.words.join(",");
+    }).join("\n");
+}
+document.getElementById("renameGroupBtn").addEventListener("click",async function(){
+    const oldName = prompt("请输入旧分组名称");
+    if(oldName === null)return;
+    const group = wordGroups.find(function(g){
+        return g.name === oldName.trim();
+    });
+    if(!group){
+        alert("分组不存在");
+        return;
+    }
+    if(group.name === "未分组"){
+        alert("未分组不能重命名");
+        return;
+    }
+    const newName = prompt("请输入新分组名称");
+    if(newName === null)return;
+    const trimmed = newName.trim();
+    if(trimmed === "")return;
+    if(wordGroups.some(function(g){
+        return g.name === trimmed && g !== group;
+    })){
+        alert("分组名称已存在");
+        return;
+    }
+    group.name = trimmed;
+    await saveData("collections", "all", wordGroups);
+    refreshWordsInput();
 });
     //词库
         let wordGroups = [
@@ -219,10 +275,7 @@ const savedGroups = await loadData("collections","all");
             return g.name !== "未分组";
         });
             wordGroups.unshift({name:"未分组",words:[]});
-        
-    wordsInput.value = wordGroups.map(function(group){
-        return group.name+":"+group.words.join(",");
-    }).join("\n");
+        refreshWordsInput();
 
   //把读出来的消息从重新显示到页面上
 renderMessages();
