@@ -4,7 +4,7 @@ let dbInstance = null;
 //open the database
 function openDB() {
     return new Promise(function(resolve,reject){
-        const request = indexedDB.open("charAppDB",1);
+        const request = indexedDB.open("chatAppDB",1);
 
         request.onupgradeneeded = function(event){
             const db = event.target.result;
