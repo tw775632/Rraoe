@@ -113,6 +113,24 @@
                 padding: 0;
                 cursor: pointer;
             }
+            .cardActions {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .cardMove {
+                border: 1px solid #ccc;
+                background: #f5f5f5;
+                border-radius: 6px;
+                padding: 4px 8px;
+                font-size: 13px;
+                cursor: pointer;
+            }
+            #newGroupNameInput {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 8px;
+            }
             .modalMask {
                 display: none;
                 position: fixed;
@@ -225,6 +243,24 @@
         </div>
     </div>
 </div>
+<div id = "moveModal" class="modalMask">
+    <div class="modalBox">
+        <h3>分组字卡</h3>
+        <p id="moveCardName"></p>
+        <div class="modalRow">
+            <label>移到分组：
+                <select id="moveGroupSelect"></select>
+            </label>
+        </div>
+        <div class="modalRow">
+            <input id = "newGroupNameInput" type="text" placeholder="新分组名称">
+            </div>
+            <div class="modalRow">
+                <button id="moveConfirmBtn"> 确认</button><!--确认按钮-->
+                <button id="moveCancelBtn"> 取消</button><!--取消按钮-->
+        </div>
+    </div>
+</div>
 
 <div id="exportModal" class="modalMask">
     <div class="modalBox">
@@ -278,6 +314,17 @@ function renderCardList(){
         card.className="cardBtn";
         const textSpan = document.createElement("span");
         textSpan.textContent = word;
+ 
+        const warpBtn = document.createElement("div");
+        warpBtn.className = "cardActions";//两个按钮一起靠右边
+
+        const moveBtn = document.createElement("button");
+        moveBtn.className = "cardMove";
+        moveBtn.textContent="分组";
+        moveBtn.addEventListener("click",function(){
+            openMoveModal(word,group.name);//记住是哪张卡、从哪个组出发
+        });
+
         const delBtn = document.createElement("button");
         delBtn.className = "cardX";
         delBtn.textContent="X";
@@ -290,8 +337,10 @@ function renderCardList(){
             await saveData("collections", "all", wordGroups);
             renderWordsEditor();
         });
+        warpBtn.appendChild(moveBtn);
+        warpBtn.appendChild(delBtn);
         card.appendChild(textSpan);
-        card.appendChild(delBtn);
+        card.appendChild(warpBtn);
         cardList.appendChild(card);
     });
 }
@@ -343,6 +392,73 @@ function openCardModal(){
 function closeCardModal(){
     document.getElementById("cardModal").classList.remove("show");
 }
+
+//移动字卡
+let movingWord = "";//正在移动的字卡
+let movingFrom = "";//正在从哪个分组移动字卡
+
+function openMoveModal(word,fromGroupName){
+    movingWord = word;
+    movingFrom = fromGroupName;
+    document.getElementById("moveCardName").textContent = "字卡："+word;
+    document.getElementById("newGroupNameInput").value = "";////每次打开清空“新分组”输入框
+
+    const select = document.getElementById("moveGroupSelect");
+    select.innerHTML = "";
+    wordGroups.forEach(function(group){
+        const option = document.createElement("option");
+        option.value = group.name;
+        option.textContent = group.name;
+        select.appendChild(option);
+    });
+    select.value = "未分组";//默认未分组，把字卡收回总部
+    document.getElementById("moveModal").classList.add("show");
+}
+function closeMoveModal(){
+    document.getElementById("moveModal").classList.remove("show");
+}
+document.getElementById("moveCancelBtn").addEventListener("click",function(){
+    closeMoveModal();
+});
+document.getElementById("moveConfirmBtn").addEventListener("click",async function(){
+    const newName = document.getElementById("newGroupNameInput").value.trim();
+    //填了新名字就以新名字为准，没填就用下拉里的
+    const targetName = newName !==""?newName:document.getElementById("moveGroupSelect").value;
+    
+    if(targetName === movingFrom){
+        alert("这张字卡已经在这个分组里了");
+        return;
+    }
+    //输入的新名字和已有分组重复，提示并取消
+    if(newName !== "" && wordGroups.some(function(g){
+        return g.name === newName;
+    })){
+        alert("分组重复");
+        return;
+    }
+    let toGroup = wordGroups.find(function(g){return g.name === targetName;});
+//目标分组里已有同一张字卡，提示并取消
+    if(toGroup && toGroup.words.indexOf(movingWord) !== -1){
+        alert("目标分组里已有这张字卡");
+        return;
+    }
+    if (!toGroup){//名字不存在，新建分组
+        toGroup = {name:targetName,words:[]};
+        wordGroups.push(toGroup);
+    }
+    const fromGroup = wordGroups.find(function(g){return g.name === movingFrom;});
+    const pos = fromGroup.words.indexOf(movingWord);
+    if(pos !== -1){
+        fromGroup.words.splice(pos,1);//从原分组移除
+    }
+        toGroup.words.push(movingWord);//加入目标分组
+        
+        await saveData("collections", "all", wordGroups);
+        closeMoveModal();
+        currentGroup = toGroup.name;
+        renderWordsEditor();
+    });
+    
 //按行拆分，每行算一张字卡
 document.getElementById("modalSaveBtn").addEventListener("click",async function(){
     const text = document.getElementById("cardTitleInput").value;
@@ -528,12 +644,16 @@ const savedGroups = await loadData("collections","all");
                     return {name:pair[0],words:pair[1]};
                 });
             }
-            wordGroups = dedupeWordGroups(wordGroups);
-            wordGroups = wordGroups.filter(function(g){
-                return g.name !== "未分组";
-            });
         }
-            wordGroups.unshift({name:"未分组",words:[]});
+        //先把整个未分组的字卡取出来，过会放回去
+        const ungroupedGroup = wordGroups.find(function(g){
+            return g.name === "未分组";
+        });
+        wordGroups = wordGroups.filter(function(g){
+            return g.name !== "未分组";
+        });
+        wordGroups.unshift(ungroupedGroup||{name:"未分组",words:[]});
+        //全局去重：未分组在最前面，重复时优先保留
         wordGroups = dedupeWordGroups(wordGroups);
         renderWordsEditor();
 
@@ -730,6 +850,11 @@ document.getElementById("importBtn").addEventListener("click", async function() 
                     }
                 });
             })
+
+            //保留未分组，放回第一位
+           wordGroups = wordGroups.filter(function(g){
+            return g.name !== "未分组";
+           });
            wordGroups = wordGroups.filter(function(g){
             return g.name !== "未分组";
            });
