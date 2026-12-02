@@ -749,6 +749,15 @@ input.addEventListener("keydown",function(event){
     }
     });
 
+//当天日期为yyyy-MM-dd
+function getDateStamp() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth()+1).padStart(2,"0");
+    const d = String(now.getDate()).padStart(2,"0");
+    return String(y)+ m + d;
+}
+
 //导出文件函数
 function exportAllData() {
     const data = {
@@ -761,7 +770,7 @@ function exportAllData() {
 
     const a = document.createElement("a");
     a.href = url;
-    a.download = "chat-data.json";
+    a.download = "全局备份" + getDateStamp() + ".json";
     //把链接临时加到页面上，再点击然后移除
     document.body.appendChild(a);
     a.click();
@@ -809,7 +818,7 @@ document.getElementById("exportConfirmBtn").addEventListener("click",function() 
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "wordGroups-data.json";
+        a.download = "wordCards" + getDateStamp() + ".json";
         //把链接临时加到页面上，再点击然后移除
         document.body.appendChild(a);
         a.click();
@@ -841,16 +850,12 @@ document.getElementById("importBtn").addEventListener("click", async function() 
         }
 
         // 导入字卡：兼容旧对象格式和新数组格式
-        if (data.wordGroups !== undefined) {
-            let incomingGroups;
-            if (Array.isArray(data.wordGroups)) {
-                incomingGroups = data.wordGroups;        // 新格式：数组，直接用
-            } else {
-                incomingGroups = Object.entries(data.wordGroups).map(function(pair) {
-                    return { name: pair[0], words: pair[1] };   // 旧格式：对象转数组
-                });
-            }
-            incomingGroups.forEach(function(incoming){
+        const incomingGroups = normalizeWordGroups(data);
+        if(incomingGroups.length > 0){
+                incomingGroups.forEach(function(incoming){
+                    if(!incoming.name === ""){
+                        return;
+                    }
                 //找同名词组，没有就在末尾新建一个
                 let target = wordGroups.find(function(g){
                     return g.name === incoming.name;
@@ -905,6 +910,52 @@ document.getElementById("importBtn").addEventListener("click", async function() 
         };
     }
 
+    //把各种来源的分组数据统一成 [{name, words:[...]}]
+    //认识的来源：wordGroups（本站）、customReplyGroups（外部回复软件）、groups、根就是数组
+    //组内卡片键：words / items / replies / list，都当字卡；非字符串就尝试取 text/content/value
+    function normalizeGroupList(data){
+        if(data === null || data === undefined){
+            return [];
+        }
+        let source;
+        if(data.wordGroups !== undefined){
+            source = data.wordGroups;
+        }else if(Array.isArray(data.customReplyGroups)){
+            source = data.customReplyGroups;
+        }else if(Array.isArray(data.groups)){
+            source = data.groups;
+        }else if(Array.isArray(data)){
+            source = data;
+        }
+        if(source === undefined){
+            return [];
+        }
+        if(!Array.isArray(source)){
+            source = Object.entries(source).map(function(pair){
+                return { name: pair[0], words: pair[1] };
+            });
+        }
+            return source.map(function(imcoming){
+                const rawWords = imcoming.words || imcoming.items || imcoming.replies || imcoming.list || [];
+                return {
+                    name:String(imcoming.name || imcoming.groupName || "").trim(),
+                    words: (Array.isArray(rawWords) ? rawWords : []).map(function(w){
+                        if(typeof w === "string"){
+                            return w.trim();
+                        }
+                        if(w && typeof w === "object"){
+                            return String(w.text || w.content || w.value || "").trim();
+                        }
+                        return "";
+                    }).filter(function(w){
+                        return w !== "";
+                    })
+                };
+            }).filter(function(g){
+                return g.name !== "";
+            });
+        }
+
     //点“导入字卡”，打开文件选择框
     document.getElementById("importWordsBtn").addEventListener("click",function() {
         document.getElementById("importWordsFile").click();
@@ -918,20 +969,11 @@ document.getElementById("importBtn").addEventListener("click", async function() 
             return;
         }
         readJsonFile(file,async function(data){
-            if(data.wordGroups === undefined){
+            const incomingGroups = normalizeGroupList(data);
+            if(incomingGroups.length === 0){
                 alert("文件里没有字卡数据");
                 fileInput.value = "";
                 return;
-            }
-
-            //兼容新格式（数组）和旧格式（对象）
-            let incomingGroups;
-            if (Array.isArray(data.wordGroups)) {
-                incomingGroups = data.wordGroups;
-            } else {
-                incomingGroups = Object.entries(data.wordGroups).map(function(pair) {
-                    return { name: pair[0], words: pair[1] };
-                });
             }
 
             let wordTotal = 0;
