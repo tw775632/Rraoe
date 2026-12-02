@@ -207,19 +207,25 @@
  <div id = "wordTools">
 
         <button id="exportWordsBtn"> 导出字卡</button><!--导出字卡按钮-->
-        <input type="file" id="importFile" accept=".json"><!--导入文件输入框-->
-        <button id="importBtn"> 导入文件</button><!--导入文件按钮-->
+        <button id="importWordsBtn"> 导入字卡</button><!--导入字卡按钮-->
+        <input type="file" id="importWordsFile" accept=".json" style="display: none;"><!--导入文件-->
         </div>
+
     </div>
         <div id="settingPage"class="page">
             <div class="modalRow">
                 <button id="exportBtn"> 导出全部数据</button>  <!--导出全部数据按钮-->
+            </div>
+            <div class="modalRow">
+                <button id="importBtn"> 导入全部数据</button>  <!--导入全部数据按钮-->
+                <input type="file" id="importFile" accept=".json"><!--导入文件输入-->
             </div>
             <div id = "exportSingleArea">
                 <!--以后加-->
             </div>
         </div>
     </div>
+
     <div id="bottomBar">
         <button class="barBtn" data-page="homePage">主页面</button>
         <button class="barBtn" data-page="collectionsPage">字卡编辑</button>
@@ -275,6 +281,16 @@
     </div>
 </div>
 
+<div id="importStatModal" class="modalMask">
+    <div class="modalBox">
+        <h3>导入完成</h3>
+        <p id="importStatWords"></p>
+        <p id="importStatGroups"></p>
+        <div class="modalRow">
+            <button id="importStatCloseBtn">确认</button>
+        </div>
+    </div>
+</div>
 <script src="db.js"></script>
 <script src="tarot.js"></script>  <!--塔罗牌库-->
 <script>
@@ -852,13 +868,13 @@ document.getElementById("importBtn").addEventListener("click", async function() 
             })
 
             //保留未分组，放回第一位
-           wordGroups = wordGroups.filter(function(g){
-            return g.name !== "未分组";
+           const ungroupedGroup = wordGroups.find(function(g){
+            return g.name === "未分组";
            });
            wordGroups = wordGroups.filter(function(g){
             return g.name !== "未分组";
            });
-           wordGroups.unshift({name:"未分组",words:[]});
+           wordGroups.unshift(ungroupedGroup || {name:"未分组",words:[]});
            wordGroups = dedupeWordGroups(wordGroups);
             await saveData("collections", "all", wordGroups);
         }
@@ -873,6 +889,113 @@ document.getElementById("importBtn").addEventListener("click", async function() 
         renderWordsEditor();//导入后重绘分栏
         }
     });
+    //读一个文件并解析成对象，交给onDone继续处理
+    function readJsonFile(file,onDone){
+        const reader = new FileReader();
+        reader.readAsText(file);
+        reader.onload = function(event) {
+            let data;
+            try {
+                data = JSON.parse(event.target.result);                 // 解析 JSON，格式不对就报错
+            } catch (e) {
+                alert("文件不是合法 JSON");
+                return;
+            }
+            onDone(data);
+        };
+    }
+
+    //点“导入字卡”，打开文件选择框
+    document.getElementById("importWordsBtn").addEventListener("click",function() {
+        document.getElementById("importWordsFile").click();
+    });
+
+    //选完文件立刻导入，只导入字卡和字卡分组，不动聊天记录
+    document.getElementById("importWordsFile").addEventListener("change",function() {
+        const fileInput = this;
+        const file = fileInput.files[0];
+        if (!file) {
+            return;
+        }
+        readJsonFile(file,async function(data){
+            if(data.wordGroups === undefined){
+                alert("文件里没有字卡数据");
+                fileInput.value = "";
+                return;
+            }
+
+            //兼容新格式（数组）和旧格式（对象）
+            let incomingGroups;
+            if (Array.isArray(data.wordGroups)) {
+                incomingGroups = data.wordGroups;
+            } else {
+                incomingGroups = Object.entries(data.wordGroups).map(function(pair) {
+                    return { name: pair[0], words: pair[1] };
+                });
+            }
+
+            let wordTotal = 0;
+            let wordSkipped = 0;
+            let groupTotal = 0;
+            let groupSkipped = 0;
+
+            incomingGroups.forEach(function(incoming){
+                const groupName = String(incoming.name || "").trim();
+                if(groupName === ""){
+                    return;
+                }
+                groupTotal++;
+                //找同名分组，没有就新建
+                let target = wordGroups.find(function(g){
+                    return g.name === groupName;
+                });
+                if(target){
+                    groupSkipped++;
+                }else{
+                    target = {name:groupName,words:[]};
+                    wordGroups.push(target);
+                }
+                (incoming.words||[]).forEach(function(raw){
+                    const word = String(raw).trim();
+                    if(word === ""){
+                        return;
+                    }
+                    wordTotal++;
+                    if(isWordExist(word)){
+                        wordSkipped++;
+                        return;
+                    }
+                    target.words.push(word);
+                });
+            });
+
+            //保证“未分组”始终在第一位，并全局去重
+            const ungroupedGroup = wordGroups.find(function(g){
+                return g.name === "未分组";
+            });
+            wordGroups = wordGroups.filter(function(g){
+                return g.name !== "未分组";
+            });
+            wordGroups.unshift(ungroupedGroup || {name:"未分组",words:[]});
+            wordGroups = dedupeWordGroups(wordGroups);
+
+            await saveData("collections", "all", wordGroups);
+            renderWordsEditor();
+
+            //统计弹窗
+            document.getElementById("importStatWords").textContent =
+                "字卡：新增 "+(wordTotal-wordSkipped)+" 个，跳过重复 "+wordSkipped+" 个（共 "+wordTotal+" 个）";
+            document.getElementById("importStatGroups").textContent =
+                "分组：新增 "+(groupTotal-groupSkipped)+" 个，已存在 "+groupSkipped+" 个（共 "+groupTotal+" 个）";
+            document.getElementById("importStatModal").classList.add("show");
+
+            fileInput.value = "";
+        });
+    });
+    document.getElementById("importStatCloseBtn").addEventListener("click",function() {
+        document.getElementById("importStatModal").classList.remove("show");
+    });
+
     </script>
 </body>
 </html>
