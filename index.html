@@ -158,6 +158,52 @@
                 color: #e53935;
             }
 
+        /* 字卡查找 */
+        #searchArea {
+            display: flex;
+            gap: 8px;
+            padding: 8px;
+        }
+        #searchInput {
+            flex: 1;
+            min-width: 0;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+        #searchCleanBtn {
+            flex: 0 0 auto;
+            padding: 8px 12px;
+        }
+        #searchResult {
+            display: none;
+            padding: 8px;
+            flex-direction: column;
+            gap: 8px;
+        }
+            .searchItem{
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 8px;
+                text-align: left;
+                padding: 10px;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                background: #fff;
+                cursor: pointer;
+            }
+            .searchGroup {
+                flex: 0 0 auto;
+                color: #888;
+                font-size: 0.85em;
+            }
+            .searchEmpty {
+                color: #888;
+                font-size: 0.9em;
+                margin:4px 0;
+            }
+
+
         #cardList {
             padding: 8px;
             display: flex;
@@ -187,7 +233,7 @@
                 align-items: center;
                 gap: 8px;
             }
-            .cardMove {
+            .cardMove, .cardEdit {
                 border: 1px solid #ccc;
                 background: #f5f5f5;
                 border-radius: 6px;
@@ -195,6 +241,12 @@
                 font-size: 13px;
                 cursor: pointer;
             }
+            .cardBtn.cardHit {
+                border-color: #e53935;
+                background: #fff5f5;
+                box-shadow: 0 0 0 2px #ffcdd2;
+            }
+
         #newGroupNameInput {
             width: 100%;
             box-sizing: border-box;
@@ -272,7 +324,13 @@
             <button id="groupPanelBtn" title="分组管理">▾</button><!--最右边的展开键-->
         </div>
 
-        <div id="cardList"></div><!--分组列表-->
+<div id="searchArea">
+    <input id="searchInput" type="text" placeholder="搜索字卡,查找它属于哪个分组">
+    <button id="searchCleanBtn"> 清空搜索</button>
+    </div><!--搜索结果-->
+    <div id="searchResult"></div><!--搜索结果-->
+
+<div id="cardList"></div><!--分组列表-->
 
  <div id = "wordTools">
 
@@ -405,7 +463,7 @@ function renderGroupBar(){
         const btn = document.createElement("button");
         btn.className="groupBtn";
         const chars = Array.from(group.name);
-        if(group.name.length > 4){
+        if(chars.length > 4){
             btn.textContent = chars.slice(0,4).join("") + "…";
         }else{
             btn.textContent = group.name;
@@ -437,7 +495,28 @@ function renderCardList(){
         textSpan.textContent = word;
  
         const warpBtn = document.createElement("div");
-        warpBtn.className = "cardActions";//两个按钮一起靠右边
+        warpBtn.className = "cardActions";//三个按钮一起靠右边
+
+        const editBtn = document.createElement("button");
+        editBtn.className = "cardEdit";
+        editBtn.textContent="编辑";
+        editBtn.addEventListener("click",async function(){
+            const input = prompt("修改字卡内容，取消不保存",word);
+            if(input === null){
+                return;
+            }
+            const trimmed = input.trim();
+            if(trimmed === "" || trimmed === word){
+                return;
+            }
+            if(isWordExist(trimmed)){
+                alert("字卡["+trimmed+"]已存在");
+                return;
+            }
+            group.words[index] = trimmed;
+            await saveData("collections", "all", wordGroups);
+            renderWordsEditor();
+        });
 
         const moveBtn = document.createElement("button");
         moveBtn.className = "cardMove";
@@ -458,17 +537,117 @@ function renderCardList(){
             await saveData("collections", "all", wordGroups);
             renderWordsEditor();
         });
+        warpBtn.appendChild(editBtn);
         warpBtn.appendChild(moveBtn);
         warpBtn.appendChild(delBtn);
         card.appendChild(textSpan);
         card.appendChild(warpBtn);
         cardList.appendChild(card);
+        if(word === highlightWord){
+            card.classList.add("cardHit");
+            card.scrollIntoView({block:"center"});
+        }
     });
 }
 function renderWordsEditor(){
     renderGroupBar();
     renderCardList();
 }
+
+//点空白处取消高亮
+document.getElementById("collectionsPage").addEventListener("click",function(event){
+    if(highlightWord === ""){
+        return;
+    }
+    if(event.target.closest(".cardBtn")){
+        return;
+    }
+    if(event.target.closest("#searchResult")){
+        return;
+    }
+    highlightWord = "";
+    renderWordsEditor();
+});
+
+
+//搜索字卡
+let searchKeyword = "";//搜索关键词,空字符串表示没有在查找
+let highlightWord = "";//高亮显示的字卡,空字符串表示不高亮显示
+
+//在“当前类型”里找（去空白、转小写、包含匹配
+function runSearch(){
+    const keyword = searchKeyword.replace(/\s+/g,"").toLowerCase();
+    const resultBox = document.getElementById("searchResult");
+    const cardList = document.getElementById("cardList");
+    resultBox.innerHTML = "";
+
+    if(keyword === ""){
+        resultBox.style.display = "none";
+        cardList.style.display = "";
+        return;
+    }
+
+    //把命中的字卡连同它的分组一起收集起来
+    const hits = [];
+    wordGroups.forEach(function(group){
+        group.words.forEach(function(word){
+            const plain = String(word).replace(/\s+/g,"").toLowerCase();
+            if(plain.indexOf(keyword) !== -1){
+                hits.push({name:group.name,word:word});
+            }
+        });
+    });
+
+    resultBox.style.display = "flex";
+    cardList.style.display = "none";
+
+    if(hits.length === 0){
+        const empty = document.createElement("p");
+        empty.className = "searchEmpty";
+        empty.textContent = "没有找到包含"+searchKeyword.trim()+"的字卡";
+        resultBox.appendChild(empty);
+        return;
+    }
+
+    hits.forEach(function(hit){
+        const item = document.createElement("button");
+        item.className="searchItem";
+
+        const wordSpan = document.createElement("span");
+        wordSpan.textContent = hit.word;
+
+        const groupSpan = document.createElement("span");
+        groupSpan.className = "searchGroup";
+        groupSpan.textContent = hit.name;
+
+        item.appendChild(wordSpan);
+        item.appendChild(groupSpan);
+        item.addEventListener("click",function(event){
+            event.stopPropagation();
+            currentGroup = hit.name;
+            highlightWord = hit.word;
+            searchKeyword = "";
+            document.getElementById("searchInput").value = "";
+            runSearch();
+            renderWordsEditor();
+        });
+        resultBox.appendChild(item);
+    });
+}
+
+//边打边搜
+document.getElementById("searchInput").addEventListener("input",function(){
+    searchKeyword = this.value;
+    runSearch();
+});
+
+//清空查找，回到正常列表
+document.getElementById("searchCleanBtn").addEventListener("click",function(){
+    searchKeyword = "";
+    document.getElementById("searchInput").value = "";
+    runSearch();
+});
+
 //判断一个字卡是否全局存在
 function isWordExist(word){
     return wordGroups.some(function(g){
@@ -631,6 +810,8 @@ function showPage(pageId){
     const bottomBar = document.getElementById("bottomBar");
     if(pageId === "chatPage"){//底栏隐藏
         bottomBar.style.display = "none";
+        const chatArea = document.getElementById("chatArea");
+        chatArea.scrollTop = chatArea.scrollHeight;
     }else{
         bottomBar.style.display = "flex";
     }
@@ -1031,7 +1212,7 @@ function exportAllData() {
 
     const a = document.createElement("a");
     a.href = url;
-    a.download = "全局备份" + getDateStamp() + ".json";
+    a.download = "backup" + getDateStamp() + ".json";
     //把链接临时加到页面上，再点击然后移除
     document.body.appendChild(a);
     a.click();
