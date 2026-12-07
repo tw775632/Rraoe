@@ -246,6 +246,41 @@
                 background: #fff5f5;
                 box-shadow: 0 0 0 2px #ffcdd2;
             }
+        /* 多选批量 */
+            #selectTools {
+                display: none;
+                gap: 8px;
+                padding: 8px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+            #selectTools button {
+                flex: 0 0 auto;
+                padding: 6px 10px;
+                font-size: 13px;
+            }
+            #selectedCount {
+                color: #888;
+                font-size: 13px;
+                margin-left: auto;
+            }
+            .cardBtn.cardPicked {
+                border-color: #1e88e5;
+                background: #e3f2fd;
+            }
+            .cardBtn.cardSelectable {
+                justify-content: flex-start;
+                gap: 8px;
+            }
+            .cardTick {
+                flex: 0 0 auto;
+                width: 18px;
+                text-align: center;
+                color: #1e88e5;
+            }
+            #cardList.selectMode .cardActions {
+                display: none;
+            }
 
         #newGroupNameInput {
             width: 100%;
@@ -318,6 +353,7 @@
     <div id="topBar">
         <button id="newGroupBtn"> 新增分组</button><!--新增分组按钮-->
         <button id="newCardBtn" >新增字卡</button><!--新增字卡按钮-->
+        <button id="selectToggleBtn"> 多选</button><!--多选按钮-->
     </div>
                 <div id="groupBarWrap">
             <div id="groupBar"></div><!--横向滑动槽-->
@@ -329,6 +365,13 @@
     <button id="searchCleanBtn"> 清空搜索</button>
     </div><!--搜索结果-->
     <div id="searchResult"></div><!--搜索结果-->
+
+<div id = "selectTools"><!--多选工具-->
+    <button id="selectAllBtn"> 全选</button><!--全选按钮-->
+    <button id="batchMoveBtn"> 批量分组</button><!--批量分组按钮-->
+    <button id="batchDeleteBtn"> 批量删除</button><!--批量删除按钮-->
+    <span id="selectedCount"></span><!--已选字卡数-->
+</div>
 
 <div id="cardList"></div><!--分组列表-->
 
@@ -491,6 +534,14 @@ function renderCardList(){
     group.words.forEach(function(word,index){
         const card = document.createElement("div");
         card.className="cardBtn";
+        if(selectMode){
+            if(pickedWords.indexOf(word) !== -1){
+                card.classList.add("cardPicked");
+            }
+            card.addEventListener("click",function(){
+                togglePick(word);
+            });
+        }
         const textSpan = document.createElement("span");
         textSpan.textContent = word;
  
@@ -542,17 +593,152 @@ function renderCardList(){
         warpBtn.appendChild(delBtn);
         card.appendChild(textSpan);
         card.appendChild(warpBtn);
+        if(selectMode){
+            card.classList.add("cardSelectable");
+            const tick = document.createElement("span");
+            tick.className = "cardTick";
+            tick.textContent = pickedWords.indexOf(word) !== -1 ? "✓" : "〇";
+            card.insertBefore(tick,textSpan);
+        }
         cardList.appendChild(card);
         if(word === highlightWord){
             card.classList.add("cardHit");
             card.scrollIntoView({block:"center"});
         }
     });
+    renderSelectTools();
 }
 function renderWordsEditor(){
     renderGroupBar();
     renderCardList();
 }
+//多选批量操作
+let selectMode=false;//是否正在多选模式下
+let pickedWords = [];//已选中的字卡
+let batchMoveWords = [];//批量移动的字卡
+let batchMoveFrom = "";//批量移动的出发分组
+
+//把不属于当前分组的选中项丢掉并同步工具条
+function renderSelectTools(){
+    const tools = document.getElementById("selectTools");
+    const cardList = document.getElementById("cardList");
+    const group = wordGroups.find(function(g){
+        return g.name === currentGroup;
+    });
+        const nowWords = group ? group.words : [];
+
+        //切过分组后，旧分组内选中的自动失效
+        pickedWords = pickedWords.filter(function(word){
+            return nowWords.indexOf(word) !== -1;
+        });
+        
+        if(selectMode){
+            tools.style.display = "flex";
+            cardList.classList.add("selectMode");
+        }else{
+            tools.style.display = "none";
+            cardList.classList.remove("selectMode");
+        }
+
+        document.getElementById("selectToggleBtn").textContent =
+             selectMode ? "退出多选" : "多选";
+        document.getElementById("selectAllBtn").textContent = 
+                (nowWords.length > 0 && pickedWords.length === nowWords.length) ? "取消全选" : "全选";
+            document.getElementById("selectedCount").textContent =
+                pickedWords.length>0 ? "已选 "+pickedWords.length+"张" : "";
+}
+
+//选中/取消选中一张
+function togglePick(word){
+    const pos = pickedWords.indexOf(word);
+    if(pos !== -1){
+        pickedWords.splice(pos,1);
+    }else{
+        pickedWords.push(word);
+    }
+    renderCardList();
+}
+
+//进入/退出多选模式 
+document.getElementById("selectToggleBtn").addEventListener("click",function(){
+    if(selectMode){
+        selectMode = false;
+        pickedWords = [];
+        renderWordsEditor();
+        return;
+    }
+    selectMode = true;
+    pickedWords = [];
+    highlightWord = "";
+    searchKeyword = "";
+    document.getElementById("searchInput").value = "";
+    runSearch();
+    renderWordsEditor();
+});
+
+//全选/取消全选
+document.getElementById("selectAllBtn").addEventListener("click",function(){
+    const group = wordGroups.find(function(g){
+        return g.name === currentGroup;
+    });
+    if(!group){
+        return;
+    }
+    if(pickedWords.length === group.words.length){
+        pickedWords = [];
+    }else{
+        pickedWords = group.words.slice();
+    }
+    renderCardList();
+});
+
+//批量删除
+document.getElementById("batchDeleteBtn").addEventListener("click",async function(){
+    if(pickedWords.length === 0){
+        alert("请选择要删除的字卡");
+        return;
+    }
+    const ok = confirm("确定删除选中的"+pickedWords.length+"张字卡吗？");
+    if(!ok){
+        return;
+    }
+    const group = wordGroups.find(function(g){
+        return g.name === currentGroup;
+    });
+    if(!group){
+        return;
+    }
+    group.words = group.words.filter(function(word){
+        return pickedWords.indexOf(word) === -1;
+    });
+    pickedWords = [];
+    await saveData("collections", "all", wordGroups);
+    renderWordsEditor();
+});
+
+//批量重新分组
+document.getElementById("batchMoveBtn").addEventListener("click",function(){
+    if(pickedWords.length === 0){
+        alert("请选择要更改分组的字卡");
+        return;
+    }
+    batchMoveWords = pickedWords.slice();
+    batchMoveFrom = currentGroup;
+    document.getElementById("moveCardName").textContent = 
+        "已选 "+batchMoveWords.length+"张字卡（来自"+batchMoveFrom+"）";
+    document.getElementById("newGroupNameInput").value = "";
+
+    const select = document.getElementById("moveGroupSelect");
+    select.innerHTML = "";
+    wordGroups.forEach(function(group){
+        const option = document.createElement("option");
+        option.value = group.name;
+        option.textContent = group.name;
+        select.appendChild(option);
+    });
+    select.value = "未分组";
+    document.getElementById("moveModal").classList.add("show");
+});
 
 //点空白处取消高亮
 document.getElementById("collectionsPage").addEventListener("click",function(event){
@@ -725,6 +911,43 @@ document.getElementById("moveConfirmBtn").addEventListener("click",async functio
     //填了新名字就以新名字为准，没填就用下拉里的
     const targetName = newName !==""?newName:document.getElementById("moveGroupSelect").value;
     
+    if(batchMoveWords.length > 0){
+        if(newName !== "" && wordGroups.some(function(g){
+            return g.name === newName;
+        })){
+            alert("分组重复");
+            return;
+        }
+        if(targetName === batchMoveFrom){
+            alert("目标分组与当前分组相同");
+            return;
+        }
+        let toGroup = wordGroups.find(function(g){return g.name === targetName;});
+        if(!toGroup){
+            toGroup = {name:targetName,words:[]};
+            wordGroups.push(toGroup);
+        }
+        const fromGroup = wordGroups.find(function(g){return g.name === batchMoveFrom;});
+        batchMoveWords.forEach(function(word){
+            const pos = fromGroup.words.indexOf(word);
+            if(pos === -1){
+                return;
+            }
+            if(toGroup.words.indexOf(word) !== -1){
+                alert("目标分组里已有这张字卡");
+                return;
+            }
+            fromGroup.words.splice(pos,1);//从原分组移除
+            toGroup.words.push(word);//加入目标分组
+        });
+        pickedWords = [];
+        await saveData("collections", "all", wordGroups);
+        closeMoveModal();
+        currentGroup = toGroup.name;
+        renderWordsEditor();
+        return;
+    }
+
     if(targetName === movingFrom){
         alert("这张字卡已经在这个分组里了");
         return;
@@ -848,6 +1071,8 @@ barBtn.forEach(function(btn){
 //分组管理面板
 function closeGroupsPanel(){
     document.getElementById("groupPanelModal").classList.remove("show");
+    batchMoveWords = [];
+    batchMoveFrom = "";
 }
     //点击展开键，出现面板
     document.getElementById("groupPanelBtn").addEventListener("click",function(){
