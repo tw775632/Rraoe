@@ -24,6 +24,41 @@
             .page.active {
                 display: block;
             }
+            #collectionsPage.active{
+                display:flex;
+                flex-direction: column;
+                overflow:hidden;        
+            }
+            #topBar{
+                flex-shrink:0;
+            }
+            #typeBar{
+                flex-shrink:0;
+                display:flex;
+                gap:8px;
+                padding:8px 8px 0 8px;
+                overflow-x:auto;
+                white-space:nowrap;
+                -webkit-overflow-scrolling: touch;
+            }
+            .typeBtn{
+                flex:0 0 auto;
+                padding:6px 12px;
+                border:1px solid #ccc;
+                background:#f5f5f5;
+                border-radius:6px;
+                cursor:pointer;
+                font-size:14px;
+            }
+            .typeBtn.active{
+                background:#333;
+                color:#fff;
+                border-color:#333;
+            }
+            .typeBtn:disabled{
+                opacity:0.4;
+                cursor:not-allowed;
+            }
             #bottomBar{
                 flex-shrink:0;
                 display:flex;
@@ -68,6 +103,8 @@
                 flex-wrap: wrap;
                 gap: 10px;
                 padding: 10px;
+                border-bottom: 1px solid #eee;
+                background: #fff;
             }
             #wordTools button ,
             #wordTools input {
@@ -161,6 +198,7 @@
 
         /* 字卡查找 */
         #searchArea {
+            flex-shrink: 0;
             display: flex;
             gap: 8px;
             padding: 8px;
@@ -177,6 +215,9 @@
         }
         #searchResult {
             display: none;
+            flex:1;
+            min-height: 0;
+            overflow-y: auto;
             padding: 8px;
             flex-direction: column;
             gap: 8px;
@@ -206,6 +247,9 @@
 
 
         #cardList {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
             padding: 8px;
             display: flex;
             flex-direction: column;
@@ -351,6 +395,7 @@
 </div>
 
         <div id="collectionsPage"class="page">
+    <div id="typeBar"></div>
     <div id="topBar">
         <button id="newGroupBtn"> 新增分组</button><!--新增分组按钮-->
         <button id="newCardBtn" >新增字卡</button><!--新增字卡按钮-->
@@ -619,8 +664,62 @@ function renderCardList(){
     renderSelectTools();
 }
 function renderWordsEditor(){
+    renderTypeBar();
     renderGroupBar();
     renderCardList();
+}
+
+//顶部类型切换条：字卡 / 词典拼句 / 拍一拍 / 表情包
+function renderTypeBar(){
+    const bar = document.getElementById("typeBar");
+    bar.innerHTML = "";
+    Object.keys(COLLECTION_TYPES).forEach(function(typeKey){
+        const type = COLLECTION_TYPES[typeKey];
+        const btn = document.createElement("button");
+        btn.className = "typeBtn";
+        btn.textContent = type.name;
+        if(typeKey === currentCollectionType){
+            btn.classList.add("active");
+        }
+        if(!type.ready){//还没做的类型先灰掉
+            btn.disabled = true;
+            btn.title = "这个类型还没做";
+        }
+        btn.addEventListener("click",function(){
+            switchCollectionType(typeKey);
+        });
+        bar.appendChild(btn);
+    });
+    //顶栏“新增字卡”跟着当前类型改名字
+    document.getElementById("newCardBtn").textContent =
+        "新增" + COLLECTION_TYPES[currentCollectionType].name;
+}
+
+//切换类型：每个类型各自记住上次看的分组
+function switchCollectionType(typeKey){
+    if(typeKey === currentCollectionType){
+        return;
+    }
+    //离开前，把当前类型看到的分组记下来
+    currentGroupByType[currentCollectionType] = currentGroup;
+    currentCollectionType = typeKey;
+    currentGroup = currentGroupByType[typeKey] || "未分组";
+    //目标类型一个组都没有时，补一个未分组，保证界面能用
+    if(groupsOfCurrentType().length === 0){
+        wordGroups.push({name:"未分组",words:[],type:typeKey});
+    }
+    //记住的分组被删了就退回未分组
+    if(!findGroupByName(currentGroup)){
+        currentGroup = "未分组";
+    }
+    //切类型时清掉搜索、高亮、多选状态
+    searchKeyword = "";
+    highlightWord = "";
+    document.getElementById("searchInput").value = "";
+    selectMode = false;
+    pickedWords = [];
+    runSearch();
+    renderWordsEditor();
 }
 //多选批量操作
 let selectMode=false;//是否正在多选模式下
@@ -853,14 +952,16 @@ function isWordExist(word){
     });
 }
 //把一个分组里的重复字卡去除，留下先出现的
-function dedupeWordGroups(group){
+function dedupeWordGroups(list){
     const seen = new Set();
     const result = [];
-    group.forEach(function(group){
+    list.forEach(function(group){
+        const groupType = group.type || "wordCard";
         const cleanWord = [];
         group.words.forEach(function(word){
-            if(!seen.has(word)){
-                seen.add(word);
+            const key = groupType + "\u0000" + word;
+            if(!seen.has(key)){
+                seen.add(key);
                 cleanWord.push(word);
         }
     });
@@ -938,7 +1039,7 @@ document.getElementById("moveConfirmBtn").addEventListener("click",async functio
         }
         let toGroup = findGroupByName(targetName);
         if(!toGroup){
-            toGroup = {name:targetName,words:[]};
+            toGroup = {name:targetName,words:[],type:currentCollectionType};
             wordGroups.push(toGroup);
         }
         const fromGroup = findGroupByName(batchMoveFrom);
@@ -1094,11 +1195,12 @@ function closeGroupsPanel(){
         closeGroupsPanel();
     });
 
-//把每个分组变成画板里的一行：组名+上移+下移+改名+删除
+//把当前类型的分组变成面板里的一行：组名+上移+下移+改名+删除
 function renderGroupPanelRow(){
     const box = document.getElementById("groupPanelRows");
     box.innerHTML = "";
-    wordGroups.forEach(function(group,index){
+    const list = groupsOfCurrentType();//只看当前类型
+    list.forEach(function(group,index){
         const row = document.createElement("div")
         row.className = "groupRow";
 
@@ -1124,22 +1226,21 @@ function renderGroupPanelRow(){
                 upBtn.disabled = true;
             }
             upBtn.addEventListener("click",async function(){
-                await moveGroup(index,-1)
+                await moveGroup(group,-1)
             });
             row.appendChild(upBtn);
 
             const downBtn = document.createElement("button");
             downBtn.className = "groupMiniBtn";
             downBtn.textContent = "↓";
-            if(index >= wordGroups.length - 1){//已经是最后一个
+            if(index >= list.length - 1){//本类型最后一个
                 downBtn.disabled = true;
             }
             downBtn.addEventListener("click",async function(){
-                await moveGroup(index,1)
+                await moveGroup(group,1)
             });
             row.appendChild(downBtn);
 
-            //上移
             const renameBtn = document.createElement("button");
             renameBtn.className = "groupMiniBtn";
             renameBtn.textContent = "改名";
@@ -1160,25 +1261,27 @@ function renderGroupPanelRow(){
     });
 }
 
-//调整分组顺序：未分组永远置顶
-async function moveGroup(index,delta){
-    const target = index + delta;
-    if(target < 1 || target >= wordGroups.length){
+//调整分组顺序：只在当前类型内换，未分组永远置顶
+async function moveGroup(group,delta){
+    const list = groupsOfCurrentType();
+    const pos = list.indexOf(group);
+    const targetPos = pos + delta;
+    if(pos < 1 || targetPos < 1 || targetPos >= list.length){
         return;
     }
-    const tmp = wordGroups[index];
-    wordGroups[index] = wordGroups[target];
-    wordGroups[target] = tmp;
+    const targetGroup = list[targetPos];
+    const gi = wordGroups.indexOf(group);
+    const ti = wordGroups.indexOf(targetGroup);
+    wordGroups[gi] = targetGroup;
+    wordGroups[ti] = group;
     await saveData("collections", "all", wordGroups);
     renderGroupBar();
     renderGroupPanelRow();
-    }
+}
 
 //重命名：只改一个分组
 async function renameGroups(oldName){
-    const group = wordGroups.find(function(g){
-        return g.name === oldName;
-    });
+    const group = findGroupByName(oldName);
     if (!group){
         return;
     }
@@ -1224,10 +1327,8 @@ function openDeleteGroup(name){
 
 //分组与组内字卡一起删除
 document.getElementById("deleteGroupAllBtn").addEventListener("click",async function(){
-    const index = wordGroups.findIndex(function(g){
-        return g.name === deletingGroupName;
-    });
-    if(index === -1){
+    const group = findGroupByName(deletingGroupName);
+    if (!group){
         closeDeleteGroup();
         return;
     }
@@ -1243,27 +1344,32 @@ document.getElementById("deleteGroupAllBtn").addEventListener("click",async func
 
 //选项二：只删除分组，字卡并入未分组
 document.getElementById("deleteGroupKeepBtn").addEventListener("click",async function(){
-    const index = wordGroups.findIndex(function(g){
-        return g.name === deletingGroupName;
-    });
-    if(index === -1){
+    const group = findGroupByName(deletingGroupName);//只在当前类型里找
+    if(!group){
         closeDeleteGroup();
         return;
     }
-    const group = wordGroups[index];
+    const groupType = group.type || "wordCard";
     const ungrouped = wordGroups.find(function(g){
-        return g.name === "未分组";
+        return g.name === "未分组" && (g.type || "wordCard") === groupType;
     });
-    group.words.forEach(function(word){
-        if(!ungrouped.words.includes(word)){
-            ungrouped.words.push(word);
-        }
-    });
-        await saveData("collections", "all", wordGroups);
-        closeDeleteGroup();
-        renderWordsEditor();
-        renderGroupPanelRow();
-    });
+    if(ungrouped){
+        group.words.forEach(function(word){
+            if(ungrouped.words.indexOf(word) === -1){
+                ungrouped.words.push(word);
+            }
+        });
+    }
+    //字卡已并入未分组，这个分组本身也要删掉
+    wordGroups.splice(wordGroups.indexOf(group),1);
+    if(currentGroup === deletingGroupName){
+        currentGroup = "未分组";
+    }
+    await saveData("collections", "all", wordGroups);
+    closeDeleteGroup();
+    renderWordsEditor();
+    renderGroupPanelRow();
+});
     //选项三：取消
     document.getElementById("deleteGroupCancelBtn").addEventListener("click",function(){
         closeDeleteGroup();
@@ -1292,6 +1398,37 @@ function ensureGroupTypes(list){
     return list;
 }
 
+//保证每个有数据的类型都有一个“未分组”，并排在该类型最前面
+function normalizeUngroupedGroups(list){
+    const result = [];
+    Object.keys(COLLECTION_TYPES).forEach(function(typeKey){
+        const groupsOfType = list.filter(function(g){
+            return (g.type || "wordCard") === typeKey;
+        });
+        if(groupsOfType.length === 0){
+            return;//这个类型还没有数据，先不造空组
+        }
+        const ungrouped = groupsOfType.find(function(g){
+            return g.name === "未分组";
+        });
+        result.push(ungrouped || {name:"未分组",words:[],type:typeKey});
+        groupsOfType.forEach(function(g){
+            if(g.name !== "未分组"){
+                result.push(g);
+            }
+        });
+    });
+    //兜底：不认识类型的组原样放到最后，别丢
+    list.forEach(function(g){
+        const t = g.type || "wordCard";
+        if(!COLLECTION_TYPES[t]){
+            result.push(g);
+        }
+    });
+    return result;
+}
+
+
 //词库
         let wordGroups = [
             {name:"未分组",words:[],type:"wordCard"},
@@ -1313,7 +1450,7 @@ function findGroupByName(name){
 
     let messagesData = [];//消息数据
     let currentGroup = "未分组";//默认为未分组
-
+    let currentGroupByType = {wordCard:"未分组"};//每个类型各自记住自己选中的分组
 //设置：peer回复节奏
 const defaultSettings = {
     minCount:1,
@@ -1418,18 +1555,12 @@ const savedGroups = await loadData("collections","all");
                 });
             }
         }
-        //先把整个未分组的字卡取出来，过会放回去
-        const ungroupedGroup = wordGroups.find(function(g){
-            return g.name === "未分组";
-        });
-        wordGroups = wordGroups.filter(function(g){
-            return g.name !== "未分组";
-        });
-        wordGroups.unshift(ungroupedGroup||{name:"未分组",words:[],type:"wordCard"});
-        //全局去重：未分组在最前面，重复时优先保留
+
+        //先去重（按类型分别去重），再补类型
         wordGroups = dedupeWordGroups(wordGroups);
-        //去重后再补类型
         wordGroups = ensureGroupTypes(wordGroups);
+        //每个类型各自保留一个“未分组”，排在本类型最前面
+        wordGroups = normalizeUngroupedGroups(wordGroups);
         renderWordsEditor();
 
   //把读出来的消息从重新显示到页面上
@@ -1668,15 +1799,8 @@ document.getElementById("importBtn").addEventListener("click", async function() 
                 });
             });
 
-            //保留当前类型的未分组，放回第一位（别的类型的未分组原样留着）
-           const ungroupedGroup = wordGroups.find(function(g){
-            return g.name === "未分组" && (g.type || "wordCard") === currentCollectionType;
-           });
-           wordGroups = wordGroups.filter(function(g){
-            return !(g.name === "未分组" && (g.type || "wordCard") === currentCollectionType);
-           });
-           wordGroups.unshift(ungroupedGroup || {name:"未分组",words:[],type:currentCollectionType});
-           wordGroups = dedupeWordGroups(wordGroups);
+           //去重 + 保证每个类型都有自己的“未分组”
+           wordGroups = normalizeUngroupedGroups(dedupeWordGroups(wordGroups));
             await saveData("collections", "all", wordGroups);
         }
 
@@ -1802,15 +1926,16 @@ document.getElementById("importBtn").addEventListener("click", async function() 
                 if(groupName === ""){
                     return;
                 }
+                const groupType = incoming.type || "wordCard";
                 groupTotal++;
-                //找同名分组，没有就新建
+                //同类型、同名的分组才算同一个
                 let target = wordGroups.find(function(g){
-                    return g.name === groupName;
+                    return g.name === groupName && (g.type || "wordCard") === groupType;
                 });
                 if(target){
                     groupSkipped++;
                 }else{
-                    target = {name:groupName,words:[]};
+                    target = {name:groupName,words:[],type:groupType};
                     wordGroups.push(target);
                 }
                 (incoming.words||[]).forEach(function(raw){
@@ -1819,7 +1944,7 @@ document.getElementById("importBtn").addEventListener("click", async function() 
                         return;
                     }
                     wordTotal++;
-                    if(isWordExist(word)){
+                    if(isWordExistInType(word, groupType)){
                         wordSkipped++;
                         return;
                     }
@@ -1827,15 +1952,8 @@ document.getElementById("importBtn").addEventListener("click", async function() 
                 });
             });
 
-            //保证“未分组”始终在第一位，并全局去重
-            const ungroupedGroup = wordGroups.find(function(g){
-                return g.name === "未分组";
-            });
-            wordGroups = wordGroups.filter(function(g){
-                return g.name !== "未分组";
-            });
-            wordGroups.unshift(ungroupedGroup || {name:"未分组",words:[]});
-            wordGroups = dedupeWordGroups(wordGroups);
+            //去重 + 保证每个类型都有自己的“未分组”
+            wordGroups = normalizeUngroupedGroups(dedupeWordGroups(wordGroups));
 
             await saveData("collections", "all", wordGroups);
             renderWordsEditor();
