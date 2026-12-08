@@ -4,7 +4,7 @@ let dbInstance = null;
 //open the database
 function openDB() {
     return new Promise(function(resolve,reject){
-        const request = indexedDB.open("chatAppDB",1);
+        const request = indexedDB.open("chatAppDB",3);
 
         request.onupgradeneeded = function(event){
             const db = event.target.result;
@@ -21,6 +21,9 @@ function openDB() {
             if(!db.objectStoreNames.contains("images")){
                 db.createObjectStore("images");//object store:images
             }
+            if(!db.objectStoreNames.contains("settings")){
+                db.createObjectStore("settings");//object store:settings
+            }
         };
         request.onsuccess = function(event){
             dbInstance = event.target.result;//get the database object,save all the object store
@@ -29,25 +32,44 @@ function openDB() {
         request.onerror = function(event){
             reject(event.target.error);//tell the promise that the database open failed
         };
+        request.onblocked = function(){
+            alert("请关闭其他标签页后刷新本页面");//tell the promise that the database open failed
+        };
     });
 }
 //save :object store\key\value
 function saveData(storeName,key,value){
     return new Promise(function(resolve,reject){
-    const tx = dbInstance.transaction(storeName,"readwrite");//start a transaction,readwrite mode
-    const store = tx.objectStore(storeName);//get the object store
-    const req = store.put(value,key);
-    req.onsuccess = function(){resolve();};
-    req.onerror = function(){reject(req.error);};
+        if(!dbInstance || !dbInstance.objectStoreNames.contains(storeName)){
+            resolve();
+            return;
+        }
+        try{
+            const tx = dbInstance.transaction(storeName,"readwrite");//start a transaction,readwrite mode
+            const store = tx.objectStore(storeName);//get the object store
+            const req = store.put(value,key);
+            req.onsuccess = function(){resolve();};
+            req.onerror = function(){reject(req.error);};
+        }catch(error){
+            resolve();
+        }   
     });
 }
 //read :object store\key\return Promise
 function loadData(storeName,key){
     return new Promise(function(resolve,reject){
+        if(!dbInstance || !dbInstance.objectStoreNames.contains(storeName)){
+            resolve(null);
+            return;
+        }
+        try{
         const tx = dbInstance.transaction(storeName,"readonly");//start a transaction,readonly mode
         const store = tx.objectStore(storeName);//get the object store
         const req = store.get(key);//read
         req.onsuccess = function(){resolve(req.result);};
         req.onerror = function(){reject(req.error);};
-        });
-    }
+    }catch(error){
+            resolve(null);
+        }
+    });
+}

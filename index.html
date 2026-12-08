@@ -8,6 +8,7 @@
                 height: 100%;
                 display: flex;
                 flex-direction: column;
+                overflow: hidden;
             }
 
             #pageContainer {
@@ -463,6 +464,16 @@
     </div>
 </div>
 
+<div id="importAllStatModal" class="modalMask">
+    <div class="modalBox">
+        <h3>导入成功</h3>
+        <div id="importAllStatText"></div>
+        <div class="modalRow">
+            <button id="importAllStatCloseBtn">确认</button>
+        </div>
+    </div>
+</div>
+
 <div id = "groupPanelModal" class="modalMask">
     <div class="modalBox">
         <h3>分组管理</h3>
@@ -498,11 +509,12 @@
 const pages = document.querySelectorAll(".page")
 const barBtn = document.querySelectorAll(".barBtn");
 
+
 function renderGroupBar(){
     const groupBar = document.getElementById("groupBar");
     groupBar.innerHTML = "";
 
-    wordGroups.forEach(function(group){
+    groupsOfCurrentType().forEach(function(group){
         const btn = document.createElement("button");
         btn.className="groupBtn";
         const chars = Array.from(group.name);
@@ -525,9 +537,7 @@ function renderGroupBar(){
 function renderCardList(){
     const cardList = document.getElementById("cardList");
     cardList.innerHTML = "";
-    const group = wordGroups.find(function(g){
-        return g.name === currentGroup;
-    });
+    const group = findGroupByName(currentGroup);
     if(!group){
         return;
     }
@@ -622,9 +632,7 @@ let batchMoveFrom = "";//批量移动的出发分组
 function renderSelectTools(){
     const tools = document.getElementById("selectTools");
     const cardList = document.getElementById("cardList");
-    const group = wordGroups.find(function(g){
-        return g.name === currentGroup;
-    });
+    const group = findGroupByName(currentGroup);
         const nowWords = group ? group.words : [];
 
         //切过分组后，旧分组内选中的自动失效
@@ -678,9 +686,7 @@ document.getElementById("selectToggleBtn").addEventListener("click",function(){
 
 //全选/取消全选
 document.getElementById("selectAllBtn").addEventListener("click",function(){
-    const group = wordGroups.find(function(g){
-        return g.name === currentGroup;
-    });
+    const group = findGroupByName(currentGroup);
     if(!group){
         return;
     }
@@ -702,9 +708,7 @@ document.getElementById("batchDeleteBtn").addEventListener("click",async functio
     if(!ok){
         return;
     }
-    const group = wordGroups.find(function(g){
-        return g.name === currentGroup;
-    });
+    const group = findGroupByName(currentGroup);
     if(!group){
         return;
     }
@@ -730,7 +734,7 @@ document.getElementById("batchMoveBtn").addEventListener("click",function(){
 
     const select = document.getElementById("moveGroupSelect");
     select.innerHTML = "";
-    wordGroups.forEach(function(group){
+    groupsOfCurrentType().forEach(function(group){
         const option = document.createElement("option");
         option.value = group.name;
         option.textContent = group.name;
@@ -775,7 +779,7 @@ function runSearch(){
 
     //把命中的字卡连同它的分组一起收集起来
     const hits = [];
-    wordGroups.forEach(function(group){
+    groupsOfCurrentType().forEach(function(group){
         group.words.forEach(function(word){
             const plain = String(word).replace(/\s+/g,"").toLowerCase();
             if(plain.indexOf(keyword) !== -1){
@@ -834,9 +838,17 @@ document.getElementById("searchCleanBtn").addEventListener("click",function(){
     runSearch();
 });
 
+
+//判断某类型里是是否已经有这张字卡
+function isWordExistInType(word,type){
+        return wordGroups.some(function(g){
+            return (g.type || "wordCard") === type && g.words.indexOf(word)!== -1;
+    });
+}
+
 //判断一个字卡是否全局存在
 function isWordExist(word){
-    return wordGroups.some(function(g){
+    return groupsOfCurrentType().some(function(g){
         return g.words.indexOf(word)!== -1;
     });
 }
@@ -852,7 +864,7 @@ function dedupeWordGroups(group){
                 cleanWord.push(word);
         }
     });
-    result.push({name:group.name,words:cleanWord});
+    result.push({name:group.name,words:cleanWord,type:group.type});
 });
 return result;
 }
@@ -863,7 +875,7 @@ function openCardModal(){
     
     const select = document.getElementById("cardGroupSelect");
     select.innerHTML = "";
-    wordGroups.forEach(function(group){
+    groupsOfCurrentType().forEach(function(group){
         const option = document.createElement("option");
         option.value = group.name;
         option.textContent = group.name;
@@ -886,12 +898,14 @@ let movingFrom = "";//正在从哪个分组移动字卡
 function openMoveModal(word,fromGroupName){
     movingWord = word;
     movingFrom = fromGroupName;
+    batchMoveWords = [];
+    batchMoveFrom = "";
     document.getElementById("moveCardName").textContent = "字卡："+word;
     document.getElementById("newGroupNameInput").value = "";////每次打开清空“新分组”输入框
 
     const select = document.getElementById("moveGroupSelect");
     select.innerHTML = "";
-    wordGroups.forEach(function(group){
+    groupsOfCurrentType().forEach(function(group){
         const option = document.createElement("option");
         option.value = group.name;
         option.textContent = group.name;
@@ -902,6 +916,8 @@ function openMoveModal(word,fromGroupName){
 }
 function closeMoveModal(){
     document.getElementById("moveModal").classList.remove("show");
+    batchMoveWords = [];
+    batchMoveFrom = "";
 }
 document.getElementById("moveCancelBtn").addEventListener("click",function(){
     closeMoveModal();
@@ -912,9 +928,7 @@ document.getElementById("moveConfirmBtn").addEventListener("click",async functio
     const targetName = newName !==""?newName:document.getElementById("moveGroupSelect").value;
     
     if(batchMoveWords.length > 0){
-        if(newName !== "" && wordGroups.some(function(g){
-            return g.name === newName;
-        })){
+        if(newName !== "" && findGroupByName(newName)){
             alert("分组重复");
             return;
         }
@@ -922,12 +936,12 @@ document.getElementById("moveConfirmBtn").addEventListener("click",async functio
             alert("目标分组与当前分组相同");
             return;
         }
-        let toGroup = wordGroups.find(function(g){return g.name === targetName;});
+        let toGroup = findGroupByName(targetName);
         if(!toGroup){
             toGroup = {name:targetName,words:[]};
             wordGroups.push(toGroup);
         }
-        const fromGroup = wordGroups.find(function(g){return g.name === batchMoveFrom;});
+        const fromGroup = findGroupByName(batchMoveFrom);
         batchMoveWords.forEach(function(word){
             const pos = fromGroup.words.indexOf(word);
             if(pos === -1){
@@ -953,23 +967,21 @@ document.getElementById("moveConfirmBtn").addEventListener("click",async functio
         return;
     }
     //输入的新名字和已有分组重复，提示并取消
-    if(newName !== "" && wordGroups.some(function(g){
-        return g.name === newName;
-    })){
+    if(newName !== "" && findGroupByName(newName)){
         alert("分组重复");
         return;
     }
-    let toGroup = wordGroups.find(function(g){return g.name === targetName;});
+    let toGroup = findGroupByName(targetName);
 //目标分组里已有同一张字卡，提示并取消
     if(toGroup && toGroup.words.indexOf(movingWord) !== -1){
         alert("目标分组里已有这张字卡");
         return;
     }
     if (!toGroup){//名字不存在，新建分组
-        toGroup = {name:targetName,words:[]};
+        toGroup = {name:targetName,words:[],type:currentCollectionType};
         wordGroups.push(toGroup);
     }
-    const fromGroup = wordGroups.find(function(g){return g.name === movingFrom;});
+    const fromGroup = findGroupByName(movingFrom);
     const pos = fromGroup.words.indexOf(movingWord);
     if(pos !== -1){
         fromGroup.words.splice(pos,1);//从原分组移除
@@ -987,9 +999,7 @@ document.getElementById("modalSaveBtn").addEventListener("click",async function(
     const text = document.getElementById("cardTitleInput").value;
     const lines = text.split("\n");
     const groupName = document.getElementById("cardGroupSelect").value;
-    const group = wordGroups.find(function(g){
-        return g.name === groupName;
-    });
+    const group = findGroupByName(groupName);
 
     let addedCount = 0;
     let skipCount = 0;
@@ -1054,11 +1064,11 @@ document.getElementById("newGroupBtn").addEventListener("click",async function()
         alert("未分组不能新增");
         return;
     }
-    if(wordGroups.some(function(g){return g.name === trimmed})){
+    if(findGroupByName(trimmed)){
         alert("分组重复");
         return;
     }
-        wordGroups.push({name:trimmed,words:[]});
+        wordGroups.push({name:trimmed,words:[],type:currentCollectionType});
         currentGroup = trimmed;
         await saveData("collections", "all", wordGroups);
         renderWordsEditor();
@@ -1180,7 +1190,11 @@ async function renameGroups(oldName){
     if(trimmed === ""||trimmed === oldName){
         return;
     }
-    if(wordGroups.some(function(g){
+    if(trimmed === "未分组"){
+        alert("不能改名为未分组");
+        return;
+    }
+    if(groupsOfCurrentType().some(function(g){
         return g.name === trimmed;
     })){
         alert("分组重复");
@@ -1255,14 +1269,86 @@ document.getElementById("deleteGroupKeepBtn").addEventListener("click",async fun
         closeDeleteGroup();
     });
 
-    //词库
+    //词库类型表
+    //key:分组类型,value:分组对象
+    const COLLECTION_TYPES = {
+        wordCard:{name:"字卡", ready:true},
+        dictWord:{name:"词典拼句",ready:false},
+        patTap:{name:"拍一拍",ready:false},
+        sticker:{name:"表情包",ready:false},
+    };
+    let currentCollectionType = "wordCard";
+
+//给每个组补类型，保证words一定是数组；原地改，保留其他未知的字段
+function ensureGroupTypes(list){
+    list.forEach(function(group){
+        if(!group.type){
+            group.type = "wordCard";
+        }
+        if(!Array.isArray(group.words)){
+            group.words = [];
+        }
+    });
+    return list;
+}
+
+//词库
         let wordGroups = [
-            {name:"未分组",words:[]},
+            {name:"未分组",words:[],type:"wordCard"},
         ];
+
+//当前类型的所有组：老数据没有type的按字卡算
+function groupsOfCurrentType(){
+    return wordGroups.filter(function(g){
+        return (g.type || "wordCard") === currentCollectionType;
+    });
+}
+//按名字在当前类型里找组，找不到返回undefined
+function findGroupByName(name){
+    return wordGroups.find(function(g){
+        return g.name === name && (g.type || "wordCard") === currentCollectionType;
+    });
+}
 
 
     let messagesData = [];//消息数据
     let currentGroup = "未分组";//默认为未分组
+
+//设置：peer回复节奏
+const defaultSettings = {
+    minCount:1,
+    maxCount:3,
+    waitSeconds:1,
+    minDelay:1,
+    maxDelay:4,
+};
+let appSettings = Object.assign({},defaultSettings);
+
+//读到的设置和默认值合并：缺项补默认，越界拉回范围，保证最多不少于最少
+function normalizeSettings(saved){
+    const result = Object.assign({},defaultSettings);
+    if(saved && typeof saved === "object"){
+        Object.keys(defaultSettings).forEach(function(key){
+            const value = Number(saved[key]);
+            if(!isNaN(value)){
+                result[key] = value;
+            }
+        });
+    }
+    result.minCount = Math.min(10, Math.max(1, Math.round(result.minCount)));
+    result.maxCount = Math.min(10, Math.max(1, Math.round(result.maxCount)));
+    if(result.maxCount < result.minCount){//最多不能少于最少
+        result.maxCount = result.minCount;
+    }
+    result.waitSeconds = Math.min(30, Math.max(0, result.waitSeconds));
+    result.minDelay = Math.max(0, result.minDelay);
+    result.maxDelay = Math.max(result.minDelay, result.maxDelay);
+    return result;
+}
+
+async function saveSettings(){
+    await saveData("settings", "all", appSettings);
+}
 
     const input =document.getElementById("input");
     const sendBtn =document.getElementById("send");
@@ -1317,6 +1403,10 @@ await openDB();
         if(saveMessages !== null && saveMessages !== undefined){
         messagesData = saveMessages;
     }
+    //read settings
+    const savedSettings = await loadData("settings","all");
+            appSettings = normalizeSettings(savedSettings);
+        
  //read collections
 const savedGroups = await loadData("collections","all");
         if(savedGroups !== null && savedGroups !== undefined){
@@ -1335,9 +1425,11 @@ const savedGroups = await loadData("collections","all");
         wordGroups = wordGroups.filter(function(g){
             return g.name !== "未分组";
         });
-        wordGroups.unshift(ungroupedGroup||{name:"未分组",words:[]});
+        wordGroups.unshift(ungroupedGroup||{name:"未分组",words:[],type:"wordCard"});
         //全局去重：未分组在最前面，重复时优先保留
         wordGroups = dedupeWordGroups(wordGroups);
+        //去重后再补类型
+        wordGroups = ensureGroupTypes(wordGroups);
         renderWordsEditor();
 
   //把读出来的消息从重新显示到页面上
@@ -1357,36 +1449,34 @@ renderMessages();
 
         //随机回复
         const allWords = wordGroups.flatMap(function(group){
-            return group.words
-            ;});
+            return group.words;
+            });
         const totalPool = allWords.map(function(w){ return {kind:"word",value:w};})
         .concat(tarotDeck.map(function(c){ return {kind:"tarotCard",value:c};}));
         const picked = totalPool[Math.floor(Math.random()*totalPool.length)];
-        setTimeout(async function() {
-            if(picked.kind === "word"){
-                messagesData.push({ who:"peer",text:picked.value, time:new Date().toLocaleString() });
-                await saveData("messages","all",messagesData);
-            renderMessages();
+        if(picked.kind === "tarotCard"){
+            await drawTarotCard(picked.value);
         }else{
-            drawTarotCard(picked.value);
+            messagesData.push({ who:"peer",text:picked.value, time:new Date().toLocaleString() });
+            await saveData("messages","all",messagesData);
         }
-    },500);   
-    renderMessages();
-    input.value = "";
-    input.focus();
+        renderMessages();
+        input.value = "";
+        input.focus();
     });
         //让peer回复一条消息
 async function peerSendOne() {
     const allWords = wordGroups.flatMap(function(group){
-            return group.words
-            ;});
+            return group.words;
+    });
+    if(allWords.length === 0) {
+    alert("还没有字卡，先添加几张吧");
+    return;
+    }
     const reply =allWords[Math.floor(Math.random()*allWords.length)];
     messagesData.push({ who:"peer",text:reply, time:new Date().toLocaleString() });
     await saveData("messages","all",messagesData);
-    const peerDiv = document.createElement("div");
-    peerDiv.textContent = "peer: "+reply;
-    messages.appendChild(peerDiv);
-    chatArea.scrollTop = chatArea.scrollHeight;
+    renderMessages();
 }
 //让peer回复一条消息的按钮点击事件
 document.getElementById("peerSend").addEventListener("click",function() {
@@ -1430,6 +1520,7 @@ function exportAllData() {
     const data = {
         wordGroups:wordGroups,
         messagesData:messagesData,
+        settings:appSettings,
     };
     const json = JSON.stringify(data,null,2);
     const blob = new Blob([json],{type:"application/json" });
@@ -1451,6 +1542,7 @@ function exportAllData() {
 const exportContentList = [
     "字卡与字卡分组",
     "聊天记录与注释",
+    "设置（回复条数与回复节奏）",
     "其他",
 ];
 function renderExportList() {
@@ -1496,6 +1588,7 @@ document.getElementById("exportConfirmBtn").addEventListener("click",function() 
         },1000);
     });
 //导入文件函数
+//导入文件函数
 document.getElementById("importBtn").addEventListener("click", async function() {
     const file = document.getElementById("importFile").files[0];
     if (!file) {
@@ -1516,37 +1609,73 @@ document.getElementById("importBtn").addEventListener("click", async function() 
             return;
         }
 
+        //导入统计：collections 按类型分开记，以后加新类型不用改这里
+        const typeStats = {};
+        Object.keys(COLLECTION_TYPES).forEach(function(typeKey){
+            typeStats[typeKey] = {
+                name: COLLECTION_TYPES[typeKey].name,
+                groupsAdded: 0,
+                groupsSkipped: 0,
+                cardsAdded: 0,
+                cardsSkipped: 0,
+            };
+        });
+        //整个导入过程的总账，聊天/设置先占位，后面填
+        const importSummary = {
+            collections: typeStats,
+            chat: { imported: false, days: 0, count: 0 },
+            settings: false,
+        };
+
         // 导入字卡：兼容旧对象格式和新数组格式
-        const incomingGroups = normalizeWordGroups(data);
+        const incomingGroups = normalizeGroupList(data);
         if(incomingGroups.length > 0){
-                incomingGroups.forEach(function(incoming){
-                    if(!incoming.name === ""){
-                        return;
-                    }
-                //找同名词组，没有就在末尾新建一个
+            incomingGroups.forEach(function(incoming){
+                const groupName = String(incoming.name || "").trim();
+                if(groupName === ""){
+                    return;
+                }
+                const groupType = incoming.type || "wordCard";
+                if(!typeStats[groupType]){//以后出现新类型也兜底，不报错
+                    typeStats[groupType] = {
+                        name: groupType,
+                        groupsAdded: 0,
+                        groupsSkipped: 0,
+                        cardsAdded: 0,
+                        cardsSkipped: 0,
+                    };
+                }
+                const stat = typeStats[groupType];
+                //同类型、同名称的分组才算同一个
                 let target = wordGroups.find(function(g){
-                    return g.name === incoming.name;
+                    return g.name === groupName && (g.type || "wordCard") === groupType;
                 });
                 if(!target){
-                    target ={name:incoming.name,words:[]} ;
+                    target = {name:groupName,words:[],type:groupType};
                     wordGroups.push(target);
+                    stat.groupsAdded++;
+                }else{
+                    stat.groupsSkipped++;
                 }
-                //全局已有的字卡直接跳过
+                //该类型里已有的字卡直接跳过
                 (incoming.words||[]).forEach(function(word){
-                    if(!isWordExist(word)){
+                    if(!isWordExistInType(word,groupType)){
                         target.words.push(word);
+                        stat.cardsAdded++;
+                    }else{
+                        stat.cardsSkipped++;
                     }
                 });
-            })
+            });
 
-            //保留未分组，放回第一位
+            //保留当前类型的未分组，放回第一位（别的类型的未分组原样留着）
            const ungroupedGroup = wordGroups.find(function(g){
-            return g.name === "未分组";
+            return g.name === "未分组" && (g.type || "wordCard") === currentCollectionType;
            });
            wordGroups = wordGroups.filter(function(g){
-            return g.name !== "未分组";
+            return !(g.name === "未分组" && (g.type || "wordCard") === currentCollectionType);
            });
-           wordGroups.unshift(ungroupedGroup || {name:"未分组",words:[]});
+           wordGroups.unshift(ungroupedGroup || {name:"未分组",words:[],type:currentCollectionType});
            wordGroups = dedupeWordGroups(wordGroups);
             await saveData("collections", "all", wordGroups);
         }
@@ -1555,12 +1684,31 @@ document.getElementById("importBtn").addEventListener("click", async function() 
         if (data.messagesData !== undefined) {
             messagesData = data.messagesData;
             await saveData("messages", "all", messagesData);
+            //统计：条数 + 覆盖多少天
+            const daySet = new Set();
+            messagesData.forEach(function(msg){
+                const day = String(msg.time || "").split(/[ T,]/)[0];//只取日期部分
+                if(day !== ""){
+                    daySet.add(day);
+                }
+            });
+            importSummary.chat.imported = true;
+            importSummary.chat.count = messagesData.length;
+            importSummary.chat.days = daySet.size;
+        }
+        //导入设置：老备份没有这一项就保持当前设置
+        if(data.settings !== undefined){
+            appSettings = normalizeSettings(data.settings);
+            await saveSettings();
+            importSummary.settings = true;
         }
 
         renderMessages();                            // 统一重绘
         renderWordsEditor();//导入后重绘分栏
-        }
-    });
+        renderImportAllStat(importSummary);//最后弹统计窗
+    };
+});
+
     //读一个文件并解析成对象，交给onDone继续处理
     function readJsonFile(file,onDone){
         const reader = new FileReader();
@@ -1606,6 +1754,7 @@ document.getElementById("importBtn").addEventListener("click", async function() 
                 const rawWords = imcoming.words || imcoming.items || imcoming.replies || imcoming.list || [];
                 return {
                     name:String(imcoming.name || imcoming.groupName || "").trim(),
+                    type: imcoming.type || "wordCard",
                     words: (Array.isArray(rawWords) ? rawWords : []).map(function(w){
                         if(typeof w === "string"){
                             return w.trim();
@@ -1705,6 +1854,49 @@ document.getElementById("importBtn").addEventListener("click", async function() 
         document.getElementById("importStatModal").classList.remove("show");
     });
 
-    </script>
+//把“导入全部数据”的统计画进弹窗
+//summary 结构：{collections:{类型key:{name,groupsAdded,groupsSkipped,cardsAdded,cardsSkipped}}, chat:{imported,days,count}, settings:true/false}
+//以后新增的数据种类（日记、图片等），照着下面的写法继续 append 一段就行
+function renderImportAllStat(summary){
+    const box = document.getElementById("importAllStatText");
+    box.innerHTML = "";
+
+    const head = document.createElement("p");
+    head.textContent = "导入成功，本次共导入：";
+    box.appendChild(head);
+
+    //collections：每个这次有数据的类型一行
+    Object.keys(summary.collections).forEach(function(typeKey){
+        const stat = summary.collections[typeKey];
+        if(stat.groupsAdded + stat.groupsSkipped + stat.cardsAdded + stat.cardsSkipped === 0){
+            return;//这次没导入这个类型就跳过
+        }
+        const line = document.createElement("p");
+        line.textContent = stat.name + "：分组新增 " + stat.groupsAdded +
+            " 个（已存在 " + stat.groupsSkipped + " 个），字卡新增 " +
+            stat.cardsAdded + " 张（跳过重复 " + stat.cardsSkipped + " 张）";
+        box.appendChild(line);
+    });
+
+    if(summary.chat.imported){
+        const line = document.createElement("p");
+        line.textContent = "聊天记录：共 " + summary.chat.days + " 天，导入 " + summary.chat.count + " 条";
+        box.appendChild(line);
+    }
+
+    if(summary.settings){
+        const line = document.createElement("p");
+        line.textContent = "设置：已应用";
+        box.appendChild(line);
+    }
+
+    //以后新增：日记、图片等，在这里继续 box.appendChild 一行
+    document.getElementById("importAllStatModal").classList.add("show");
+}
+document.getElementById("importAllStatCloseBtn").addEventListener("click",function(){
+    document.getElementById("importAllStatModal").classList.remove("show");
+});
+
+</script>
 </body>
 </html>
