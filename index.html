@@ -373,6 +373,85 @@
                 color: #888;
                 font-size: 0.85em;
             }
+                   /* 设置页：标签栏 + 内容区 */
+        #settingTabs {
+            display: flex;
+            gap: 8px;
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        .settingTab {
+            flex: 1;  /* 三个标签均分，窄屏也不溢出 */
+            padding: 8px 0;
+            border: 1px solid #ccc;
+            background: #f5f5f5;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .settingTab.active {
+            background: #333;
+            color: #fff;
+            border-color: #333;
+        }
+        .settingPane {
+            display: none;  /* 没选中的标签页不占位 */
+            padding: 8px;
+        }
+        .settingPane.active {
+            display: block;
+        }
+        .settingTitle {
+            font-size: 15px;
+            margin: 12px 0 6px 0;
+        }
+        .settingRow {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 10px 0;
+            flex-wrap: wrap;
+        }
+        .settingLabel {
+            flex: 0 0 104px;  /* 标签固定宽度，几行能上下对齐 */
+            font-size: 14px;
+            color: #333;
+        }
+        .stepper {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .stepper button {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            font-size: 16px;
+            line-height: 1;
+        }
+       .stepValue {
+            min-width: 44px;  /* 数字只读显示，代替原来的输入框 */
+            text-align: center;
+            font-size: 14px;
+        }
+        .stepInput {
+            width: 64px;       /* 和加减按钮宽度相当 */
+            padding: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+            text-align: center;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        .settingUnit {
+            font-size: 13px;
+            color: #888;
+        }
+        .settingHint {
+            font-size: 0.85em;
+            color: #888;
+            margin: 6px 0 0;
+        }
     </style>
 
 <body>
@@ -427,17 +506,85 @@
         <button id="importWordsBtn"> 导入字卡</button><!--导入字卡按钮-->
         <input type="file" id="importWordsFile" accept=".json" style="display: none;"><!--导入文件-->
         </div>
-
     </div>
-        <div id="settingPage"class="page">
-            <div class="modalRow">
-                <button id="exportBtn"> 导出全部数据</button>  <!--导出全部数据按钮-->
+
+
+        <div id="settingPage" class="page">
+            <div id="settingTabs">
+                <button class="settingTab active" data-tab="general" type="button">通用</button>
+                <button class="settingTab" data-tab="chat" type="button">聊天</button>
+                <button class="settingTab" data-tab="system" type="button">系统</button>
             </div>
-            <div class="modalRow">
-                <button id="importBtn"> 导入全部数据</button>  <!--导入全部数据按钮-->
-                <input type="file" id="importFile" accept=".json"><!--导入文件输入-->
+
+            <div class="settingPane active" id="settingGeneral" data-tab="general">
+                <div class="modalRow">
+                    <button id="exportBtn"> 导出全部数据</button>  <!--导出全部数据按钮-->
+                </div>
+                <div class="modalRow">
+                    <button id="importBtn"> 导入全部数据</button>  <!--导入全部数据按钮-->
+                    <input type="file" id="importFile" accept=".json"><!--导入文件输入-->
+                </div>
             </div>
-            <div id = "exportSingleArea">
+
+            <div class="settingPane" id="settingChat" data-tab="chat">
+                <h3 class="settingTitle">回复速度</h3>
+                <div class="settingRow">
+                    <span class="settingLabel">回复最短速度</span>
+                    <div class="stepper">
+                        <button class="stepBtn" data-key="minDelay" data-delta="-0.5" type="button">−</button>
+                        <input class="stepInput" id="minDelayInput" type="text" inputmode="decimal" value="1">
+                        <button class="stepBtn" data-key="minDelay" data-delta="0.5" type="button">＋</button>
+                    </div>
+                    <span class="settingUnit">秒</span>
+                </div>
+                <div class="settingRow">
+                    <span class="settingLabel">回复最长速度</span>
+                    <div class="stepper">
+                        <button class="stepBtn" data-key="maxDelay" data-delta="-0.5" type="button">−</button>
+                        <input class="stepInput" id="maxDelayInput" type="text" inputmode="decimal" value="4">
+                        <button class="stepBtn" data-key="maxDelay" data-delta="0.5" type="button">＋</button>
+                    </div>
+                    <span class="settingUnit">秒</span>
+                </div>
+                <h3 class="settingTitle">回复条数</h3>
+                <div class="settingRow">
+                    <span class="settingLabel">最少回复条数</span>
+                    <div class="stepper">
+                        <button class="stepBtn" data-key="minCount" data-delta="-1" type="button">−</button>
+                        <span class="stepValue" id="minCountValue">1</span>
+                        <button class="stepBtn" data-key="minCount" data-delta="1" type="button">＋</button>
+                    </div>
+                    <span class="settingUnit">条</span>
+                </div>
+                <div class="settingRow">
+                    <span class="settingLabel">最多回复条数</span>
+                    <div class="stepper">
+                        <button class="stepBtn" data-key="maxCount" data-delta="-1" type="button">−</button>
+                        <span class="stepValue" id="maxCountValue">3</span>
+                        <button class="stepBtn" data-key="maxCount" data-delta="1" type="button">＋</button>
+                    </div>
+                    <span class="settingUnit">条</span>
+                </div>
+
+                <h3 class="settingTitle">听 user 说完</h3>
+                <div class="settingRow">
+                    <span class="settingLabel">等待秒数</span>
+                    <div class="stepper">
+                        <button class="stepBtn" data-key="waitSeconds" data-delta="-0.5" type="button">−</button>
+                        <span class="stepValue" id="waitValue">1</span>
+                        <button class="stepBtn" data-key="waitSeconds" data-delta="0.5" type="button">＋</button>
+                    </div>
+                    <span class="settingUnit">秒</span>
+                </div>
+
+                <p class="settingHint">这一步只保存设置，暂不影响发送（发送仍是一条、立即）。</p>
+            </div>
+
+            <div class="settingPane" id="settingSystem" data-tab="system">
+                <p class="settingHint">系统相关设置还没做，先留个位置。</p>
+            </div>
+
+            <div id="exportSingleArea">
                 <!--以后加-->
             </div>
         </div>
@@ -1149,6 +1296,9 @@ function showPage(pageId){
     }else{
         bottomBar.style.display = "flex";
     }
+    if(pageId === "settingPage"){//每次进设置页，按当前设置回填
+        renderSettingsForm();
+    }
 }
 document.getElementById("openChatBtn").addEventListener("click",function(){
         showPage("chatPage");
@@ -1332,7 +1482,11 @@ document.getElementById("deleteGroupAllBtn").addEventListener("click",async func
         closeDeleteGroup();
         return;
     }
-    wordGroups.splice(index,1);
+    //按对象反查它在总库的位置再删
+    const groupPos = wordGroups.indexOf(group);
+    if(groupPos !== -1){
+        wordGroups.splice(groupPos,1);
+    }
     if(currentGroup === deletingGroupName){
         currentGroup = "未分组";
     }
@@ -1477,15 +1631,109 @@ function normalizeSettings(saved){
     if(result.maxCount < result.minCount){//最多不能少于最少
         result.maxCount = result.minCount;
     }
-    result.waitSeconds = Math.min(30, Math.max(0, result.waitSeconds));
-    result.minDelay = Math.max(0, result.minDelay);
-    result.maxDelay = Math.max(result.minDelay, result.maxDelay);
+    result.waitSeconds = Math.min(10, Math.max(0, result.waitSeconds));//等待上限 10 秒，和界面一致
+    result.minDelay = Math.min(60, Math.max(0, result.minDelay));//最快 0–60 秒
+    result.maxDelay = Math.min(60, Math.max(result.minDelay, result.maxDelay));//最慢不小于最快，且不超过 60
     return result;
 }
 
 async function saveSettings(){
     await saveData("settings", "all", appSettings);
 }
+
+//每个设置项的步长与可点范围；范围之外仍由 normalizeSettings 兜底
+const settingSteps = {
+    minCount:    {step:1,   min:1,  max:10},
+    maxCount:    {step:1,   min:1,  max:10},
+    waitSeconds: {step:0.5, min:0,  max:10},
+    minDelay:    {step:0.5, min:0,  max:60},
+    maxDelay:    {step:0.5, min:0,  max:60},
+};
+
+//把当前设置写到标签页上的数字里：只改显示，不触发保存
+function renderSettingsForm(){
+    document.getElementById("minDelayInput").value = appSettings.minDelay;
+    document.getElementById("maxDelayInput").value = appSettings.maxDelay;
+    document.getElementById("maxCountValue").textContent = appSettings.maxCount;
+    document.getElementById("minCountValue").textContent = appSettings.minCount;
+    document.getElementById("waitValue").textContent = appSettings.waitSeconds;
+}
+
+//点一次加减：算新值 -> normalizeSettings 校正（最少≤最多、最快≤最慢）-> 回填 -> 立刻存
+async function changeSetting(key,delta){
+    const rule = settingSteps[key];
+    //如果用户正在改的这项是速度框，以框里的当前值作为基数，避免加减和输入互相覆盖
+    const liveValue = key === "minDelay" || key === "maxDelay"
+        ? document.getElementById(key + "Input").value
+        : null;
+    const current = liveValue !== null
+        ? Number(liveValue)
+        : Number(appSettings[key]);
+    const base = isNaN(current) ? rule.min : current;
+    const next = Math.min(rule.max, Math.max(rule.min, base + delta * rule.step));
+    const merged = Object.assign({},appSettings);//复制一份，让 normalize 返回新对象
+    merged[key] = next;
+    appSettings = normalizeSettings(merged);
+    renderSettingsForm();
+    await saveSettings();
+}
+
+//把不合法字符直接丢掉：只留数字和小数点，并且小数点最多一个
+function sanitizeInputText(raw){
+    const filtered = raw.replace(/[^0-9.]/g, "");      // 只留数字和小数点，其它字符直接丢弃
+    const firstDot = filtered.indexOf(".");
+    if(firstDot === -1){
+        return filtered;
+    }
+    return filtered.slice(0, firstDot + 1) + filtered.slice(firstDot + 1).replace(/\./g, "");
+}
+
+//两个速度框：边打边过滤，允许“空/只一个点/结尾是点”的中间态
+["minDelayInput", "maxDelayInput"].forEach(function(id){
+    const box = document.getElementById(id);
+    box.addEventListener("input", function(){
+        const filtered = sanitizeInputText(box.value);
+        if(filtered !== box.value){//有被丢掉的字符才写回，避免每次都移动光标
+            box.value = filtered;
+        }
+    });
+    //失焦或回车：按 normalizeSettings 校正范围并回填成规整数值，然后立刻保存
+    box.addEventListener("change", async function(){
+        const key = id === "minDelayInput" ? "minDelay" : "maxDelay";
+        const merged = Object.assign({}, appSettings);
+        merged[key] = box.value;
+        appSettings = normalizeSettings(merged);
+        renderSettingsForm();
+        await saveSettings();
+    });
+});
+
+
+//所有「− 值 ＋」按钮统一绑一次，以后加项只加 HTML 不用再加监听
+document.querySelectorAll(".stepBtn").forEach(function(btn){
+    btn.addEventListener("click",function(){
+        changeSetting(btn.dataset.key, Number(btn.dataset.delta));
+    });
+});
+
+//设置页标签：点了切换下方内容，默认停在「通用」
+function switchSettingTab(tabKey){
+    document.querySelectorAll(".settingTab").forEach(function(btn){
+        btn.classList.toggle("active", btn.dataset.tab === tabKey);
+    });
+    document.querySelectorAll(".settingPane").forEach(function(pane){
+        pane.classList.toggle("active", pane.dataset.tab === tabKey);
+    });
+    if(tabKey === "chat"){//切回聊天时按当前设置回填
+        renderSettingsForm();
+    }
+}
+document.querySelectorAll(".settingTab").forEach(function(btn){
+    btn.addEventListener("click",function(){
+        switchSettingTab(btn.dataset.tab);
+    });
+});
+switchSettingTab("general");//首次打开默认通用
 
     const input =document.getElementById("input");
     const sendBtn =document.getElementById("send");
@@ -1543,6 +1791,7 @@ await openDB();
     //read settings
     const savedSettings = await loadData("settings","all");
             appSettings = normalizeSettings(savedSettings);
+            renderSettingsForm();//按当前设置回填
         
  //read collections
 const savedGroups = await loadData("collections","all");
@@ -1566,10 +1815,31 @@ const savedGroups = await loadData("collections","all");
   //把读出来的消息从重新显示到页面上
 renderMessages();
     })();
+
+//统一抽卡口：每条概率相等
+function pickOneReply(){
+    const allWords = wordGroups.flatMap(function(group){
+            return group.words;
+            });
+        const totalPool = allWords.map(function(w){ return {kind:"word",value:w};})
+        .concat(tarotDeck.map(function(c){ return {kind:"tarotCard",value:c};}));
+    if(totalPool.length === 0) {
+    return null;
+    }
+    return totalPool[Math.floor(Math.random()*totalPool.length)];
+}
+
 //发送函数
-    sendBtn.addEventListener("click",async function() {
+       sendBtn.addEventListener("click",async function() {
         const text =input.value;
         if(text.trim() === "") return;
+
+        //先抽，抽不到就不发，输入框内容留着，免得白存一条没人回的消息
+        const picked = pickOneReply();
+        if(!picked){
+            alert("还没有字卡，先添加几张吧");
+            return;
+        }
 
         //保存消息数据
         messagesData.push({ who:"user",text:text, time:new Date().toLocaleString() });
@@ -1578,13 +1848,7 @@ renderMessages();
         div.textContent = "user: "+text;
         messages.appendChild(div);
 
-        //随机回复
-        const allWords = wordGroups.flatMap(function(group){
-            return group.words;
-            });
-        const totalPool = allWords.map(function(w){ return {kind:"word",value:w};})
-        .concat(tarotDeck.map(function(c){ return {kind:"tarotCard",value:c};}));
-        const picked = totalPool[Math.floor(Math.random()*totalPool.length)];
+        //随机回复：回复内容只在这里决定，时机和条数都保持原样（一条、立即）
         if(picked.kind === "tarotCard"){
             await drawTarotCard(picked.value);
         }else{
@@ -1595,19 +1859,22 @@ renderMessages();
         input.value = "";
         input.focus();
     });
+
         //让peer回复一条消息
 async function peerSendOne() {
-    const allWords = wordGroups.flatMap(function(group){
-            return group.words;
-    });
-    if(allWords.length === 0) {
-    alert("还没有字卡，先添加几张吧");
-    return;
+    //和主路径同一个池，所以空字卡库时也能抽到塔罗
+    const picked = pickOneReply();
+    if(!picked){
+        alert("还没有字卡先添加几张吧");
+        return;
     }
-    const reply =allWords[Math.floor(Math.random()*allWords.length)];
-    messagesData.push({ who:"peer",text:reply, time:new Date().toLocaleString() });
-    await saveData("messages","all",messagesData);
-    renderMessages();
+    if(picked.kind === "tarotCard"){
+        await drawTarotCard(picked.value);//它内部会自己存并重绘
+    }else{
+        messagesData.push({ who:"peer",text:picked.value, time:new Date().toLocaleString() });
+        await saveData("messages","all",messagesData);
+        renderMessages();
+    }
 }
 //让peer回复一条消息的按钮点击事件
 document.getElementById("peerSend").addEventListener("click",function() {
@@ -1824,6 +2091,7 @@ document.getElementById("importBtn").addEventListener("click", async function() 
         if(data.settings !== undefined){
             appSettings = normalizeSettings(data.settings);
             await saveSettings();
+            renderSettingsForm();//按当前设置回填
             importSummary.settings = true;
         }
 
