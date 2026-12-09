@@ -85,6 +85,36 @@
                 display: flex;
                 flex-direction: column;
             }
+            /* 聊天页顶栏：返回只占最左，标题占其余 */
+            #chatHeader {
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 8px;
+                border-bottom: 1px solid #eee;
+            }
+            #backHomeBtn {
+                flex: 0 0 auto;
+            }
+            #chatTitle {
+                flex: 1;
+                min-width: 0;
+                text-align: center;
+                font-size: 14px;
+                color: #333;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            /* peer 正在输入提示条：默认隐藏，显示位置由 TYPING_POSITION 决定 */
+            #typingBar {
+                flex-shrink: 0;
+                padding: 6px 8px;
+                font-size: 13px;
+                color: #888;
+                border-top: 1px solid #eee;
+            }
             #chatArea {
                 flex: 1;
                 min-height: 0;
@@ -461,10 +491,14 @@
             <button id="openChatBtn">聊天</button><!--聊天按钮-->
             </div>
         <div id = "chatPage"class="page">
-            <button id="backHomeBtn">←返回</button><!--返回主页面按钮-->
+            <div id="chatHeader"><!--顶栏：返回 + 标题-->
+                <button id="backHomeBtn">←返回</button><!--返回主页面按钮-->
+                <div id="chatTitle">peer</div><!--标题；位置切到 header 时这里显示正在输入-->
+            </div>
             <div id = "chatArea">
                 <div id="messages"></div>
     </div>
+            <div id="typingBar" style="display:none"></div><!--peer 正在输入提示条-->
 
     <div id = "inputArea">
         <input id="input" type="text" placeholder="talking something"><!--消息显示区-->
@@ -1816,17 +1850,111 @@ const savedGroups = await loadData("collections","all");
 renderMessages();
     })();
 
-//统一抽卡口：每条概率相等
-function pickOneReply(){
+//“peer 正在输入”提示：文案与显示位置都集中在这里，以后只改这两行
+const TYPING_TEXT = "peer正在输入中……";
+const TYPING_POSITION = "input";//"input"：显示在输入框上方；"header"：显示到顶栏并替换标题
+
+let typingCount = 0;//还没结束的批次数量，>0 就显示提示
+
+//统一渲染：根据位置常量决定提示条还是顶栏标题
+function renderTypingState(){
+    const showing = typingCount > 0;
+    const bar = document.getElementById("typingBar");
+    const title = document.getElementById("chatTitle");
+    if(TYPING_POSITION === "header"){
+        bar.style.display = "none";//改到顶栏时，输入框上方那条隐藏
+        title.textContent = showing ? TYPING_TEXT : "peer";
+    }else{
+        title.textContent = "peer";
+        bar.textContent = TYPING_TEXT;
+        bar.style.display = showing ? "block" : "none";
+    }
+}
+
+//只改状态，渲染交给 renderTypingState
+function showTyping(){
+    typingCount++;
+    renderTypingState();
+}
+function hideTyping(){
+    typingCount = Math.max(0, typingCount - 1);
+    renderTypingState();
+}
+renderTypingState();//初始按常量渲染一次
+
+//从池子里抽 count 条：字卡（当前全部类型）和塔罗拼成一个池，同批不重复
+function pickReplies(count){
     const allWords = wordGroups.flatMap(function(group){
             return group.words;
             });
-        const totalPool = allWords.map(function(w){ return {kind:"word",value:w};})
+        const pool = allWords.map(function(w){ return {kind:"word",value:w};})
         .concat(tarotDeck.map(function(c){ return {kind:"tarotCard",value:c};}));
-    if(totalPool.length === 0) {
-    return null;
+    //洗牌：同一批不会抽到同一张；池子不够时按实际数量截断
+    for(let i = pool.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = tmp;
     }
-    return totalPool[Math.floor(Math.random()*totalPool.length)];
+    return pool.slice(0, Math.min(count, pool.length));
+}
+
+//min–max 之间的随机整数（含两端）
+function randomInt(min,max){
+    const lo = Math.ceil(min);
+    const hi = Math.floor(max);
+    return lo + Math.floor(Math.random() * (hi - lo + 1));
+}
+
+//min–max 之间的随机秒数
+function randomSeconds(min,max){
+    return min + Math.random() * (max - min);
+}
+
+//等一会儿
+function sleep(ms){
+    return new Promise(function(resolve){
+        setTimeout(resolve, ms);
+    });
+}
+
+//回复队列：所有批次排成一条队，后发的等前一批走完，顺序不会打乱
+let replyChain = Promise.resolve();
+
+//一批回复真正落地：第一条先等 min–max 随机延时，后续每条间隔 0.5–1.5 秒
+async function runReplyBatch(items){
+    if(items.length === 0){
+        return;
+    }
+    await sleep(randomSeconds(appSettings.minDelay, appSettings.maxDelay) * 1000);
+    for(let i = 0; i < items.length; i++){
+        if(items[i].kind === "tarotCard"){
+            await drawTarotCard(items[i].value);//正逆位仍由它自己 50% 决定
+        }else{
+            messagesData.push({ who:"peer",text:items[i].value, time:new Date().toLocaleString() });
+            await saveData("messages","all",messagesData);
+            renderMessages();
+        }
+        if(i < items.length - 1){
+            await sleep(randomSeconds(0.5,1.5) * 1000);
+        }
+    }
+}
+
+//把一批回复接到队尾；出错也只记日志，不让后面的批次卡死
+function scheduleReplyBatch(items){
+    if(items.length === 0){//空批次不提示，也不占队
+        return replyChain;
+    }
+    showTyping();//这一批开始排队就显示提示
+    replyChain = replyChain.then(function(){
+        return runReplyBatch(items);
+    }).catch(function(error){
+        console.error("回复批次失败",error);
+    }).then(function(){
+        hideTyping();//这一批最后一条落地（或出错）后收掉计数
+    });
+    return replyChain;
 }
 
 //发送函数
@@ -1834,47 +1962,35 @@ function pickOneReply(){
         const text =input.value;
         if(text.trim() === "") return;
 
-        //先抽，抽不到就不发，输入框内容留着，免得白存一条没人回的消息
-        const picked = pickOneReply();
-        if(!picked){
+        //按设置随机这一批的条数；池子不够就按实际数量截断
+        const count = randomInt(appSettings.minCount, appSettings.maxCount);
+        const items = pickReplies(count);
+        if(items.length === 0){
             alert("还没有字卡，先添加几张吧");
             return;
         }
 
-        //保存消息数据
+        //先把 user 消息入库、清空输入框并保持焦点，回复交给队列慢慢到
         messagesData.push({ who:"user",text:text, time:new Date().toLocaleString() });
-       await saveData("messages","all",messagesData);
-        const div =document.createElement("div");
-        div.textContent = "user: "+text;
-        messages.appendChild(div);
-
-        //随机回复：回复内容只在这里决定，时机和条数都保持原样（一条、立即）
-        if(picked.kind === "tarotCard"){
-            await drawTarotCard(picked.value);
-        }else{
-            messagesData.push({ who:"peer",text:picked.value, time:new Date().toLocaleString() });
-            await saveData("messages","all",messagesData);
-        }
+        await saveData("messages","all",messagesData);
         renderMessages();
         input.value = "";
         input.focus();
+
+        scheduleReplyBatch(items);//不 await：输入框立刻可用，回复按延时逐条追加
     });
 
         //让peer回复一条消息
 async function peerSendOne() {
-    //和主路径同一个池，所以空字卡库时也能抽到塔罗
-    const picked = pickOneReply();
-    if(!picked){
+    //固定一条，不受条数设置影响；和主路径同一个池
+    const items = pickReplies(1);
+    if(items.length === 0){
         alert("还没有字卡先添加几张吧");
         return;
     }
-    if(picked.kind === "tarotCard"){
-        await drawTarotCard(picked.value);//它内部会自己存并重绘
-    }else{
-        messagesData.push({ who:"peer",text:picked.value, time:new Date().toLocaleString() });
-        await saveData("messages","all",messagesData);
-        renderMessages();
-    }
+    //走同一条队列，保证不和上一批交叉；延时同样在 min–max 之间
+    //不参与“听 user 说完”的推迟（2.43 再做）
+    scheduleReplyBatch(items);
 }
 //让peer回复一条消息的按钮点击事件
 document.getElementById("peerSend").addEventListener("click",function() {
