@@ -1957,27 +1957,93 @@ function scheduleReplyBatch(items){
     return replyChain;
 }
 
+//听 user 说完：等待窗口里的这一批，两个定时器都挂在这里，换批次先清旧的
+let pendingBatch = null;//{started, waitTimer, maxTimer}
+let isProgrammaticInput = false;//程序清空输入框时置真，避免被当成用户在打字
+
+function clearPendingTimers(batch){
+    if(batch.waitTimer){ clearTimeout(batch.waitTimer); batch.waitTimer = null; }
+    if(batch.maxTimer){ clearTimeout(batch.maxTimer); batch.maxTimer = null; }
+}
+
+//重新起窗口：停手满 waitSeconds 就回；从这条消息算起最多等 min(waitSeconds*3, 10) 秒
+function armPendingTimers(batch){
+    clearPendingTimers(batch);
+    const waitMs = Math.max(0, appSettings.waitSeconds) * 1000;
+    const maxWait = Math.min(Math.max(0, appSettings.waitSeconds) * 3, 10);
+    batch.waitTimer = setTimeout(launchPendingBatch, waitMs);
+    batch.maxTimer = setTimeout(launchPendingBatch, maxWait * 1000);
+}
+
+//用户又发了一条：还没有待回复批次就新建；已有就合并成一批，以最后一条重新计时
+function beginUserReplyWindow(){
+    if(pendingBatch){
+        armPendingTimers(pendingBatch);//合并不重复计数，以最后一条重新计时
+        return;
+    }
+    pendingBatch = { started:false, waitTimer:null, maxTimer:null };
+    armPendingTimers(pendingBatch);//等待窗口期间不显示提示，等真正开始回复再亮
+}
+
+//窗口内用户继续打字：只把“停手计时”往后推，兜底时间不动
+function noteUserTyping(){
+    if(!pendingBatch || pendingBatch.started){
+        return;
+    }
+    if(pendingBatch.waitTimer){
+        clearTimeout(pendingBatch.waitTimer);
+    }
+    pendingBatch.waitTimer = setTimeout(launchPendingBatch, Math.max(0, appSettings.waitSeconds) * 1000);
+}
+
+//窗口到点：抽这一批的条数交给回复队列；提示条计数在这里交接，避免泄漏
+function launchPendingBatch(){
+    const batch = pendingBatch;
+    if(!batch || batch.started){
+        return;
+    }
+    batch.started = true;
+    clearPendingTimers(batch);
+    pendingBatch = null;
+
+    const count = randomInt(appSettings.minCount, appSettings.maxCount);
+    const items = pickReplies(count);
+    if(items.length === 0){//池子空就直接结束，这一批没显示过提示
+        return;
+    }
+    scheduleReplyBatch(items);//到点真正开始回复，由它 showTyping 亮提示
+}
+
+//程序清空输入框也会触发 input 事件，这里用标记排除，不算用户在打字
+input.addEventListener("input",function(){
+    if(isProgrammaticInput){
+        return;
+    }
+    noteUserTyping();
+});
+
 //发送函数
        sendBtn.addEventListener("click",async function() {
         const text =input.value;
         if(text.trim() === "") return;
 
-        //按设置随机这一批的条数；池子不够就按实际数量截断
-        const count = randomInt(appSettings.minCount, appSettings.maxCount);
-        const items = pickReplies(count);
-        if(items.length === 0){
+        //池子空就不发（现在池子里必有塔罗，留着兜底）
+        if(pickReplies(1).length === 0){
             alert("还没有字卡，先添加几张吧");
             return;
         }
 
-        //先把 user 消息入库、清空输入框并保持焦点，回复交给队列慢慢到
+        //先把 user 消息入库、清空输入框并保持焦点
         messagesData.push({ who:"user",text:text, time:new Date().toLocaleString() });
         await saveData("messages","all",messagesData);
         renderMessages();
+        isProgrammaticInput = true;//这行清空是程序做的，不能算“用户在打字”
         input.value = "";
         input.focus();
+        isProgrammaticInput = false;
 
-        scheduleReplyBatch(items);//不 await：输入框立刻可用，回复按延时逐条追加
+        //进入「听 user 说完」窗口：已有待回复批次就合并，只回一次
+        beginUserReplyWindow();
     });
 
         //让peer回复一条消息
