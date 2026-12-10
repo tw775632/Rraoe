@@ -2,6 +2,7 @@
 <html>
     <head>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>chat</title>
         <style>
             #app {
@@ -600,7 +601,7 @@
                     <span class="settingUnit">条</span>
                 </div>
 
-                <h3 class="settingTitle">听 user 说完</h3>
+                <h3 class="settingTitle" id="waitSettingLabel">听 user 说完</h3>
                 <div class="settingRow">
                     <span class="settingLabel">等待秒数</span>
                     <div class="stepper">
@@ -633,7 +634,7 @@
 </div>
 <div id = "cardModal" class="modalMask">
     <div class="modalBox">
-        <h3>新增字卡</h3>
+        <h3 id="cardModalTitle">新增字卡</h3>
         <textarea id="cardTitleInput" placeholder="每行一条字卡，回车换行"></textarea>
         <div class="modalRow">
             <label>分组：
@@ -649,7 +650,7 @@
 </div>
 <div id = "moveModal" class="modalMask">
     <div class="modalBox">
-        <h3>分组字卡</h3>
+        <h3 id="moveModalTitle">分组字卡</h3>
         <p id="moveCardName"></p>
         <div class="modalRow">
             <label>移到分组：
@@ -715,7 +716,7 @@
     <div class = "modalBox">
         <h3>删除分组</h3>
         <p id = "deleteGroupText"></p>
-        <p class = "modalHint">组内还有字卡，请选择如何处理</p>
+        <p class = "modalHint" id="deleteGroupHint">组内还有字卡，请选择如何处理</p>
         <div class="modalRow">
             <button id="deleteGroupAllBtn"> 删除分组及组内所有字卡</button><!--删除分组及组内所有字卡按钮-->
         </div>
@@ -788,7 +789,7 @@ function renderCardList(){
         editBtn.className = "cardEdit";
         editBtn.textContent="编辑";
         editBtn.addEventListener("click",async function(){
-            const input = prompt("修改字卡内容，取消不保存",word);
+            const input = prompt("修改"+currentTypeName()+"内容，取消不保存",word);
             if(input === null){
                 return;
             }
@@ -885,10 +886,8 @@ function switchCollectionType(typeKey){
     currentGroupByType[currentCollectionType] = currentGroup;
     currentCollectionType = typeKey;
     currentGroup = currentGroupByType[typeKey] || "未分组";
-    //目标类型一个组都没有时，补一个未分组，保证界面能用
-    if(groupsOfCurrentType().length === 0){
-        wordGroups.push({name:"未分组",words:[],type:typeKey});
-    }
+    //目标类型还没有“未分组”时补一个并写库，刷新后仍在
+    ensureUngroupedForType(typeKey);
     //记住的分组被删了就退回未分组
     if(!findGroupByName(currentGroup)){
         currentGroup = "未分组";
@@ -1154,6 +1153,9 @@ return result;
 //打开弹窗
 function openCardModal(){
     document.getElementById("cardTitleInput").value = "";
+    //弹窗文案跟着当前类型走（字卡 / 词典拼句 / …）
+    document.getElementById("cardModalTitle").textContent = "新增" + currentTypeName();
+    document.getElementById("cardTitleInput").placeholder = "每行一条" + currentTypeName() + "，回车换行";
     
     const select = document.getElementById("cardGroupSelect");
     select.innerHTML = "";
@@ -1182,7 +1184,8 @@ function openMoveModal(word,fromGroupName){
     movingFrom = fromGroupName;
     batchMoveWords = [];
     batchMoveFrom = "";
-    document.getElementById("moveCardName").textContent = "字卡："+word;
+    document.getElementById("moveModalTitle").textContent = "分组" + currentTypeName();
+    document.getElementById("moveCardName").textContent = currentTypeName()+"："+word;
     document.getElementById("newGroupNameInput").value = "";////每次打开清空“新分组”输入框
 
     const select = document.getElementById("moveGroupSelect");
@@ -1298,7 +1301,7 @@ document.getElementById("modalSaveBtn").addEventListener("click",async function(
         addedCount++;
     });
     if(addedCount === 0){
-        alert("没有新增字卡(空行、重复已跳过)");
+        alert("没有新增"+currentTypeName()+"(空行、重复已跳过)");
         return;
     }
     await saveData("collections", "all", wordGroups);
@@ -1501,7 +1504,11 @@ let deletingGroupName = "";
 
 function openDeleteGroup(name){
     deletingGroupName = name;
+    const typeName = currentTypeName();
     document.getElementById("deleteGroupText").textContent = "分组" + name;
+    document.getElementById("deleteGroupHint").textContent = "组内还有"+typeName+"，请选择如何处理";
+    document.getElementById("deleteGroupAllBtn").textContent = "删除分组及组内所有"+typeName;
+    document.getElementById("deleteGroupKeepBtn").textContent = "只删除分组、"+typeName+"并入未分组";
     document.getElementById("deleteGroupModal").classList.add("show");
    }
    function closeDeleteGroup(){
@@ -1573,6 +1580,11 @@ document.getElementById("deleteGroupKeepBtn").addEventListener("click",async fun
     };
     let currentCollectionType = "wordCard";
 
+//当前类型的中文名：界面文案统一从这里取，避免把“字卡”写死
+function currentTypeName(){
+    return COLLECTION_TYPES[currentCollectionType].name;
+}
+
 //给每个组补类型，保证words一定是数组；原地改，保留其他未知的字段
 function ensureGroupTypes(list){
     list.forEach(function(group){
@@ -1616,6 +1628,19 @@ function normalizeUngroupedGroups(list){
     return result;
 }
 
+//确保某个类型有且只有一个“未分组”：缺了就补上、排到该类型最前，并写库
+async function ensureUngroupedForType(typeKey){
+    const exists = wordGroups.some(function(g){
+        return g.name === "未分组" && (g.type || "wordCard") === typeKey;
+    });
+    if(exists){
+        return;
+    }
+    wordGroups.push({name:"未分组",words:[],type:typeKey});
+    wordGroups = normalizeUngroupedGroups(wordGroups);//合并现有分组，不重复、不丢字卡
+    await saveData("collections", "all", wordGroups);
+}
+
 
 //词库
         let wordGroups = [
@@ -1646,19 +1671,41 @@ const defaultSettings = {
     waitSeconds:1,
     minDelay:1,
     maxDelay:4,
+    userName:"user",//显示名，数据里的 who 仍然是 user/peer
+    peerName:"peer",
 };
 let appSettings = Object.assign({},defaultSettings);
+
+//文字类设置：单独校验，别被数字那套逻辑误伤
+const NAME_SETTING_KEYS = ["userName","peerName"];
+
+//名字统一规则：非字符串、空白、空串回落到默认值；trim 后最多 8 个字符
+function normalizeDisplayName(raw,fallback){
+    if(typeof raw !== "string"){
+        return fallback;
+    }
+    const trimmed = raw.trim();
+    if(trimmed === ""){
+        return fallback;
+    }
+    return Array.from(trimmed).slice(0,8).join("");
+}
 
 //读到的设置和默认值合并：缺项补默认，越界拉回范围，保证最多不少于最少
 function normalizeSettings(saved){
     const result = Object.assign({},defaultSettings);
     if(saved && typeof saved === "object"){
         Object.keys(defaultSettings).forEach(function(key){
+            if(NAME_SETTING_KEYS.indexOf(key) !== -1){
+                return;//文字项在下面单独处理
+            }
             const value = Number(saved[key]);
             if(!isNaN(value)){
                 result[key] = value;
             }
         });
+        result.userName = normalizeDisplayName(saved.userName, defaultSettings.userName);
+        result.peerName = normalizeDisplayName(saved.peerName, defaultSettings.peerName);
     }
     result.minCount = Math.min(10, Math.max(1, Math.round(result.minCount)));
     result.maxCount = Math.min(10, Math.max(1, Math.round(result.maxCount)));
@@ -1671,8 +1718,43 @@ function normalizeSettings(saved){
     return result;
 }
 
+//数据里 who 仍是 "user"/"peer"，界面显示统一走这里；改名只影响显示
+function displayNameOf(who){
+    if(who === "user"){
+        return appSettings.userName;
+    }
+    if(who === "peer"){
+        return appSettings.peerName;
+    }
+    return who;
+}
+
+//把界面上写死的 user/peer 文案换成当前显示名
+function renderDisplayCopy(){
+    const waitLabel = document.getElementById("waitSettingLabel");
+    if(waitLabel){
+        waitLabel.textContent = "听 "+displayNameOf("user")+" 说完";
+    }
+    const peerBtn = document.getElementById("peerSend");
+    if(peerBtn){
+        peerBtn.textContent = displayNameOf("peer")+"Send";
+    }
+}
+
 async function saveSettings(){
     await saveData("settings", "all", appSettings);
+}
+
+//2.47 聊天详情页直接调用：校验 -> 保存 -> 刷新所有显示；返回规整后的名字
+async function setDisplayNames(user,peer){
+    appSettings = normalizeSettings(Object.assign({},appSettings,{
+        userName:user,
+        peerName:peer,
+    }));
+    await saveSettings();
+    renderSettingsForm();//设置页标签、提示条、顶栏
+    renderMessages();//历史消息署名
+    return {userName:appSettings.userName, peerName:appSettings.peerName};
 }
 
 //每个设置项的步长与可点范围；范围之外仍由 normalizeSettings 兜底
@@ -1691,6 +1773,8 @@ function renderSettingsForm(){
     document.getElementById("maxCountValue").textContent = appSettings.maxCount;
     document.getElementById("minCountValue").textContent = appSettings.minCount;
     document.getElementById("waitValue").textContent = appSettings.waitSeconds;
+    renderDisplayCopy();//设置页与按钮上的显示名
+    renderTypingState();//顶栏与提示条上的显示名
 }
 
 //点一次加减：算新值 -> normalizeSettings 校正（最少≤最多、最快≤最慢）-> 回填 -> 立刻存
@@ -1781,17 +1865,17 @@ switchSettingTab("general");//首次打开默认通用
 
         if(msg.type === "tarotCard"){
             if(msg.note){
-                div.textContent = msg.who+ ":" +msg.note;
+                div.textContent = displayNameOf(msg.who)+ ":" +msg.note;
                 const cardLine = document.createElement("div");
                 cardLine.textContent = "   "+msg.cardName + " " + msg.position;
                 cardLine.style.color = "#888";
                 cardLine.style.fontSize = "0.85em";
                 div.appendChild(cardLine);
             }else{
-                div.textContent = msg.who+ ":" +msg.cardName + " " + msg.position;
+                div.textContent = displayNameOf(msg.who)+ ":" +msg.cardName + " " + msg.position;
                 }
             }else{
-                div.textContent = msg.who+ ":" +msg.text;
+                div.textContent = displayNameOf(msg.who)+ ":" +msg.text;
                 if(msg.note){
                     const noteLine = document.createElement("div");
                     noteLine.textContent = "   "+msg.note;
@@ -1850,8 +1934,8 @@ const savedGroups = await loadData("collections","all");
 renderMessages();
     })();
 
-//“peer 正在输入”提示：文案与显示位置都集中在这里，以后只改这两行
-const TYPING_TEXT = "peer正在输入中……";
+//“peer 正在输入”提示：位置常量与后缀都集中在这里
+const TYPING_SUFFIX = "正在输入中……";//前面拼 peer 的显示名
 const TYPING_POSITION = "input";//"input"：显示在输入框上方；"header"：显示到顶栏并替换标题
 
 let typingCount = 0;//还没结束的批次数量，>0 就显示提示
@@ -1861,12 +1945,13 @@ function renderTypingState(){
     const showing = typingCount > 0;
     const bar = document.getElementById("typingBar");
     const title = document.getElementById("chatTitle");
+    const peerName = displayNameOf("peer");
     if(TYPING_POSITION === "header"){
         bar.style.display = "none";//改到顶栏时，输入框上方那条隐藏
-        title.textContent = showing ? TYPING_TEXT : "peer";
+        title.textContent = showing ? (peerName + TYPING_SUFFIX) : peerName;
     }else{
-        title.textContent = "peer";
-        bar.textContent = TYPING_TEXT;
+        title.textContent = peerName;
+        bar.textContent = peerName + TYPING_SUFFIX;
         bar.style.display = showing ? "block" : "none";
     }
 }
@@ -2408,9 +2493,10 @@ document.getElementById("importBtn").addEventListener("click", async function() 
             await saveData("collections", "all", wordGroups);
             renderWordsEditor();
 
-            //统计弹窗
+            //统计弹窗：名字取当前类型
+            const statTypeName = currentTypeName();
             document.getElementById("importStatWords").textContent =
-                "字卡：新增 "+(wordTotal-wordSkipped)+" 个，跳过重复 "+wordSkipped+" 个（共 "+wordTotal+" 个）";
+                statTypeName+"：新增 "+(wordTotal-wordSkipped)+" 个，跳过重复 "+wordSkipped+" 个（共 "+wordTotal+" 个）";
             document.getElementById("importStatGroups").textContent =
                 "分组：新增 "+(groupTotal-groupSkipped)+" 个，已存在 "+groupSkipped+" 个（共 "+groupTotal+" 个）";
             document.getElementById("importStatModal").classList.add("show");
@@ -2440,9 +2526,10 @@ function renderImportAllStat(summary){
             return;//这次没导入这个类型就跳过
         }
         const line = document.createElement("p");
+        const unit = typeKey === "wordCard" ? "张" : "个";//字卡保留“张”，其他类型用“个”
         line.textContent = stat.name + "：分组新增 " + stat.groupsAdded +
-            " 个（已存在 " + stat.groupsSkipped + " 个），字卡新增 " +
-            stat.cardsAdded + " 张（跳过重复 " + stat.cardsSkipped + " 张）";
+            " 个（已存在 " + stat.groupsSkipped + " 个），" + stat.name + "新增 " +
+            stat.cardsAdded + " " + unit + "（跳过重复 " + stat.cardsSkipped + " " + unit + "）";
         box.appendChild(line);
     });
 
