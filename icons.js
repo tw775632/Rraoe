@@ -1,0 +1,433 @@
+const ICONS = {
+    //底栏
+        //主页面
+"house-heart": ` 
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" height="24" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor"
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M8.62 13.8A2.25 2.25 0 1 1 12 10.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z"/>
+    <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+</svg>
+`
+,   
+        //字卡编辑
+"file-text-sparkles":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M10 9H8"/><path d="M12.536 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8"/>
+    <path d="M13.5 17H8"/><path d="M15 8a1 1 0 0 1-1-1V2a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8z"/>
+    <path d="M16 13H8"/><path d="M18 22v-4"/><path d="M20 20h-4"/><path d="M20 8v1.127"/><path d="M21 13v2"/>
+    <path d="M22 14h-2"/>
+    </svg>
+`
+,
+        //设置页面
+"bolt": `
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16"/>
+    <circle cx="12" cy="12" r="4"/>
+    </svg>
+`
+,
+//apps
+        //聊天
+"message-circle-more": `
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/>
+    <path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/>
+    </svg>
+`
+,
+//字卡编辑页面
+        //X
+"X": `
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M18 6 6 18"/>
+    <path d="m6 6 12 12"/>
+    </svg>
+    `
+,
+        //编辑
+"pen-line": `
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M13 21h8"/>
+    <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>
+    </svg>
+`
+,
+        //分组
+"tag":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/>
+    <circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>
+    </svg>
+`
+,
+        //新增分组
+"tag-plus": `
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M16 13h6"/><path d="m16.5 6.5-3.914-3.914A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l1.79-1.79"/>
+    <path d="M19 10v6"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>
+    </svg>
+`
+,
+        //新增字卡
+"square-pen":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+    <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/>
+    </svg>
+`
+,
+        //多选
+"circle-dashed":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="24" 
+    height="24" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M10.1 2.182a10 10 0 0 1 3.8 0"/>
+    <path d="M13.9 21.818a10 10 0 0 1-3.8 0"/>
+    <path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/>
+    <path d="M2.182 13.9a10 10 0 0 1 0-3.8"/>
+    <path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/>
+    <path d="M21.818 10.1a10 10 0 0 1 0 3.8"/>
+    <path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/>
+    <path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/>
+    </svg>
+`
+,
+//导出字卡
+"square-arrow-down-enter":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M12 3v10"/>
+    <path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/>
+    <path d="m8 9 4 4 4-4"/>
+    </svg>
+`
+,
+    //导入字卡
+"square-arrow-up-enter":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M12 21V11"/>
+    <path d="m16 15-4-4-4 4"/>
+    <path d="M8 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/>
+    </svg>
+`
+,
+//聊天页面
+    //表情包
+"face-slightly-smiling":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round">
+    <path d="M15 10V9"/>
+    <path d="M16.472 15a6 6 0 0 1-8.943 0"/>
+    <path d="M9 10V9"/>
+    <circle cx="12" cy="12" r="10"/>
+    </svg>
+`
+,
+    //Recording
+"mic": `
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+    <rect x="9" y="2" width="6" height="13" rx="3"/>
+    </svg>
+`
+,
+//其他
+    //语音条
+"audio-lines":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round">
+    <path d="M2 10v3"/><path d="M6 6v11"/>
+    <path d="M10 3v18"/>
+    <path d="M14 8v7"/>
+    <path d="M18 5v13"/><path d="M22 10v3"/>
+    </svg>
+`
+,
+"plus":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M5 12h14"/>
+    <path d="M12 5v14"/></svg>
+    `
+    ,
+"minus":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2"
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M5 12h14"/>
+    </svg>
+    `
+    ,
+    //返回
+"arrow-left":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+    </svg>
+`
+,
+"more-horizontal":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round">
+    <circle cx="12" cy="12" r="1"/>
+    <circle cx="19" cy="12" r="1"/>
+    <circle cx="5" cy="12" r="1"/>
+    </svg>
+`,
+"chevron-down":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="m6 9 6 6 6-6"/>
+    </svg>
+`,
+"arrow-up":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round">
+    <path d="m5 12 7-7 7 7"/>
+    <path d="M12 19V5"/>
+    </svg>
+`,
+"arrow-down":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M12 5v14"/>
+    <path d="m19 12-7 7-7-7"/>
+    </svg>
+    `,
+"eye-off":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" stroke="currentColor" 
+    stroke-width="2" stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="m15 18-.722-3.25"/>
+    <path d="M2 8a10.645 10.645 0 0 0 20 0"/>
+    <path d="m20 15-1.726-2.05"/>
+    <path d="m4 15 1.726-2.05"/>
+    <path d="m9 18 .722-3.25"/>
+    </svg>
+    `,
+"eye":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>
+    <circle cx="12" cy="12" r="3"/>
+    </svg>
+`,
+"pencil":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>
+    <path d="m15 5 4 4"/>
+    </svg>
+`,
+    //导出全部数据
+"archive-arrow-down":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M12 13v8"/>
+    <path d="M20 8v11a2 2 0 0 1-2 2h-.343"/>
+    <path d="M4 8v11a2 2 0 0 0 2 2h.343"/>
+    <path d="m9 18 3 3 3-3"/>
+    <rect x="2" y="3" width="20" height="5" rx="1"/>
+    </svg>
+`
+,
+    //导入全部数据
+"archive-arrow-up":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M12 13v8"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/>
+    <path d="M4 8v11a2 2 0 0 0 2 2h2"/>
+    <path d="m9 16 3-3 3 3"/><rect x="2" y="3" width="20" height="5" rx="1"/>                           
+    </svg>
+`
+,
+}
