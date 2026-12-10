@@ -25,8 +25,8 @@
                 --msg-bubble-peer: #ffffff;  /* peer 气泡：浅灰白 */
                 --msg-gap: 8px;
                 --msg-radius: 8px;
-                /* 2.552 气泡最大宽度：消息区宽度 - 对侧头像 - 间距，用变量算，不写死数值 */
-                --msg-max-width: calc(100% - var(--msg-avatar-size) - var(--msg-gap));
+                /* 2.553 气泡最大宽度：消息区宽度 - 两侧（头像 + 间距），对侧头像的位置也要预留 */
+                --msg-max-width: calc(100% - (var(--msg-avatar-size) + var(--msg-gap)) * 2);
                 --msg-page-pad: 10px;  /* 消息区左右页边距：头像离屏幕约 10px */
                 /* 2.551 消息时间戳：时间/日期灰色小字，集中在这里调 */
                 --msg-time-color: #999;
