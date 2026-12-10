@@ -98,6 +98,9 @@
             #backHomeBtn {
                 flex: 0 0 auto;
             }
+            #chatMoreBtn {
+                flex: 0 0 auto;  /* 顶栏最右的「…」，不挤压标题 */
+            }
             #chatTitle {
                 flex: 1;
                 min-width: 0;
@@ -107,6 +110,82 @@
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
+            }
+            /* 聊天详情页：先搭结构，外观留给 2.5 */
+            #chatDetailPage.active {
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            #chatDetailHeader {
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 8px;
+                border-bottom: 1px solid #eee;
+            }
+            #chatDetailTitle {
+                flex: 1;
+                min-width: 0;
+                text-align: center;
+                font-size: 14px;
+                color: #333;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            #chatDetailBody {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                padding: 12px;
+            }
+            .chatDetailBlock {
+                margin-bottom: 16px;
+                padding: 12px;
+                border: 1px solid #eee;
+                border-radius: 8px;
+                background: #fff;
+            }
+            .chatDetailHeading {
+                margin: 0 0 8px;
+                font-size: 14px;
+                color: #333;
+            }
+            .chatDetailRow {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 8px;
+            }
+            .chatDetailRow label {
+                flex: 0 0 auto;
+                width: 40px;
+                font-size: 14px;
+                color: #666;
+            }
+            .chatDetailRow input {
+                flex: 1;
+                min-width: 0;
+                padding: 6px 8px;
+                font-size: 14px;
+            }
+            .chatDetailActions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .chatDetailPlaceholderBtn {
+                padding: 6px 10px;
+                font-size: 13px;
+                color: #888;
+                background: #fafafa;
+                border: 1px dashed #ccc;
+                border-radius: 6px;
+            }
+            #chatDetailNestedEntries {
+                min-height: 40px;  /* 以后放二级页面入口，先留空占位 */
             }
             /* peer 正在输入提示条：默认隐藏，显示位置由 TYPING_POSITION 决定 */
             #typingBar {
@@ -557,9 +636,10 @@
             <button id="openChatBtn">聊天</button><!--聊天按钮-->
             </div>
         <div id = "chatPage"class="page">
-            <div id="chatHeader"><!--顶栏：返回 + 标题-->
+            <div id="chatHeader"><!--顶栏：返回 + 标题 + 详情-->
                 <button id="backHomeBtn">←返回</button><!--返回主页面按钮-->
                 <div id="chatTitle">peer</div><!--标题；位置切到 header 时这里显示正在输入-->
+                <button id="chatMoreBtn" type="button">…</button><!--进入聊天详情-->
             </div>
             <div id = "chatArea">
                 <div id="messages"></div>
@@ -573,6 +653,37 @@
         <button id="emojiBtn" class="inputMiniBtn" type="button">表情包</button><!--表情包入口：占位，未实现-->
         <button id="recordBtn" class="inputMiniBtn" type="button">Recording</button><!--语音条预留入口：占位，未实现-->
         <button id="peerSend" style="display:none">peerSend</button><!--peer回复按钮：暂时隐藏，以后接到聊天详情页-->
+    </div>
+</div>
+
+<div id="chatDetailPage" class="page"><!--聊天详情页：不是底栏页签，底栏保持隐藏-->
+    <div id="chatDetailHeader"><!--顶栏：返回 + 标题-->
+        <button id="chatDetailBackBtn" type="button">←返回</button><!--返回聊天页-->
+        <div id="chatDetailTitle">聊天详情</div>
+    </div>
+    <div id="chatDetailBody">
+        <section class="chatDetailBlock" id="chatDetailNameBlock"><!--称呼：失焦或回车即保存-->
+            <h3 class="chatDetailHeading">称呼</h3>
+            <div class="chatDetailRow">
+                <label for="detailUserName">你</label>
+                <input id="detailUserName" type="text" placeholder="1–8 个字符">
+            </div>
+            <div class="chatDetailRow">
+                <label for="detailPeerName">对方</label>
+                <input id="detailPeerName" type="text" placeholder="1–8 个字符">
+            </div>
+        </section>
+        <section class="chatDetailBlock" id="chatDetailActionsBlock"><!--预留按钮区-->
+            <h3 class="chatDetailHeading">更多操作</h3>
+            <div class="chatDetailActions">
+                <button class="chatDetailPlaceholderBtn" type="button">占位一</button><!--点击无动作-->
+                <button class="chatDetailPlaceholderBtn" type="button">占位二</button><!--点击无动作-->
+            </div>
+        </section>
+        <section class="chatDetailBlock" id="chatDetailNestedBlock"><!--预留嵌套入口区：以后放二级页面入口-->
+            <h3 class="chatDetailHeading">更多入口</h3>
+            <div id="chatDetailNestedEntries"></div>
+        </section>
     </div>
 </div>
 
@@ -1397,10 +1508,12 @@ function showPage(pageId){
     });
     document.getElementById(pageId).classList.add("active");
     const bottomBar = document.getElementById("bottomBar");
-    if(pageId === "chatPage"){//底栏隐藏
+    if(pageId === "chatPage" || pageId === "chatDetailPage"){//聊天页和详情页都不显示底栏
         bottomBar.style.display = "none";
-        const chatArea = document.getElementById("chatArea");
-        chatArea.scrollTop = chatArea.scrollHeight;
+        if(pageId === "chatPage"){
+            const chatArea = document.getElementById("chatArea");
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
     }else{
         bottomBar.style.display = "flex";
     }
@@ -1410,6 +1523,9 @@ function showPage(pageId){
     if(pageId === "settingPage"){//每次进设置页，按当前设置回填
         renderSettingsForm();
     }
+    if(pageId === "chatDetailPage"){//每次进详情页，把当前名字回填到输入框
+        renderChatDetailForm();
+    }
 }
 document.getElementById("openChatBtn").addEventListener("click",function(){
         showPage("chatPage");
@@ -1417,6 +1533,12 @@ document.getElementById("openChatBtn").addEventListener("click",function(){
     document.getElementById("backHomeBtn").addEventListener("click",function(){
         showPage("homePage");
     });
+document.getElementById("chatMoreBtn").addEventListener("click",function(){
+    showPage("chatDetailPage");//顶栏「…」进入聊天详情
+});
+document.getElementById("chatDetailBackBtn").addEventListener("click",function(){
+    showPage("chatPage");//返回聊天页，名字不回退
+});
 document.getElementById("newGroupBtn").addEventListener("click",async function(){
     const name = prompt("请输入分组名称");
     if(name === null)return;
@@ -1830,6 +1952,33 @@ async function setDisplayNames(user,peer){
     renderMessages();//历史消息署名
     return {userName:appSettings.userName, peerName:appSettings.peerName};
 }
+
+//聊天详情页：把当前名字回填到称呼输入框
+function renderChatDetailForm(){
+    document.getElementById("detailUserName").value = displayNameOf("user");
+    document.getElementById("detailPeerName").value = displayNameOf("peer");
+}
+
+//称呼保存：失焦或回车都走这里，交给 setDisplayNames 规整并刷新
+async function saveChatDetailNames(){
+    const result = await setDisplayNames(
+        document.getElementById("detailUserName").value,
+        document.getElementById("detailPeerName").value
+    );
+    document.getElementById("detailUserName").value = result.userName;//回填规整后的名字
+    document.getElementById("detailPeerName").value = result.peerName;
+}
+
+["detailUserName","detailPeerName"].forEach(function(id){
+    const el = document.getElementById(id);
+    el.addEventListener("blur",saveChatDetailNames);
+    el.addEventListener("keydown",function(e){
+        if(e.key === "Enter"){
+            e.preventDefault();
+            saveChatDetailNames();//回车等同失焦
+        }
+    });
+});
 
 //每个设置项的步长与可点范围；范围之外仍由 normalizeSettings 兜底
 const settingSteps = {
