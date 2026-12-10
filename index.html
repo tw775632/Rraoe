@@ -1337,7 +1337,7 @@
                 </div>
                 <div class="modalRow">
                     <button id="importBtn" class="iconTextBtn"><span class="btnIcon" data-icon="archive-arrow-up"></span>导入全部数据</button>  <!--导入全部数据按钮-->
-                    <input type="file" id="importFile" accept=".json"><!--导入文件输入-->
+                    <input type="file" id="importFile" accept=".json" style="display:none"><!--导入文件输入：隐藏，由「导入全部数据」按钮触发-->
                 </div>
             </div>
 
@@ -1556,6 +1556,49 @@ function hydrateIcons(root){
     });
 }
 
+//图标自检：只写控制台，不弹窗、不改界面，生产环境也保留，方便自查
+const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn"];
+//把图标所在的按钮描述成 #id 或 button.class，方便定位
+function iconHost(el){
+    const btn = el.closest("button");
+    if(btn && btn.id){
+        return "#" + btn.id;
+    }
+    if(btn && btn.className){
+        return "button." + String(btn.className).trim().split(/\s+/).join(".");
+    }
+    return el.tagName.toLowerCase();
+}
+function checkIcons(){
+    const unknown = [];//ICONS 里没有的键
+    const missing = [];//该有图标却没有占位的地方
+    document.querySelectorAll("[data-icon]").forEach(function(el){
+        const name = el.getAttribute("data-icon");
+        if(typeof ICONS === "undefined" || !Object.prototype.hasOwnProperty.call(ICONS, name)){
+            unknown.push(name + " @ " + iconHost(el));
+        }
+    });
+    document.querySelectorAll(".btnIcon").forEach(function(el){
+        if(!el.hasAttribute("data-icon")){
+            missing.push("无 data-icon @ " + iconHost(el));
+        }
+    });
+    ICON_BUTTON_IDS.forEach(function(id){
+        const btn = document.getElementById(id);
+        if(btn && !btn.querySelector("[data-icon]")){
+            missing.push("无图标占位 @ #" + id);
+        }
+    });
+    if(unknown.length === 0 && missing.length === 0){
+        console.info("[图标自检] 图标自检通过");
+        return true;
+    }
+    if(unknown.length > 0) console.warn("[图标自检] 未知图标键：", unknown);
+    if(missing.length > 0) console.warn("[图标自检] 缺少图标占位：", missing);
+    console.info("[图标自检] 未知键 " + unknown.length + " 个，缺占位 " + missing.length + " 个");
+    return false;
+}
+
 
 function renderGroupBar(){
     const groupBar = document.getElementById("groupBar");
@@ -1676,6 +1719,7 @@ function renderWordsEditor(){
     renderGroupBar();
     renderCardList();
     hydrateIcons(document.getElementById("cardList"));//字卡上的 X 等动态图标
+    checkIcons();//字卡页重绘后自检一次
 }
 
 //顶部类型切换条：字卡 / 词典拼句 / 拍一拍 / 表情包
@@ -2249,6 +2293,7 @@ function renderHome(){
     }
     goHomePage(homePageIndex);
     hydrateIcons(pagesBox);//主页面重绘后补填软件图标
+    checkIcons();//主页面重绘后自检一次
 }
 
 //左右滑动翻页：水平位移超过 40px 才翻页，避免误触
@@ -2268,6 +2313,7 @@ function renderHome(){
 window.addEventListener("resize", renderHome);
 renderHome();
 hydrateIcons(document);//初始化：底栏等静态图标
+checkIcons();//初始化后自检一次：图标键是否齐全、按钮是否有占位
     document.getElementById("backHomeBtn").addEventListener("click",function(){
         showPage("homePage");
     });
@@ -2387,6 +2433,7 @@ function renderGroupPanelRow(){
         box.appendChild(row);
     });
     hydrateIcons(box);//面板里的上移/下移/改名图标
+    checkIcons();//分组管理重绘后自检一次
 }
 
 //调整分组顺序：只在当前类型内换，未分组永远置顶
@@ -3102,6 +3149,7 @@ switchSettingTab("general");//首次打开默认通用
             messages.appendChild(item);
         });
         hydrateIcons(messages);//消息重绘后补填动态图标
+    checkIcons();//消息重绘后自检一次
         chatArea.scrollTop = chatArea.scrollHeight;
     }
 
@@ -3197,6 +3245,7 @@ switchSettingTab("general");//首次打开默认通用
             menu.appendChild(btn);
         });
         hydrateIcons(menu);//菜单是动态生成的，append 后补填图标
+        checkIcons();//注释菜单生成后自检一次
         menu.classList.add("show");
         const rect = el.getBoundingClientRect();
         const menuWidth = menu.offsetWidth;
@@ -3664,14 +3713,18 @@ document.getElementById("exportConfirmBtn").addEventListener("click",function() 
             URL.revokeObjectURL(url);
         },1000);
     });
-//导入文件函数
-//导入文件函数
-document.getElementById("importBtn").addEventListener("click", async function() {
-    const file = document.getElementById("importFile").files[0];
+//导入全部数据：按钮只负责打开文件选择框，真正的处理在 #importFile 的 change 里
+document.getElementById("importBtn").addEventListener("click", function() {
+    document.getElementById("importFile").click();
+});
+//选完文件立刻导入；先清空 value，同一个文件可以重复导入
+document.getElementById("importFile").addEventListener("change", async function() {
+    const fileInput = this;
+    const file = fileInput.files[0];
     if (!file) {
-        alert("请选择文件");
         return;
     }
+    fileInput.value = "";
 
     const reader = new FileReader();
     reader.readAsText(file);
