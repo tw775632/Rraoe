@@ -2,7 +2,7 @@
 <html>
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
         <meta name="screen-orientation" content="portrait">
         <meta name="x5-orientation" content="portrait">
         <title>chat</title>
@@ -17,6 +17,13 @@
                 --ui-border: #eee;
                 --ui-font: 14px;
                 --ui-muted: #888;
+            }
+            /* 全局顶部留白 + 分隔线：所有页面共用一条，避免每页各写一份 */
+            #topSpacer {
+                flex: 0 0 auto;
+                height: calc(10px + env(safe-area-inset-top));
+                border-bottom: 1px solid var(--ui-border);
+                box-sizing: border-box;  /* 1px 线含在 10px 内，不会叠成 11px */
             }
             #app {
                 height: 100%;
@@ -93,6 +100,7 @@
             html, body {
                 height: 100%;
                 overflow: hidden;  /* 页面自身不滚，滚动交给消息区/内容区 */
+                touch-action: pan-x pan-y;  /* 只允许平移，禁掉双击/双指缩放；单指滚动不受影响 */
             }
             body {
                 margin: 0;
@@ -111,7 +119,7 @@
                 display: flex;
                 align-items: center;
                 gap: var(--ui-gap);
-                padding: calc(18px + env(safe-area-inset-top)) 10px 8px;  /* 刘海留白 + 真机补偿约 10px */
+                padding: calc(8px + env(safe-area-inset-top)) 10px 8px;  /* 刘海留白；顶部 10px 已由全局 #topSpacer 承担 */
                 border-bottom: 1px solid var(--ui-border);
             }
             #backHomeBtn {
@@ -141,7 +149,7 @@
                 display: flex;
                 align-items: center;
                 gap: var(--ui-gap);
-                padding: calc(18px + env(safe-area-inset-top)) 10px 8px;  /* 刘海留白 + 真机补偿约 10px */
+                padding: calc(8px + env(safe-area-inset-top)) 10px 8px;  /* 刘海留白；顶部 10px 已由全局 #topSpacer 承担 */
                 border-bottom: 1px solid var(--ui-border);
             }
             #chatDetailTitle {
@@ -681,6 +689,7 @@
 
 <body>
     <div id="app"><!--app container-->
+        <div id="topSpacer"></div><!--全局顶部留白：10px + 安全区，底边一条分隔线-->
         <div id="pageContainer"><!--page now-->
         <div id="homePage"class="page active">
             <button id="openChatBtn">聊天</button><!--聊天按钮-->
@@ -2158,7 +2167,7 @@ switchSettingTab("general");//首次打开默认通用
                     div.appendChild(noteLine);
                 }
             }
-                    div.style.touchAction = "manipulation";
+                    div.style.touchAction = "pan-x pan-y";
                     div.addEventListener("dblclick",async function(){
                         const note = prompt("注释",msg.note||"");
                         if(note === null) return;
@@ -2880,6 +2889,11 @@ document.getElementById("recordBtn").addEventListener("click",function(){
     alert("Recording 还没做");//语音条预留入口，先占位
 });
 initComposerSheet();//页面加载即生成一次占位按钮
+
+//彻底关闭双指缩放：只拦 iOS 的 gesture 手势；touch-action 已禁掉双指，单指点击/滚动不受影响
+["gesturestart","gesturechange"].forEach(function(type){
+    document.addEventListener(type, function(e){ e.preventDefault(); }, { passive: false });
+});
 
 //手机键盘：把根容器高度贴到 visualViewport，键盘收起自动复原
 function syncViewportHeight(){
