@@ -10,6 +10,7 @@
             :root {
                 /* 2.51 统一的一套间距/字号/圆角/边框色；配色不改 */
                 --app-height: 100%;  /* 键盘弹起时由 JS 贴到 visualViewport 高度 */
+                --app-offset: 0px;   /* visualViewport.offsetTop，修正键盘/缩放造成的页面位移 */
                 --ui-gap: 8px;
                 --ui-pad: 10px;
                 --ui-radius: 8px;
@@ -20,6 +21,7 @@
             #app {
                 height: 100%;
                 height: var(--app-height, 100%);
+                transform: translateY(var(--app-offset, 0px));  /* 对齐可视区顶，底部不留空档 */
                 display: flex;
                 flex-direction: column;
                 overflow: hidden;
@@ -88,6 +90,10 @@
                 font-size:14px;
             }
             
+            html, body {
+                height: 100%;
+                overflow: hidden;  /* 页面自身不滚，滚动交给消息区/内容区 */
+            }
             body {
                 margin: 0;
                 height: 100vh;
@@ -105,7 +111,7 @@
                 display: flex;
                 align-items: center;
                 gap: var(--ui-gap);
-                padding: calc(8px + env(safe-area-inset-top)) 10px 8px;  /* 刘海留白 */
+                padding: calc(18px + env(safe-area-inset-top)) 10px 8px;  /* 刘海留白 + 真机补偿约 10px */
                 border-bottom: 1px solid var(--ui-border);
             }
             #backHomeBtn {
@@ -135,7 +141,7 @@
                 display: flex;
                 align-items: center;
                 gap: var(--ui-gap);
-                padding: calc(8px + env(safe-area-inset-top)) 10px 8px;  /* 刘海留白 */
+                padding: calc(18px + env(safe-area-inset-top)) 10px 8px;  /* 刘海留白 + 真机补偿约 10px */
                 border-bottom: 1px solid var(--ui-border);
             }
             #chatDetailTitle {
@@ -182,7 +188,7 @@
                 flex: 1;
                 min-width: 0;
                 padding: 6px 8px;
-                font-size: 14px;
+                font-size: 16px;  /* iOS 聚焦不放大 */
             }
             .chatDetailActions {
                 display: flex;
@@ -225,6 +231,7 @@
             #input {
                 flex: 1;
                 min-width: 0;  /* 窄屏下输入框可以缩，不把整行撑破 */
+                font-size: 16px;  /* iOS 低于 16px 会聚焦放大，这里提到 16 */
             }
             .inputMiniBtn {
                 padding: 4px 6px;  /* 表情包 / Recording：短按钮，窄屏也放得下 */
@@ -628,7 +635,7 @@
             width: 64px;       /* 和加减按钮宽度相当 */
             padding: 6px;
             box-sizing: border-box;
-            font-size: 14px;
+            font-size: 16px;  /* iOS 聚焦不放大 */
             text-align: center;
             border: 1px solid #ccc;
             border-radius: 6px;
@@ -2878,11 +2885,17 @@ initComposerSheet();//页面加载即生成一次占位按钮
 function syncViewportHeight(){
     const vv = window.visualViewport;
     const height = vv ? vv.height : window.innerHeight;
-    document.documentElement.style.setProperty("--app-height", height + "px");
+    const offsetTop = vv ? vv.offsetTop : 0;//键盘/缩放导致的页面位移，只算一次
     const chatPage = document.getElementById("chatPage");
-    if(chatPage.classList.contains("active")){
-        const chatArea = document.getElementById("chatArea");
-        chatArea.scrollTop = chatArea.scrollHeight;//变矮后仍停在最新一条
+    const chatArea = document.getElementById("chatArea");
+    const wasAtBottom = chatArea.scrollHeight - chatArea.scrollTop - chatArea.clientHeight < 40;
+    document.documentElement.style.setProperty("--app-height", height + "px");
+    document.documentElement.style.setProperty("--app-offset", offsetTop + "px");
+    if(window.scrollY !== 0){
+        window.scrollTo(0, 0);//页面自身不滚，避免和 --app-height 重复计算留出空档
+    }
+    if(chatPage.classList.contains("active") && wasAtBottom){
+        chatArea.scrollTop = chatArea.scrollHeight;//原本就在底部才跟到最新一条
     }
 }
 if(window.visualViewport){
