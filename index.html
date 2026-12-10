@@ -2510,17 +2510,12 @@ switchSettingTab("general");//首次打开默认通用
         showNoteMenu(msg, el);
     }
 
-    //退出选中态；keepExpanded 为真时保留刚恢复显示的注释气泡
-    function exitNoteSelection(keepExpanded){
+    //退出选中态：只收起菜单和压暗，不改注释气泡、不改隐藏状态
+    function exitNoteSelection(){
         if(selectedNoteEl) selectedNoteEl.classList.remove("msgSelected");
         selectedNoteMsg = null;
         selectedNoteEl = null;
         document.getElementById("noteMenu").classList.remove("show");
-        if(keepExpanded !== true && expandedNoteEl){
-            expandedNoteEl.style.display = "none";
-            expandedNoteEl = null;
-            expandedNoteMsg = null;
-        }
     }
 
     //菜单状态机：无注释 / 有注释未隐藏 / 注释已隐藏
@@ -2561,6 +2556,8 @@ switchSettingTab("general");//首次打开默认通用
         }
         if(action === "hide"){
             msg.noteHidden = true;
+            expandedNoteMsg = null;//隐藏后不再临时展开
+            expandedNoteEl = null;
             await saveData("messages","all",messagesData);
             exitNoteSelection();
             renderMessages();
@@ -2570,7 +2567,7 @@ switchSettingTab("general");//首次打开默认通用
             msg.noteHidden = false;
             expandedNoteMsg = msg;//恢复后直接显示注释气泡
             await saveData("messages","all",messagesData);
-            exitNoteSelection(true);
+            exitNoteSelection();
             renderMessages();
         }
     }
@@ -2606,7 +2603,7 @@ switchSettingTab("general");//首次打开默认通用
         }
         await saveData("messages","all",messagesData);
         closeNoteDialog();
-        exitNoteSelection(true);
+        exitNoteSelection();
         renderMessages();
     }
 
