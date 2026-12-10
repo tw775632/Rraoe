@@ -32,6 +32,15 @@
                 --msg-time-color: #999;
                 --msg-time-size: 11px;
                 --msg-day-size: 12px;
+                /* 2.56.1 引用：字号取正文 0.75 倍、行高按比例、引用框与气泡间距 */
+                --quote-font-size: calc(15px * 0.75);  /* 正文 15px → 11.25px */
+                --quote-line-height: 1.5;
+                --quote-gap: 3px;                     /* 已发送引用框与气泡的间距 */
+                --quote-radius: 4px;                  /* 引用框圆角：预览与已发送保持一致，偏方一些 */
+                --quote-color: #4d4d4d;                /* 引用文字：比正文浅一档但可读 */
+                --quote-bg: rgba(0,0,0,0.09);          /* 引用框底色：加深一档 */
+                --quote-x-bg: rgba(0,0,0,0.14);        /* 取消按钮圆形底 */
+                --quote-x-color: #3f3f3f;              /* 取消按钮图标 */
                 /* 2.53 塔罗卡：配色/描边/圆角/宽高比集中在这里 */
                 --tarot-bg: #f4ecff;
                 --tarot-border: #a78bfa;
@@ -721,8 +730,59 @@
             #inputArea button {
                 flex: 0 0 auto;  /* 按钮不被挤掉，窄屏也不换行 */
             }
-            #input {
+            /* 2.56.1 输入列：引用预览与输入框同宽，一起参与键盘适配 */
+            #inputColumn {
                 flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+            #quotePreview {
+                display: flex;
+                align-items: center;
+                gap: 2px;
+                box-sizing: border-box;
+                padding: 3px 3px 3px 8px;  /* 2.56.1 压薄：上下各 3px */
+                background: var(--quote-bg);  /* 半透明灰底，和已发送引用框一致 */
+                border-radius: var(--quote-radius);
+                color: var(--quote-color);
+                font-size: var(--quote-font-size);
+                line-height: var(--quote-line-height);
+            }
+            #quotePreviewText {
+                flex: 1;
+                min-width: 0;
+                white-space: nowrap;      /* 待发预览只占一行 */
+                overflow: hidden;
+                text-overflow: ellipsis;  /* 超出用省略号 */
+            }
+            #quoteCancelBtn {
+                flex: 0 0 auto;
+                width: 32px;   /* 热区 32 */
+                height: 32px;
+                min-width: 32px;
+                min-height: 32px;
+                margin: -5px 0;  /* 负边距压薄预览条，热区不受影响 */
+                padding: 0;
+                border: none;
+                background: transparent;
+                color: var(--quote-x-color);
+            }
+            #quoteCancelBtn .btnIcon {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 24px;   /* 视觉上 24 的圆形底，点击热区仍是 32 */
+                height: 24px;
+                font-size: 12px;
+                border-radius: 50%;
+                background: var(--quote-x-bg);
+                color: var(--quote-x-color);
+            }
+            #input {
+                flex: 0 0 auto;  /* 放进输入列后由 width 控制，不再纵向拉伸 */
+                width: 100%;
                 min-width: 0;  /* 窄屏下输入框可以缩，不把整行撑破 */
                 font-size: 16px;  /* iOS 低于 16px 会聚焦放大，这里提到 16 */
                 font-family: inherit;
@@ -838,6 +898,38 @@
                 line-height: 1.4;
                 white-space: pre-wrap;
                 overflow-wrap: anywhere;
+            }
+            /* 2.56.1 引用框：气泡外、气泡上方；宽度取气泡最大宽度再略小一点，最多两行 */
+            #messages .msgQuote {
+                width: calc(var(--msg-max-width) - 8px);
+                max-width: 100%;
+                margin-bottom: var(--quote-gap);  /* 与气泡间距约 3px，user/peer 一致 */
+                padding: 4px 6px;
+                box-sizing: border-box;
+                background: var(--quote-bg);
+                border-radius: var(--quote-radius);
+                color: var(--quote-color);
+                font-size: var(--quote-font-size);    /* 正文 0.6 倍：9px */
+                line-height: var(--quote-line-height);
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+                display: -webkit-box;
+                -webkit-line-clamp: 2;  /* 最多两行，超出省略 */
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+                user-select: none;
+            }
+            #messages .msgQuotePeer {
+                align-self: flex-start;
+                margin-left: calc(var(--msg-avatar-size) + var(--msg-gap));  /* 与 peer 气泡左缘对齐 */
+            }
+            #messages .msgQuoteUser {
+                align-self: flex-end;
+                margin-right: calc(var(--msg-avatar-size) + var(--msg-gap));  /* 与 user 气泡右缘对齐 */
+            }
+            /* 2.56.1 有引用时去掉行的上外边距，让引用框与气泡间距只由 --quote-gap 决定 */
+            #messages .msgItemQuoted .msgRow {
+                margin-top: 0;
             }
             #messages .msgTarotHeart {
                 position: absolute;
@@ -1427,7 +1519,13 @@
 
     <div id = "inputArea">
         <button id="composerPlusBtn" class="iconOnlyBtn" type="button" aria-label="打开功能面板"><span class="btnIcon" data-icon="plus"></span></button><!--打开底部功能面板-->
-        <textarea id="input" rows="1" placeholder="talking something"></textarea><!--消息输入区：随内容长高，最多 4 行，回车发送-->
+        <div id="inputColumn"><!--2.56.1 引用预览 + 输入框：同一列，宽度天然一致-->
+            <div id="quotePreview" style="display:none"><!--待发引用：单行省略，右侧 X 取消-->
+                <div id="quotePreviewText"></div>
+                <button id="quoteCancelBtn" class="iconOnlyBtn" type="button" aria-label="取消引用" title="取消引用"><span class="btnIcon" data-icon="X"></span></button>
+            </div>
+            <textarea id="input" rows="1" placeholder="talking something"></textarea><!--消息输入区：随内容长高，最多 4 行，回车发送-->
+        </div>
         <button id="emojiBtn" class="inputMiniBtn" type="button"><span data-icon="face-slightly-smiling"></span></button><!--表情包入口：占位，未实现-->
         <button id="recordBtn" class="inputMiniBtn" type="button"><span data-icon="mic"></span></button><!--语音条预留入口：占位，未实现-->
         <button id="peerSend" style="display:none">peerSend</button><!--peer回复按钮：暂时隐藏，以后接到聊天详情页-->
@@ -1762,7 +1860,7 @@ function hydrateIcons(root){
 }
 
 //图标自检：只写控制台，不弹窗、不改界面，生产环境也保留，方便自查
-const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn","chatHistoryEntryBtn","chatHistoryBackBtn","chatHistoryMonthBtn"];
+const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn","chatHistoryEntryBtn","chatHistoryBackBtn","chatHistoryMonthBtn","quoteCancelBtn"];
 //把图标所在的按钮描述成 #id 或 button.class，方便定位
 function iconHost(el){
     const btn = el.closest("button");
@@ -3597,10 +3695,15 @@ switchSettingTab("general");//首次打开默认通用
             }
             contentEl.style.touchAction = "pan-x pan-y";
 
-            if(!isUser){//只有 peer 消息有注释入口
-                bindNoteLongPress(contentEl, msg);
-            }
+            bindNoteLongPress(contentEl, msg);//2.56.1 user 消息也支持长按（只出引用项）
 
+            if(msg.quote){//2.56.1 引用框：气泡外、气泡上方，user / peer 通用
+                const quoteEl = document.createElement("div");
+                quoteEl.className = "msgQuote " + (isUser ? "msgQuoteUser" : "msgQuotePeer");
+                quoteEl.textContent = (msg.quote.name ? msg.quote.name + "：" : "") + (msg.quote.text || "");//昵称与内容同字号同色
+                item.appendChild(quoteEl);
+                item.classList.add("msgItemQuoted");//行上边距归零，间距由引用框 margin-bottom 控制
+            }
             if(isUser){
                 row.appendChild(stack);//user 靠右
                 row.appendChild(avatar);
@@ -3626,7 +3729,7 @@ switchSettingTab("general");//首次打开默认通用
 
     //长按 1 秒进入选中态；滑动超过 10px 视为滚动，取消长按
     function bindNoteLongPress(el,msg){
-        if(msg.who !== "peer") return;
+        //2.56.1 user / peer 都能长按：user 的菜单只有「引用」，peer 保留注释项
         el.style.userSelect = "none";//长按不选中文字
         el.style.webkitUserSelect = "none";
         let timer = null;
@@ -3691,15 +3794,17 @@ switchSettingTab("general");//首次打开默认通用
     function showNoteMenu(msg, el){
         const menu = document.getElementById("noteMenu");
         menu.innerHTML = "";
-        const items = !msg.note
-            ? [{action:"edit",label:"添加注释"}]
-            : (msg.noteHidden
-                ? [{action:"show",label:"显示注释"}]
-                : [{action:"edit",label:"更改注释"},{action:"hide",label:"隐藏注释"}]);
+        const items = msg.who === "user"
+            ? [{action:"quote",label:"引用"}]//2.56.1 user 只给引用，不出现注释项
+            : (!msg.note
+                ? [{action:"edit",label:"添加注释"},{action:"quote",label:"引用"}]
+                : (msg.noteHidden
+                    ? [{action:"show",label:"显示注释"},{action:"quote",label:"引用"}]
+                    : [{action:"edit",label:"更改注释"},{action:"hide",label:"隐藏注释"},{action:"quote",label:"引用"}]));
         items.forEach(function(item){
             const btn = document.createElement("button");
             btn.type = "button";
-            const iconMap = {"添加注释":"pencil","更改注释":"pen-line","隐藏注释":"eye-off","显示注释":"eye"};//2.54 菜单项配图标
+            const iconMap = {"添加注释":"pencil","更改注释":"pen-line","隐藏注释":"eye-off","显示注释":"eye","引用":"quote"};//2.54 菜单项配图标
             const iconName = iconMap[item.label];
             if(iconName){
                 btn.className = "noteIconBtn";
@@ -3732,6 +3837,14 @@ switchSettingTab("general");//首次打开默认通用
     async function handleNoteAction(action, msg){
         if(action === "edit"){
             openNoteDialog(msg);
+            return;
+        }
+        if(action === "quote"){//2.56.1 引用：取文本与称呼快照，进待发状态
+            const text = msgQuoteText(msg);//塔罗与普通消息同一取法
+            pendingQuote = { text: text, name: displayNameOf(msg.who) };//称呼取引用当时的显示名
+            exitNoteSelection();
+            showQuotePreview();
+            input.focus();
             return;
         }
         if(action === "hide"){
@@ -3917,6 +4030,39 @@ function sleep(ms){
     });
 }
 
+//2.56.2 peer 随机引用：概率与回看条数集中在这里，方便调整
+let PEER_QUOTE_RATE = 0.25;   //每次生成回复时带引用的概率
+const PEER_QUOTE_LOOKBACK = 20;  //只在最近 15 条里找可引用的消息
+
+//引用快照文本：普通消息取正文，塔罗消息取「牌名 · 正/逆位」，取不到返回空串
+function msgQuoteText(msg){
+    if(msg.text){
+        return msg.text;
+    }
+    if(msg.cardName){
+        return msg.cardName + " · " + (msg.position || "");
+    }
+    return "";
+}
+
+//给 peer 消息生成引用数据：概率内且窗口里有可用消息才返回 { text, name }
+function buildPeerQuote(){
+    if(Math.random() >= PEER_QUOTE_RATE){
+        return null;
+    }
+    //2.56.2 候选是最近 15 条所有消息（user / peer 都可能被引用），只要取得到快照文本
+    const recent = messagesData.slice(-PEER_QUOTE_LOOKBACK).map(function(msg){
+        return { msg: msg, text: msgQuoteText(msg) };
+    }).filter(function(item){
+        return item.text !== "";
+    });
+    if(recent.length === 0){
+        return null;//窗口内全无可用文本就不引用
+    }
+    const picked = recent[Math.floor(Math.random() * recent.length)];
+    return { text: picked.text, name: displayNameOf(picked.msg.who) };//昵称跟着被引用消息的发送者走
+}
+
 //回复队列：所有批次排成一条队，后发的等前一批走完，顺序不会打乱
 let replyChain = Promise.resolve();
 
@@ -3930,7 +4076,12 @@ async function runReplyBatch(items){
         if(items[i].kind === "tarotCard"){
             await drawTarotCard(items[i].value);//正逆位仍由它自己 50% 决定
         }else{
-            messagesData.push({ who:"peer",text:items[i].value, time:new Date().toLocaleString() });
+            const peerMsg = { who:"peer",text:items[i].value, time:new Date().toLocaleString() };
+            const quote = buildPeerQuote();//2.56.2 统一在这里挂引用，批量与单条都走这条路径
+            if(quote){
+                peerMsg.quote = quote;
+            }
+            messagesData.push(peerMsg);
             await saveData("messages","all",messagesData);
             renderMessages();
         }
@@ -4013,6 +4164,23 @@ function launchPendingBatch(){
     scheduleReplyBatch(items);//到点真正开始回复，由它 showTyping 亮提示
 }
 
+//2.56.1 待发引用：只存文本与称呼快照，原消息改动/删除不影响；发送时随消息写入
+let pendingQuote = null;
+function showQuotePreview(){
+    const bar = document.getElementById("quotePreview");
+    const textEl = document.getElementById("quotePreviewText");
+    textEl.textContent = pendingQuote ? (pendingQuote.name + "：" + pendingQuote.text) : "";//2.56.1 带「昵称：」前缀
+    bar.style.display = pendingQuote ? "flex" : "none";
+}
+function clearPendingQuote(){
+    pendingQuote = null;
+    showQuotePreview();
+}
+document.getElementById("quoteCancelBtn").addEventListener("click", function(){
+    clearPendingQuote();//取消待发引用，不动已发送的消息
+    input.focus();
+});
+
 //输入框自适应高度：最多 4 行，超过后框内滚动
 function autoResizeInput(){
     input.style.height = "auto";
@@ -4049,7 +4217,11 @@ async function sendMessage() {
         }
 
         //先把 user 消息入库、清空输入框并保持焦点
-        messagesData.push({ who:"user",text:text, time:new Date().toLocaleString() });
+        const newMsg = { who:"user",text:text, time:new Date().toLocaleString() };
+        if(pendingQuote){//2.56.1 引用一并写入：{ text, name } 快照
+            newMsg.quote = { text: pendingQuote.text, name: pendingQuote.name };
+        }
+        messagesData.push(newMsg);
         await saveData("messages","all",messagesData);
         renderMessages();
         isProgrammaticInput = true;//这行清空是程序做的，不能算“用户在打字”
@@ -4057,6 +4229,7 @@ async function sendMessage() {
         input.focus();
         autoResizeInput();//发送后回落到一行高度
         isProgrammaticInput = false;
+        clearPendingQuote();//发送后清掉待发引用，预览框同时隐藏
 
         //进入「听 user 说完」窗口：已有待回复批次就合并，只回一次
         beginUserReplyWindow();
@@ -4082,14 +4255,19 @@ document.getElementById("peerSend").addEventListener("click",function() {
 async function drawTarotCard(card) {
     const picked = card||tarotDeck[Math.floor(Math.random()*tarotDeck.length)];
     const position = Math.random()<0.5 ? "正位":"逆位";
-    messagesData.push({ 
+    const quote = buildPeerQuote();//2.56.2 塔罗回复同样可能带引用
+    const tarotMsg = { 
         who:"peer",
         type:"tarotCard",
         cardName: picked.name,
         position: position,
         note:"",
         time:new Date().toLocaleString()
-    });
+    };
+    if(quote){
+        tarotMsg.quote = quote;
+    }
+    messagesData.push(tarotMsg);
     await saveData("messages","all",messagesData);
     renderMessages();
 }
