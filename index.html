@@ -2408,14 +2408,12 @@ switchSettingTab("general");//首次打开默认通用
                 }
                 stack.appendChild(contentEl);
 
-                if(noteVisible){//注释气泡：默认收起，长按卡片后展开
+                if(noteVisible){//有注释且未隐藏：气泡默认显示，临时展开状态不再决定可见性
                     const noteBubble = document.createElement("div");
                     noteBubble.className = "msgNoteBubble";
                     noteBubble.textContent = msg.note;
-                    noteBubble.style.display = (expandedNoteMsg === msg) ? "" : "none";
-                    if(expandedNoteMsg === msg){
-                        expandedNoteEl = noteBubble;
-                    }
+                    noteBubble.style.display = "";
+                    expandedNoteEl = noteBubble;
                     if(!isUser){
                         bindNoteLongPress(noteBubble, msg);
                     }
