@@ -17,6 +17,20 @@
                 --ui-border: #eee;
                 --ui-font: 14px;
                 --ui-muted: #888;
+                /* 2.52 消息气泡：头像尺寸/灰度、气泡配色、间距集中在这里 */
+                --msg-avatar-size: 36px;
+                --msg-avatar-user: #bdbdbd;  /* user 头像占位：深灰 */
+                --msg-avatar-peer: #e0e0e0;  /* peer 头像占位：浅灰 */
+                --msg-bubble-user: #95ec69;  /* user 气泡：微信绿 */
+                --msg-bubble-peer: #ffffff;  /* peer 气泡：浅灰白 */
+                --msg-gap: 8px;
+                --msg-radius: 8px;
+                --msg-max-width: 70%;
+                /* 2.53 塔罗卡：配色/描边/圆角/宽高比集中在这里 */
+                --tarot-bg: #f4ecff;
+                --tarot-border: #a78bfa;
+                --tarot-radius: 8px;
+                --tarot-aspect: 9 / 16;
             }
             /* 全局顶部留白 + 分隔线：所有页面共用一条，避免每页各写一份 */
             #topSpacer {
@@ -230,8 +244,11 @@
             #inputArea {
                 flex-shrink: 0;
                 display: flex;
+                align-items: flex-end;  /* 输入框长高时按钮保持底部对齐，尺寸不变 */
                 box-sizing: border-box;
                 padding: 6px 8px calc(6px + env(safe-area-inset-bottom));  /* 底部横条留白 */
+                background: #f7f7f7;  /* 输入底栏：浅灰白 */
+                border-top: 1px solid var(--ui-border);
             }
             #inputArea button {
                 flex: 0 0 auto;  /* 按钮不被挤掉，窄屏也不换行 */
@@ -240,6 +257,113 @@
                 flex: 1;
                 min-width: 0;  /* 窄屏下输入框可以缩，不把整行撑破 */
                 font-size: 16px;  /* iOS 低于 16px 会聚焦放大，这里提到 16 */
+                font-family: inherit;
+                line-height: 20px;
+                padding: 9px 8px;
+                border: 1px solid #767676;
+                border-radius: 2px;
+                box-sizing: border-box;
+                resize: none;  /* 不让手动拖拽，高度交给脚本 */
+                min-height: 40px;  /* 初始一行高度，和按钮同高 */
+                overflow-y: hidden;  /* 超过 4 行才由脚本切成滚动 */
+            }
+            /* 2.52 微信式消息气泡 */
+            #messages {
+                font-size: 15px;   /* 塔罗卡高度按这里的行高×4 推算 */
+                line-height: 1.4;
+            }
+            #messages .msgRow {
+                display: flex;
+                align-items: flex-start;
+                gap: var(--msg-gap);
+                margin: 10px 0;
+            }
+            #messages .msgRowUser {
+                justify-content: flex-end;  /* user 靠右 */
+            }
+            #messages .msgAvatar {
+                flex: 0 0 auto;
+                width: var(--msg-avatar-size);
+                height: var(--msg-avatar-size);
+                border-radius: 4px;
+            }
+            #messages .msgAvatarUser {
+                background: var(--msg-avatar-user);
+            }
+            #messages .msgAvatarPeer {
+                background: var(--msg-avatar-peer);
+            }
+            #messages .msgBubble {
+                flex: 0 1 auto;
+                max-width: var(--msg-max-width);
+                padding: 8px 10px;
+                border-radius: var(--msg-radius);
+                font-size: 15px;
+                line-height: 1.4;
+                white-space: pre-wrap;  /* 保留换行，长文本自动折行 */
+                overflow-wrap: anywhere;
+                box-sizing: border-box;
+            }
+            #messages .msgBubbleUser {
+                background: var(--msg-bubble-user);
+                color: #111;
+            }
+            #messages .msgBubblePeer {
+                background: var(--msg-bubble-peer);
+                color: #111;
+                border: 1px solid var(--ui-border);
+            }
+            #messages .msgNote {
+                color: #666;
+                font-size: 0.85em;
+                margin-top: 4px;
+            }
+            /* 2.53 塔罗消息：卡片形态，不再套气泡 */
+            #messages .msgTarot {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                aspect-ratio: var(--tarot-aspect);
+                background: var(--tarot-bg);
+                border: 1px solid var(--tarot-border);
+                border-radius: var(--tarot-radius);
+                box-sizing: border-box;
+                overflow: hidden;
+                padding: 4px;
+            }
+            #messages .msgTarotInner {
+                width: 100%;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 2px;
+                text-align: center;
+            }
+            #messages .msgTarotInner.reversed {
+                transform: rotate(180deg);  /* 逆位：整卡内容倒置，容器占位不变 */
+            }
+            #messages .msgTarotName {
+                font-size: 12px;
+                line-height: 1.2;
+                color: #4c1d95;
+                overflow-wrap: anywhere;
+            }
+            #messages .msgTarotPosition {
+                font-size: 10px;
+                color: #7c3aed;
+            }
+            #messages .msgTarotNote {
+                font-size: 9px;
+                line-height: 1.2;
+                color: #6b21a8;
+                max-height: 2.4em;
+                overflow: hidden;
+                display: -webkit-box;
+                -webkit-line-clamp: 2;  /* 注释最多两行，避免挤破卡面 */
+                -webkit-box-orient: vertical;
             }
             .inputMiniBtn {
                 padding: 4px 6px;  /* 表情包 / Recording：短按钮，窄屏也放得下 */
@@ -658,12 +782,12 @@
             margin: 6px 0 0;
         }
             /* 2.51 触控尺寸：可点区域不小于 40px（不改配色，只撑大热区） */
-            #composerPlusBtn, #send, #emojiBtn, #recordBtn, #chatMoreBtn,
+            #composerPlusBtn, #emojiBtn, #recordBtn, #chatMoreBtn,
             #backHomeBtn, #chatDetailBackBtn, .settingTab, .stepper button,
             .composerItem, .chatDetailPlaceholderBtn {
                 min-height: 40px;
             }
-            #composerPlusBtn, #send, #emojiBtn, #recordBtn, #chatMoreBtn,
+            #composerPlusBtn, #emojiBtn, #recordBtn, #chatMoreBtn,
             #backHomeBtn, #chatDetailBackBtn {
                 min-width: 40px;
             }
@@ -707,8 +831,7 @@
 
     <div id = "inputArea">
         <button id="composerPlusBtn" type="button">+</button><!--打开底部功能面板-->
-        <input id="input" type="text" placeholder="talking something"><!--消息显示区-->
-        <button id="send">Send</button><!--输入按钮-->
+        <textarea id="input" rows="1" placeholder="talking something"></textarea><!--消息输入区：随内容长高，最多 4 行，回车发送-->
         <button id="emojiBtn" class="inputMiniBtn" type="button">表情包</button><!--表情包入口：占位，未实现-->
         <button id="recordBtn" class="inputMiniBtn" type="button">Recording</button><!--语音条预留入口：占位，未实现-->
         <button id="peerSend" style="display:none">peerSend</button><!--peer回复按钮：暂时隐藏，以后接到聊天详情页-->
@@ -2137,49 +2260,82 @@ document.querySelectorAll(".settingTab").forEach(function(btn){
 switchSettingTab("general");//首次打开默认通用
 
     const input =document.getElementById("input");
-    const sendBtn =document.getElementById("send");
     const messages =document.getElementById("messages");
     const chatArea =document.getElementById("chatArea");
-    //注释
+    //消息渲染：微信式左右气泡，头像先用纯灰方框占位
     function renderMessages() {
         messages.innerHTML = "";
         messagesData.forEach(function(msg){
-        const div =document.createElement("div");
+            const isUser = msg.who === "user";
+            const row = document.createElement("div");
+            row.className = "msgRow " + (isUser ? "msgRowUser" : "msgRowPeer");
 
-        if(msg.type === "tarotCard"){
-            if(msg.note){
-                div.textContent = displayNameOf(msg.who)+ ":" +msg.note;
-                const cardLine = document.createElement("div");
-                cardLine.textContent = "   "+msg.cardName + " " + msg.position;
-                cardLine.style.color = "#888";
-                cardLine.style.fontSize = "0.85em";
-                div.appendChild(cardLine);
-            }else{
-                div.textContent = displayNameOf(msg.who)+ ":" +msg.cardName + " " + msg.position;
-                }
-            }else{
-                div.textContent = displayNameOf(msg.who)+ ":" +msg.text;
+            const avatar = document.createElement("div");
+            avatar.className = "msgAvatar " + (isUser ? "msgAvatarUser" : "msgAvatarPeer");
+
+            let contentEl;
+            if(msg.type === "tarotCard"){
+                //塔罗：卡片形态；高度按消息区行高×4 推算，宽度由 9:16 推出
+                contentEl = document.createElement("div");
+                contentEl.className = "msgTarot";
+                const msgStyle = getComputedStyle(messages);
+                const msgLineHeight = parseFloat(msgStyle.lineHeight) || (parseFloat(msgStyle.fontSize) || 15) * 1.4;
+                const cardHeight = msgLineHeight * 4;
+                contentEl.style.height = cardHeight + "px";
+                contentEl.style.width = (cardHeight * 9 / 16) + "px";
+
+                const inner = document.createElement("div");
+                inner.className = "msgTarotInner" + (msg.position === "逆位" ? " reversed" : "");
                 if(msg.note){
                     const noteLine = document.createElement("div");
-                    noteLine.textContent = "   "+msg.note;
-                    noteLine.style.color = "#888";
-                    noteLine.style.fontSize = "0.85em";
-                    div.appendChild(noteLine);
+                    noteLine.className = "msgTarotNote";
+                    noteLine.textContent = msg.note;
+                    inner.appendChild(noteLine);
+                }
+                const nameLine = document.createElement("div");
+                nameLine.className = "msgTarotName";
+                nameLine.textContent = msg.cardName;
+                inner.appendChild(nameLine);
+                const posLine = document.createElement("div");
+                posLine.className = "msgTarotPosition";
+                posLine.textContent = msg.position;
+                inner.appendChild(posLine);
+                contentEl.appendChild(inner);
+            }else{
+                contentEl = document.createElement("div");
+                contentEl.className = "msgBubble " + (isUser ? "msgBubbleUser" : "msgBubblePeer");
+                const textLine = document.createElement("div");
+                textLine.textContent = msg.text;
+                contentEl.appendChild(textLine);
+                if(msg.note){
+                    const noteLine = document.createElement("div");
+                    noteLine.className = "msgNote";
+                    noteLine.textContent = msg.note;
+                    contentEl.appendChild(noteLine);
                 }
             }
-                    div.style.touchAction = "pan-x pan-y";
-                    div.addEventListener("dblclick",async function(){
-                        const note = prompt("注释",msg.note||"");
-                        if(note === null) return;
-                        msg.note = note;
-                        await saveData("messages","all",messagesData);
-                        renderMessages();
-                    })
-                  messages.appendChild(div);
-                });
+            contentEl.style.touchAction = "pan-x pan-y";
 
-                chatArea.scrollTop = chatArea.scrollHeight;
-                }
+            contentEl.addEventListener("dblclick",async function(){
+                const note = prompt("注释",msg.note||"");
+                if(note === null) return;
+                msg.note = note;
+                await saveData("messages","all",messagesData);
+                renderMessages();
+            });
+
+            if(isUser){
+                row.appendChild(contentEl);//user 靠右：内容在前，头像在最右
+                row.appendChild(avatar);
+            }else{
+                row.appendChild(avatar);//peer 靠左：头像在最左
+                row.appendChild(contentEl);
+            }
+            messages.appendChild(row);
+        });
+
+        chatArea.scrollTop = chatArea.scrollHeight;
+    }
 
     //从indexDB加载消息数据
 (async function() {
@@ -2382,16 +2538,32 @@ function launchPendingBatch(){
     scheduleReplyBatch(items);//到点真正开始回复，由它 showTyping 亮提示
 }
 
+//输入框自适应高度：最多 4 行，超过后框内滚动
+function autoResizeInput(){
+    input.style.height = "auto";
+    const style = getComputedStyle(input);
+    const lineHeight = parseFloat(style.lineHeight) || 20;
+    const border = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+    const paddingV = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    const maxHeight = lineHeight * 4 + paddingV + border;
+    const isEmpty = input.value === "";
+    //空内容直接按一行算，避免 placeholder 换行影响 scrollHeight
+    const fullHeight = isEmpty ? (lineHeight + paddingV + border) : (input.scrollHeight + border);
+    input.style.height = Math.min(fullHeight, maxHeight) + "px";
+    input.style.overflowY = (!isEmpty && fullHeight > maxHeight) ? "auto" : "hidden";//第 5 行起框内滚动
+}
+
 //程序清空输入框也会触发 input 事件，这里用标记排除，不算用户在打字
 input.addEventListener("input",function(){
+    autoResizeInput();
     if(isProgrammaticInput){
         return;
     }
     noteUserTyping();
 });
 
-//发送函数
-       sendBtn.addEventListener("click",async function() {
+//发送函数：只由回车触发（Send 按钮已移除）
+async function sendMessage() {
         const text =input.value;
         if(text.trim() === "") return;
 
@@ -2408,11 +2580,12 @@ input.addEventListener("input",function(){
         isProgrammaticInput = true;//这行清空是程序做的，不能算“用户在打字”
         input.value = "";
         input.focus();
+        autoResizeInput();//发送后回落到一行高度
         isProgrammaticInput = false;
 
         //进入「听 user 说完」窗口：已有待回复批次就合并，只回一次
         beginUserReplyWindow();
-    });
+    }
 
         //让peer回复一条消息
 async function peerSendOne() {
@@ -2450,7 +2623,8 @@ async function drawTarotCard(card) {
         //按Enter键发送消息
 input.addEventListener("keydown",function(event){
     if(event.key === "Enter"&& !event.isComposing){
-        sendBtn.click();
+        event.preventDefault();//回车发送，不在输入框里换行
+        sendMessage();
     }
     });
 
