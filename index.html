@@ -125,8 +125,73 @@
                 flex-shrink: 0;
                 display: flex;
             }
+            #inputArea button {
+                flex: 0 0 auto;  /* 按钮不被挤掉，窄屏也不换行 */
+            }
             #input {
                 flex: 1;
+                min-width: 0;  /* 窄屏下输入框可以缩，不把整行撑破 */
+            }
+            .inputMiniBtn {
+                padding: 4px 6px;  /* 表情包 / Recording：短按钮，窄屏也放得下 */
+                font-size: 12px;
+            }
+            #composerPlusBtn {
+                flex: 0 0 auto;  /* 固定宽度，不挤压输入框 */
+                width: 36px;
+                height: 36px;
+                margin-right: 6px;
+                padding: 0;
+                font-size: 20px;
+                line-height: 1;
+            }
+            /* 底部上拉面板：高度跟视口走，面板内自己滚动 */
+            #composerMask {
+                position: fixed;
+                inset: 0;
+                background: rgba(0,0,0,0.35);
+                opacity: 0;
+                visibility: hidden;
+                transition: opacity 0.2s ease;
+                z-index: 20;
+            }
+            #composerMask.show {
+                opacity: 1;
+                visibility: visible;
+            }
+            #composerSheet {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: #fff;
+                border-radius: 12px 12px 0 0;
+                box-shadow: 0 -2px 10px rgba(0,0,0,0.15);
+                padding: 12px;
+                box-sizing: border-box;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;  /* 面板滚动不带动页面 */
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 10px;
+                align-content: start;
+                transform: translateY(100%);
+                visibility: hidden;
+                transition: transform 0.2s ease, visibility 0.2s;
+                z-index: 21;
+            }
+            #composerSheet.show {
+                transform: translateY(0);
+                visibility: visible;
+            }
+            .composerItem {
+                padding: 12px 0;
+                border: 1px dashed #ccc;
+                border-radius: 8px;
+                background: #fafafa;
+                color: #888;  /* 置灰占位 */
+                font-size: 14px;
             }
             #wordTools {
                 flex-shrink: 0;
@@ -502,9 +567,12 @@
             <div id="typingBar" style="display:none"></div><!--peer 正在输入提示条-->
 
     <div id = "inputArea">
+        <button id="composerPlusBtn" type="button">+</button><!--打开底部功能面板-->
         <input id="input" type="text" placeholder="talking something"><!--消息显示区-->
         <button id="send">Send</button><!--输入按钮-->
-        <button id="peerSend">peerSend</button><!--peer回复按钮-->
+        <button id="emojiBtn" class="inputMiniBtn" type="button">表情包</button><!--表情包入口：占位，未实现-->
+        <button id="recordBtn" class="inputMiniBtn" type="button">Recording</button><!--语音条预留入口：占位，未实现-->
+        <button id="peerSend" style="display:none">peerSend</button><!--peer回复按钮：暂时隐藏，以后接到聊天详情页-->
     </div>
 </div>
 
@@ -631,7 +699,10 @@
         <button class="barBtn" data-page="settingPage">设置</button>
 
     </div>
-</div>
+</div><!-- app 结束 -->
+
+<div id="composerMask"></div><!--底部面板遮罩：点它收起-->
+<div id="composerSheet"></div><!--底部面板外壳：按钮由 COMPOSER_SHEET_ITEMS 生成-->
 <div id = "cardModal" class="modalMask">
     <div class="modalBox">
         <h3 id="cardModalTitle">新增字卡</h3>
@@ -1332,6 +1403,9 @@ function showPage(pageId){
         chatArea.scrollTop = chatArea.scrollHeight;
     }else{
         bottomBar.style.display = "flex";
+    }
+    if(pageId !== "chatPage"){
+        closeComposerSheet();//离开聊天页时把底部面板收掉
     }
     if(pageId === "settingPage"){//每次进设置页，按当前设置回填
         renderSettingsForm();
@@ -2551,6 +2625,61 @@ function renderImportAllStat(summary){
 document.getElementById("importAllStatCloseBtn").addEventListener("click",function(){
     document.getElementById("importAllStatModal").classList.remove("show");
 });
+
+//底部面板：高度、按钮位与占位文案都集中在这份常量里
+const COMPOSER_SHEET_HEIGHT = "33vh";//约三分之一屏，随视口变化
+const COMPOSER_SHEET_ITEMS = [
+    {label:"图片", hint:"图片还没做"},
+];
+
+//面板开合：同一套 DOM 只切 class，连点也不会叠出多个遮罩
+function openComposerSheet(){
+    document.getElementById("composerMask").classList.add("show");
+    document.getElementById("composerSheet").classList.add("show");
+    document.getElementById("input").blur();//收起键盘，别和面板叠在一起
+}
+function closeComposerSheet(){
+    document.getElementById("composerMask").classList.remove("show");
+    document.getElementById("composerSheet").classList.remove("show");
+}
+function isComposerSheetOpen(){
+    return document.getElementById("composerSheet").classList.contains("show");
+}
+
+//生成面板外壳：以后加功能只改 COMPOSER_SHEET_ITEMS，不用动版面
+function initComposerSheet(){
+    const sheet = document.getElementById("composerSheet");
+    sheet.style.height = COMPOSER_SHEET_HEIGHT;
+    sheet.innerHTML = "";
+    COMPOSER_SHEET_ITEMS.forEach(function(item){
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "composerItem";
+        btn.textContent = item.label;
+        btn.addEventListener("click",function(){
+            if(item.hint){
+                alert(item.hint);//还没实现，先给个提示
+            }
+        });
+        sheet.appendChild(btn);
+    });
+}
+
+document.getElementById("composerPlusBtn").addEventListener("click",function(){
+    if(isComposerSheetOpen()){
+        closeComposerSheet();
+    }else{
+        openComposerSheet();
+    }
+});
+document.getElementById("composerMask").addEventListener("click",closeComposerSheet);
+document.getElementById("emojiBtn").addEventListener("click",function(){
+    alert("表情包还没做");//输入行的表情包入口，先占位
+});
+document.getElementById("recordBtn").addEventListener("click",function(){
+    alert("Recording 还没做");//语音条预留入口，先占位
+});
+initComposerSheet();//页面加载即生成一次占位按钮
 
 </script>
 </body>
