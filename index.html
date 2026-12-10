@@ -313,14 +313,96 @@
                 color: #111;
                 border: 1px solid var(--ui-border);
             }
-            #messages .msgNote {
-                color: #666;
-                font-size: 0.85em;
+            /* 2.54 注释：原消息降级、塔罗注释气泡、选中压暗 */
+            #messages .msgOriginal {
                 margin-top: 4px;
+                color: #999;
+                font-size: 12px;
+                line-height: 1.3;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+            }
+            #messages .msgNoteBubble {
+                margin-top: 4px;
+                padding: 6px 8px;
+                background: #ede7ff;
+                border: 1px solid #d8c8ff;
+                border-radius: var(--msg-radius);
+                color: #4c1d95;
+                font-size: 13px;
+                line-height: 1.4;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+            }
+            #messages .msgTarotHeart {
+                position: absolute;
+                top: 2px;
+                right: 3px;
+                font-size: 10px;
+                line-height: 1;
+                color: var(--tarot-border);
+                pointer-events: none;
+            }
+            #messages .msgSelected {
+                position: relative;
+            }
+            #messages .msgSelected::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background: rgba(0,0,0,0.2);  /* 选中压暗约 20%，文字仍可读 */
+                border-radius: inherit;
+                pointer-events: none;
+            }
+            /* 长按后的小操作框 */
+            #noteMenu {
+                position: fixed;
+                z-index: 1200;
+                display: none;
+                min-width: 100px;
+                background: #fff;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius);
+                box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+                overflow: hidden;
+            }
+            #noteMenu.show {
+                display: block;
+            }
+            #noteMenu button {
+                display: block;
+                width: 100%;
+                padding: 10px 12px;
+                border: none;
+                background: #fff;
+                color: #333;
+                font-size: 14px;
+                text-align: left;
+            }
+            #noteMenu button + button {
+                border-top: 1px solid var(--ui-border);
+            }
+            #noteInput {
+                width: 100%;
+                box-sizing: border-box;
+                min-height: 90px;
+                padding: 8px;
+                font-family: inherit;
+                font-size: 16px;  /* iOS 聚焦不放大 */
+                border: 1px solid #ccc;
+                border-radius: var(--ui-radius);
+                resize: none;
+            }
+            .noteModalActions {
+                display: flex;
+                justify-content: flex-end;
+                gap: var(--ui-gap);
+                margin-top: 12px;
             }
             /* 2.53 塔罗消息：卡片形态，不再套气泡 */
             #messages .msgTarot {
                 flex: 0 0 auto;
+                position: relative;  /* 右上角心形标记定位 */
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -354,16 +436,6 @@
             #messages .msgTarotPosition {
                 font-size: 10px;
                 color: #7c3aed;
-            }
-            #messages .msgTarotNote {
-                font-size: 9px;
-                line-height: 1.2;
-                color: #6b21a8;
-                max-height: 2.4em;
-                overflow: hidden;
-                display: -webkit-box;
-                -webkit-line-clamp: 2;  /* 注释最多两行，避免挤破卡面 */
-                -webkit-box-orient: vertical;
             }
             .inputMiniBtn {
                 padding: 4px 6px;  /* 表情包 / Recording：短按钮，窄屏也放得下 */
@@ -1090,6 +1162,19 @@
         </div>
         <div class="modalRow">
             <button id="deleteGroupCancelBtn"> 取消</button><!--取消按钮-->
+        </div>
+    </div>
+</div>
+
+<div id="noteMenu"></div><!--长按注释操作框：按钮按状态动态生成-->
+
+<div id="noteModal" class="modalMask">
+    <div class="modalBox">
+        <h3>请输入注释</h3>
+        <textarea id="noteInput" rows="4"></textarea>
+        <div class="noteModalActions">
+            <button id="noteCancelBtn">取消</button><!--取消：不改动-->
+            <button id="noteConfirmBtn">确认</button><!--确认：写入/更新；空内容=删除-->
         </div>
     </div>
 </div>
@@ -2262,7 +2347,14 @@ switchSettingTab("general");//首次打开默认通用
     const input =document.getElementById("input");
     const messages =document.getElementById("messages");
     const chatArea =document.getElementById("chatArea");
-    //消息渲染：微信式左右气泡，头像先用纯灰方框占位
+    //注释状态：选中的消息/元素、临时展开的塔罗注释气泡
+    let selectedNoteMsg = null;
+    let selectedNoteEl = null;
+    let expandedNoteMsg = null;
+    let expandedNoteEl = null;
+    let noteDialogMsg = null;
+
+    //消息渲染：微信式气泡 + 塔罗卡；peer 注释通过长按操作
     function renderMessages() {
         messages.innerHTML = "";
         messagesData.forEach(function(msg){
@@ -2273,7 +2365,19 @@ switchSettingTab("general");//首次打开默认通用
             const avatar = document.createElement("div");
             avatar.className = "msgAvatar " + (isUser ? "msgAvatarUser" : "msgAvatarPeer");
 
+            const stack = document.createElement("div");
+            stack.className = "msgStack " + (isUser ? "msgStackUser" : "msgStackPeer");
+            //气泡/卡片与下方元素（原消息、注释气泡）纵向排列，宽度上限沿用统一的变量
+            stack.style.display = "flex";
+            stack.style.flexDirection = "column";
+            stack.style.maxWidth = getComputedStyle(document.documentElement).getPropertyValue("--msg-max-width").trim() || "70%";
+            stack.style.minWidth = "0";
+            stack.style.alignItems = isUser ? "flex-end" : "flex-start";
+
+            const hasNote = !!msg.note;
+            const noteVisible = hasNote && !msg.noteHidden;
             let contentEl;
+
             if(msg.type === "tarotCard"){
                 //塔罗：卡片形态；高度按消息区行高×4 推算，宽度由 9:16 推出
                 contentEl = document.createElement("div");
@@ -2286,12 +2390,6 @@ switchSettingTab("general");//首次打开默认通用
 
                 const inner = document.createElement("div");
                 inner.className = "msgTarotInner" + (msg.position === "逆位" ? " reversed" : "");
-                if(msg.note){
-                    const noteLine = document.createElement("div");
-                    noteLine.className = "msgTarotNote";
-                    noteLine.textContent = msg.note;
-                    inner.appendChild(noteLine);
-                }
                 const nameLine = document.createElement("div");
                 nameLine.className = "msgTarotName";
                 nameLine.textContent = msg.cardName;
@@ -2301,41 +2399,228 @@ switchSettingTab("general");//首次打开默认通用
                 posLine.textContent = msg.position;
                 inner.appendChild(posLine);
                 contentEl.appendChild(inner);
+
+                if(hasNote){//有注释：右上角紫色心形，卡片不显示注释正文
+                    const heart = document.createElement("div");
+                    heart.className = "msgTarotHeart";
+                    heart.textContent = "♥";
+                    contentEl.appendChild(heart);
+                }
+                stack.appendChild(contentEl);
+
+                if(noteVisible){//注释气泡：默认收起，长按卡片后展开
+                    const noteBubble = document.createElement("div");
+                    noteBubble.className = "msgNoteBubble";
+                    noteBubble.textContent = msg.note;
+                    noteBubble.style.display = (expandedNoteMsg === msg) ? "" : "none";
+                    if(expandedNoteMsg === msg){
+                        expandedNoteEl = noteBubble;
+                    }
+                    if(!isUser){
+                        bindNoteLongPress(noteBubble, msg);
+                    }
+                    stack.appendChild(noteBubble);
+                }
             }else{
                 contentEl = document.createElement("div");
                 contentEl.className = "msgBubble " + (isUser ? "msgBubbleUser" : "msgBubblePeer");
+                contentEl.style.maxWidth = "100%";//宽度由外层 msgStack 统一限制
                 const textLine = document.createElement("div");
-                textLine.textContent = msg.text;
+                textLine.textContent = noteVisible ? msg.note : msg.text;//有注释时气泡只显示注释
                 contentEl.appendChild(textLine);
-                if(msg.note){
-                    const noteLine = document.createElement("div");
-                    noteLine.className = "msgNote";
-                    noteLine.textContent = msg.note;
-                    contentEl.appendChild(noteLine);
+                stack.appendChild(contentEl);
+                if(noteVisible){//原消息降级到气泡外下方，灰色小号
+                    const original = document.createElement("div");
+                    original.className = "msgOriginal";
+                    original.textContent = msg.text;
+                    stack.appendChild(original);
                 }
             }
             contentEl.style.touchAction = "pan-x pan-y";
 
-            contentEl.addEventListener("dblclick",async function(){
-                const note = prompt("注释",msg.note||"");
-                if(note === null) return;
-                msg.note = note;
-                await saveData("messages","all",messagesData);
-                renderMessages();
-            });
+            if(!isUser){//只有 peer 消息有注释入口
+                bindNoteLongPress(contentEl, msg);
+            }
 
             if(isUser){
-                row.appendChild(contentEl);//user 靠右：内容在前，头像在最右
+                row.appendChild(stack);//user 靠右
                 row.appendChild(avatar);
             }else{
-                row.appendChild(avatar);//peer 靠左：头像在最左
-                row.appendChild(contentEl);
+                row.appendChild(avatar);//peer 靠左
+                row.appendChild(stack);
             }
             messages.appendChild(row);
         });
 
         chatArea.scrollTop = chatArea.scrollHeight;
     }
+
+    //长按 1 秒进入选中态；滑动超过 10px 视为滚动，取消长按
+    function bindNoteLongPress(el,msg){
+        if(msg.who !== "peer") return;
+        el.style.userSelect = "none";//长按不选中文字
+        el.style.webkitUserSelect = "none";
+        let timer = null;
+        let startX = 0, startY = 0, moved = false;
+        function cancelTimer(){
+            if(timer){ clearTimeout(timer); timer = null; }
+        }
+        el.addEventListener("pointerdown",function(event){
+            if(event.pointerType === "mouse" && event.button !== 0) return;
+            startX = event.clientX; startY = event.clientY; moved = false;
+            cancelTimer();
+            timer = setTimeout(function(){
+                timer = null;
+                if(moved) return;
+                if(selectedNoteMsg === msg){//再次长按同一目标：退出
+                    exitNoteSelection();
+                    return;
+                }
+                enterNoteSelection(msg, el);
+            },1000);
+        });
+        el.addEventListener("pointermove",function(event){
+            if(Math.abs(event.clientX - startX) > 10 || Math.abs(event.clientY - startY) > 10){
+                moved = true;
+                cancelTimer();
+            }
+        });
+        ["pointerup","pointercancel","pointerleave"].forEach(function(type){
+            el.addEventListener(type, cancelTimer);
+        });
+        el.addEventListener("contextmenu",function(event){
+            event.preventDefault();//不弹浏览器原生长按菜单
+        });
+    }
+
+    //进入选中态：压暗目标、按状态出菜单；塔罗有注释时展开注释气泡
+    function enterNoteSelection(msg, el){
+        if(selectedNoteEl) selectedNoteEl.classList.remove("msgSelected");
+        selectedNoteMsg = msg;
+        selectedNoteEl = el;
+        el.classList.add("msgSelected");
+        if(msg.type === "tarotCard" && msg.note && !msg.noteHidden){
+            const bubble = el.parentNode.querySelector(".msgNoteBubble");
+            if(bubble){
+                expandedNoteMsg = msg;
+                expandedNoteEl = bubble;
+                bubble.style.display = "";
+            }
+        }
+        showNoteMenu(msg, el);
+    }
+
+    //退出选中态；keepExpanded 为真时保留刚恢复显示的注释气泡
+    function exitNoteSelection(keepExpanded){
+        if(selectedNoteEl) selectedNoteEl.classList.remove("msgSelected");
+        selectedNoteMsg = null;
+        selectedNoteEl = null;
+        document.getElementById("noteMenu").classList.remove("show");
+        if(keepExpanded !== true && expandedNoteEl){
+            expandedNoteEl.style.display = "none";
+            expandedNoteEl = null;
+            expandedNoteMsg = null;
+        }
+    }
+
+    //菜单状态机：无注释 / 有注释未隐藏 / 注释已隐藏
+    function showNoteMenu(msg, el){
+        const menu = document.getElementById("noteMenu");
+        menu.innerHTML = "";
+        const items = !msg.note
+            ? [{action:"edit",label:"添加注释"}]
+            : (msg.noteHidden
+                ? [{action:"show",label:"显示注释"}]
+                : [{action:"edit",label:"更改注释"},{action:"hide",label:"隐藏注释"}]);
+        items.forEach(function(item){
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = item.label;
+            btn.addEventListener("click",function(event){
+                event.stopPropagation();
+                handleNoteAction(item.action, msg);
+            });
+            menu.appendChild(btn);
+        });
+        menu.classList.add("show");
+        const rect = el.getBoundingClientRect();
+        const menuWidth = menu.offsetWidth;
+        const menuHeight = menu.offsetHeight;
+        let left = rect.left;
+        let top = rect.bottom + 6;
+        if(left + menuWidth > window.innerWidth - 8) left = window.innerWidth - menuWidth - 8;
+        if(top + menuHeight > window.innerHeight - 8) top = rect.top - menuHeight - 6;
+        menu.style.left = Math.max(8, left) + "px";
+        menu.style.top = Math.max(8, top) + "px";
+    }
+
+    async function handleNoteAction(action, msg){
+        if(action === "edit"){
+            openNoteDialog(msg);
+            return;
+        }
+        if(action === "hide"){
+            msg.noteHidden = true;
+            await saveData("messages","all",messagesData);
+            exitNoteSelection();
+            renderMessages();
+            return;
+        }
+        if(action === "show"){
+            msg.noteHidden = false;
+            expandedNoteMsg = msg;//恢复后直接显示注释气泡
+            await saveData("messages","all",messagesData);
+            exitNoteSelection(true);
+            renderMessages();
+        }
+    }
+
+    //自绘注释弹窗：确认写入/更新，取消不改；空内容确认按“删除注释”处理
+    function openNoteDialog(msg){
+        noteDialogMsg = msg;
+        document.getElementById("noteInput").value = msg.note || "";
+        document.getElementById("noteMenu").classList.remove("show");
+        document.getElementById("noteModal").classList.add("show");
+    }
+    function closeNoteDialog(){
+        document.getElementById("noteModal").classList.remove("show");
+        noteDialogMsg = null;
+    }
+    async function confirmNoteDialog(){
+        if(!noteDialogMsg) return;
+        const msg = noteDialogMsg;
+        const value = document.getElementById("noteInput").value.trim();
+        if(value === ""){//空内容确认：清空即删除注释
+            delete msg.note;
+            delete msg.noteHidden;
+            if(expandedNoteMsg === msg){
+                expandedNoteMsg = null;
+                expandedNoteEl = null;
+            }
+        }else{
+            msg.note = value;
+            delete msg.noteHidden;
+            if(msg.type === "tarotCard"){
+                expandedNoteMsg = msg;//塔罗确认后直接显示注释气泡
+            }
+        }
+        await saveData("messages","all",messagesData);
+        closeNoteDialog();
+        exitNoteSelection(true);
+        renderMessages();
+    }
+
+    document.getElementById("noteCancelBtn").addEventListener("click", closeNoteDialog);
+    document.getElementById("noteConfirmBtn").addEventListener("click", confirmNoteDialog);
+
+    //点空白处退出选中态
+    document.addEventListener("pointerdown",function(event){
+        if(!selectedNoteMsg) return;
+        const menu = document.getElementById("noteMenu");
+        if(menu.contains(event.target)) return;
+        if(selectedNoteEl && selectedNoteEl.contains(event.target)) return;
+        exitNoteSelection();
+    });
 
     //从indexDB加载消息数据
 (async function() {
@@ -2344,6 +2629,18 @@ await openDB();
     const saveMessages = await loadData("messages","all");
         if(saveMessages !== null && saveMessages !== undefined){
         messagesData = saveMessages;
+    }
+    //一次性清理：user 消息不再保留注释字段
+    let userNoteCleaned = false;
+    messagesData.forEach(function(m){
+        if(m.who === "user" && (m.note || m.noteHidden !== undefined)){
+            delete m.note;
+            delete m.noteHidden;
+            userNoteCleaned = true;
+        }
+    });
+    if(userNoteCleaned){
+        await saveData("messages","all",messagesData);
     }
     //read settings
     const savedSettings = await loadData("settings","all");
