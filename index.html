@@ -57,6 +57,13 @@
                 /* 2.53 底栏页签：未选中深灰、选中黑色 */
                 --bar-color: #666;
                 --bar-color-active: #000;
+                /* 2.552 查找聊天记录：月历列宽/间距/文字颜色集中在这里 */
+                --cal-side: 12px;      /* 月历左右页边距，周表与日期列共用 */
+                --cal-gap: 4px;        /* 七列之间的列间距 */
+                --cal-text: #333;      /* 有记录的文字 */
+                --cal-muted: #c4c4c4;  /* 无记录的文字 */
+                --cal-today-bg: #2e7d32;    /* 今天：深绿色圆底 */
+                --cal-today-text: #fff;     /* 今天：白色数字 */
             }
             /* 全局顶部留白 + 分隔线：所有页面共用一条，避免每页各写一份 */
             #topSpacer {
@@ -425,6 +432,173 @@
                 overflow-y: auto;
                 padding: var(--ui-pad);
             }
+            /* 2.552 详情页入口行：整行可点，右侧箭头 */
+            .chatDetailEntry {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                width: 100%;
+                min-height: 48px;
+                margin-bottom: 16px;
+                padding: 0 12px;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius);
+                background: #fff;
+                font-size: var(--ui-font);
+                color: var(--cal-text);
+                cursor: pointer;
+            }
+            .chatDetailEntry .btnIcon {
+                color: #999;  /* 右侧箭头浅灰，不抢文字 */
+            }
+            /* 2.552 查找聊天记录页：顶栏/年月按钮/周表固定，只有月历列表滚动 */
+            #chatHistoryPage.active {
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            #chatHistoryHeader {
+                flex-shrink: 0;
+                display: grid;
+                grid-template-columns: 40px 1fr 40px;  /* 三栏：返回 / 标题 / 占位，标题始终居中 */
+                align-items: center;
+                gap: var(--ui-gap);
+                padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+                background: var(--bar-bg);
+                border-bottom: 1px solid var(--ui-border);
+            }
+            #chatHistoryTitle {
+                min-width: 0;
+                text-align: center;
+                font-size: var(--ui-font);
+                color: #333;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            #chatHistoryToolbar {
+                flex-shrink: 0;
+                display: flex;
+                justify-content: center;
+                padding: 6px var(--cal-side);
+                background: #fff;
+            }
+            #chatHistoryMonthBtn {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                min-height: 36px;
+                padding: 0 10px;
+                border: none;
+                background: transparent;
+                font-size: var(--ui-font);
+                color: var(--cal-text);
+                cursor: pointer;
+            }
+            /* 2.553 月份下拉：浮层列月份，可用鼠标或键盘选择 */
+            #chatHistoryMonthPopover {
+                position: fixed;
+                z-index: 1300;
+                display: none;
+                min-width: 120px;
+                max-height: 260px;
+                overflow-y: auto;
+                padding: 4px 0;
+                background: #fff;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius);
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+            }
+            #chatHistoryMonthPopover.show {
+                display: block;
+            }
+            .monthOption {
+                display: block;
+                width: 100%;
+                padding: 9px 14px;
+                border: none;
+                background: none;
+                font-size: 13px;
+                color: var(--cal-text);
+                text-align: left;
+                cursor: pointer;
+            }
+            .monthOption.active {
+                color: #2e7d32;
+                font-weight: 600;
+            }
+            .monthOption:focus-visible {
+                outline: 2px solid #2e7d32;
+                outline-offset: -2px;
+            }
+            #chatWeekRow {
+                flex-shrink: 0;
+                display: grid;
+                grid-template-columns: repeat(7, 1fr);
+                column-gap: var(--cal-gap);
+                padding: 0 var(--cal-side);
+                background: #fff;
+                border-bottom: 1px solid var(--ui-border);
+            }
+            .chatWeekCell {
+                padding: 6px 0;
+                text-align: center;
+                font-size: 12px;
+                color: #888;
+            }
+            #chatCalendarList {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                padding: 8px var(--cal-side) 16px;
+                background: #fff;
+            }
+            .calMonth {
+                margin-bottom: 18px;
+            }
+            .calMonthTitle {
+                font-size: 13px;
+                color: var(--cal-text);  /* 有记录：黑色 */
+            }
+            .calMonth.noRecord .calMonthTitle {
+                color: var(--cal-muted);  /* 整月无记录：灰色 */
+            }
+            .calMonthLine {
+                height: 1px;
+                margin: 6px 0 8px;
+                background: var(--ui-border);  /* 月份标题与日期之间的横线 */
+            }
+            .calGrid {
+                display: grid;
+                grid-template-columns: repeat(7, 1fr);
+                column-gap: var(--cal-gap);
+                row-gap: 4px;
+            }
+            .calDay {
+                height: 38px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 50%;
+                font-size: 14px;
+                color: var(--cal-text);  /* 有记录：黑色 */
+            }
+            .calDay.noRecord {
+                color: var(--cal-muted);  /* 当天无记录：灰色 */
+            }
+            .calDay.today {
+                background: var(--cal-today-bg);  /* 今天：深绿圆底 */
+                color: var(--cal-today-text);     /* 白色数字 */
+            }
+            .calDay.empty {
+                visibility: hidden;  /* 月初补齐的占位格：保留位置不显示 */
+            }
+            .calEmpty {
+                padding: 48px 0;
+                text-align: center;
+                font-size: 13px;
+                color: #999;
+            }
             .chatDetailBlock {
                 margin-bottom: 16px;
                 padding: 12px;
@@ -571,6 +745,8 @@
                 display: flex;
                 align-items: flex-start;
                 gap: var(--msg-gap);
+                width: 100%;           /* 行始终占满消息内容宽度，百分比上限才有稳定父级 */
+                box-sizing: border-box;
                 margin: 10px 0;
             }
             #messages .msgRowUser {
@@ -619,11 +795,14 @@
             #messages .msgAvatarPeer {
                 background-color: var(--msg-avatar-peer);
             }
+            #messages .msgStack {
+                box-sizing: border-box;  /* 宽度上限按 border-box 算，padding/边框不额外撑宽 */
+                min-width: 0;
+            }
             #messages .msgBubble {
                 flex: 0 1 auto;
                 max-width: 100%;  /* 宽度上限由外层 .msgStack 统一控制 */
-                padding: 8px 10px;
-                border-radius: var(--msg-radius);
+                padding: 8px 10px;                border-radius: var(--msg-radius);
                 font-size: 15px;
                 line-height: 1.4;
                 white-space: pre-wrap;  /* 保留换行，长文本自动折行 */
@@ -1274,6 +1453,10 @@
             </div>
             <input id="avatarFileInput" type="file" accept="image/*" style="display:none"><!--选本地图片：由头像按钮触发-->
         </section>
+        <button id="chatHistoryEntryBtn" class="chatDetailEntry" type="button"><!--2.552 查找聊天记录入口：整行可点-->
+            <span>查找聊天记录</span>
+            <span class="btnIcon" data-icon="chevron-right"></span>
+        </button>
         <section class="chatDetailBlock" id="chatDetailActionsBlock"><!--预留按钮区-->
             <h3 class="chatDetailHeading">更多操作</h3>
             <div class="chatDetailActions">
@@ -1286,6 +1469,28 @@
             <div id="chatDetailNestedEntries"></div>
         </section>
     </div>
+</div>
+
+<div id="chatHistoryPage" class="page"><!--2.552 查找聊天记录：顶栏与周表固定，只有月历列表滚动-->
+    <div id="chatHistoryHeader">
+        <button id="chatHistoryBackBtn" class="iconOnlyBtn" type="button" aria-label="返回聊天详情"><span class="btnIcon" data-icon="arrow-left"></span></button>
+        <div id="chatHistoryTitle">查找聊天记录</div>
+        <span aria-hidden="true"></span><!--右侧占位：标题在整栏居中-->
+    </div>
+    <div id="chatHistoryToolbar">
+        <button id="chatHistoryMonthBtn" type="button" aria-label="选择月份" aria-expanded="false"><span id="chatHistoryMonthText"></span><span class="btnIcon" data-icon="chevron-down"></span></button>
+    </div>
+    <div id="chatHistoryMonthPopover"></div><!--月份下拉列表：由 JS 填充-->
+    <div id="chatWeekRow"><!--周表：与下面的日期网格同一套列宽-->
+        <span class="chatWeekCell">日</span>
+        <span class="chatWeekCell">一</span>
+        <span class="chatWeekCell">二</span>
+        <span class="chatWeekCell">三</span>
+        <span class="chatWeekCell">四</span>
+        <span class="chatWeekCell">五</span>
+        <span class="chatWeekCell">六</span>
+    </div>
+    <div id="chatCalendarList"></div><!--月历列表：由 renderChatHistory 生成-->
 </div>
 
         <div id="collectionsPage"class="page">
@@ -1557,7 +1762,7 @@ function hydrateIcons(root){
 }
 
 //图标自检：只写控制台，不弹窗、不改界面，生产环境也保留，方便自查
-const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn"];
+const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn","chatHistoryEntryBtn","chatHistoryBackBtn","chatHistoryMonthBtn"];
 //把图标所在的按钮描述成 #id 或 button.class，方便定位
 function iconHost(el){
     const btn = el.closest("button");
@@ -2205,11 +2410,13 @@ function showPage(pageId){
         btn.classList.toggle("active", btn.dataset.page === pageId);
     });
     const bottomBar = document.getElementById("bottomBar");
-    if(pageId === "chatPage" || pageId === "chatDetailPage"){//聊天页和详情页都不显示底栏
+    if(pageId === "chatPage" || pageId === "chatDetailPage" || pageId === "chatHistoryPage"){//聊天页、详情页、查找聊天记录页都不显示底栏
         bottomBar.style.display = "none";
         if(pageId === "chatPage"){
             const chatArea = document.getElementById("chatArea");
-            chatArea.scrollTop = chatArea.scrollHeight;
+            if(!pendingJumpDate){//从日历跳转进来时不贴底，等渲染完成后再定位到目标日期
+                chatArea.scrollTop = chatArea.scrollHeight;
+            }
         }
     }else{
         bottomBar.style.display = "flex";
@@ -2223,10 +2430,265 @@ function showPage(pageId){
     if(pageId === "chatDetailPage"){//每次进详情页，把当前名字回填到输入框
         renderChatDetailForm();
     }
+    if(pageId === "chatHistoryPage"){//每次进查找页都重算月历，并滚到当前月份
+        renderChatHistory();
+    }
     if(pageId === "homePage"){//回到桌面时按当前高度重算分页
         renderHome();
     }
 }
+
+//2.552 查找聊天记录：本版只渲染月历与记录统计，点击日期不跳转（2.553 再做）
+//日期键：YYYY-MM-DD，供 data-date 与记录统计共用
+function chatHistoryDateKey(date){
+    return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+}
+//按日期键还原 Date，只用于取最早记录所在月份
+function chatHistoryParseKey(key){
+    const parts = key.split("-");
+    return new Date(+parts[0], +parts[1] - 1, +parts[2]);
+}
+//一个月渲染成：标题 + 横线 + 日期网格；有记录黑、无记录灰
+function buildChatHistoryMonth(year, month, dayCount, today){
+    const card = document.createElement("div");
+    card.className = "calMonth";
+    card.dataset.month = year + "-" + String(month + 1).padStart(2, "0");
+
+    const days = new Date(year, month + 1, 0).getDate();//这个月有多少天
+    let monthHasRecord = false;
+    for(let d = 1; d <= days; d++){
+        if(dayCount[chatHistoryDateKey(new Date(year, month, d))]){
+            monthHasRecord = true;
+            break;
+        }
+    }
+    if(!monthHasRecord){
+        card.classList.add("noRecord");//整月无记录：标题灰色
+    }
+
+    const title = document.createElement("div");
+    title.className = "calMonthTitle";
+    title.textContent = (month + 1) + "月";
+
+    const line = document.createElement("div");
+    line.className = "calMonthLine";//月份标题与日期之间的横线
+
+    const grid = document.createElement("div");
+    grid.className = "calGrid";
+    const firstWeekDay = new Date(year, month, 1).getDay();//周日 0 开始，和表头对齐
+    for(let i = 0; i < firstWeekDay; i++){
+        const blank = document.createElement("div");
+        blank.className = "calDay empty";//占位不显示，只为列对齐
+        grid.appendChild(blank);
+    }
+    for(let d = 1; d <= days; d++){
+        const cell = document.createElement("div");
+        cell.className = "calDay";
+        const key = chatHistoryDateKey(new Date(year, month, d));
+        cell.dataset.date = key;//2.553 预留：按日期跳转定位
+        cell.textContent = d;
+        if(dayCount[key]){
+            cell.dataset.hasRecord = "1";
+            cell.tabIndex = 0;//2.553 有记录的日期支持键盘跳转
+            cell.setAttribute("role", "button");
+            cell.setAttribute("aria-label", key + " 有聊天记录，回车跳转");
+        }else{
+            cell.classList.add("noRecord");
+        }
+        if(year === today.getFullYear() && month === today.getMonth() && d === today.getDate()){
+            cell.classList.add("today");
+        }
+        grid.appendChild(cell);
+    }
+
+    card.appendChild(title);
+    card.appendChild(line);
+    card.appendChild(grid);
+    return card;
+}
+//统计每天记录数（user / peer / 塔罗都算），从最早记录月份连续排到当前月份
+let chatHistoryMonths = [];//当前渲染出来的月份列表，供下拉与滚动复用
+function renderChatHistory(){
+    const list = document.getElementById("chatCalendarList");
+    const monthText = document.getElementById("chatHistoryMonthText");
+    const today = new Date();
+    closeChatHistoryMonthList();//重进页面时先收起月份浮层
+    monthText.textContent = today.getFullYear() + "年" + String(today.getMonth() + 1).padStart(2, "0") + "月";
+
+    const dayCount = {};
+    messagesData.forEach(function(msg){
+        const date = parseMsgTime(msg.time);//复用时间戳解析，缺时间的老消息直接跳过
+        if(!date){
+            return;
+        }
+        const key = chatHistoryDateKey(date);
+        dayCount[key] = (dayCount[key] || 0) + 1;
+    });
+
+    list.innerHTML = "";
+    chatHistoryMonths = [];
+    const keys = Object.keys(dayCount).sort();
+    if(keys.length === 0){
+        const empty = document.createElement("div");
+        empty.className = "calEmpty";
+        empty.textContent = "暂无聊天记录";
+        list.appendChild(empty);
+        return;
+    }
+
+    const first = chatHistoryParseKey(keys[0]);
+    let startYear = first.getFullYear();
+    let startMonth = first.getMonth();
+    const endYear = today.getFullYear();
+    const endMonth = today.getMonth();
+    if(startYear * 12 + startMonth > endYear * 12 + endMonth){//脏数据兜底：起点不晚于当前月
+        startYear = endYear;
+        startMonth = endMonth;
+    }
+    for(let y = startYear, m = startMonth; y * 12 + m <= endYear * 12 + endMonth; ){
+        list.appendChild(buildChatHistoryMonth(y, m, dayCount, today));
+        const key = y + "-" + String(m + 1).padStart(2, "0");
+        chatHistoryMonths.push({ key: key, label: y + "年" + String(m + 1).padStart(2, "0") + "月" });
+        m++;
+        if(m > 11){
+            m = 0;
+            y++;
+        }
+    }
+
+    //打开时滚到当前月份、今天位置（列表自己滚，顶栏与周表不动）
+    const target = list.querySelector(".calDay.today") || list.querySelector('.calMonth[data-month="' + today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + '"]');
+    if(target){
+        const listRect = list.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        list.scrollTop = list.scrollTop + (targetRect.top - listRect.top) - list.clientHeight / 2 + targetRect.height / 2;
+    }
+
+    hydrateIcons(list);
+    checkIcons();
+}
+//入口：从聊天详情页进入；返回键回到聊天详情页
+document.getElementById("chatHistoryEntryBtn").addEventListener("click", function(){
+    showPage("chatHistoryPage");
+});
+document.getElementById("chatHistoryBackBtn").addEventListener("click", function(){
+    showPage("chatDetailPage");
+});
+
+//2.553 月份下拉：列出当前渲染范围内的所有月份
+function closeChatHistoryMonthList(){
+    const pop = document.getElementById("chatHistoryMonthPopover");
+    pop.classList.remove("show");
+    document.getElementById("chatHistoryMonthBtn").setAttribute("aria-expanded", "false");
+}
+//把列表滚到指定月份：月份标题贴顶，留 8px
+function scrollChatHistoryMonth(key){
+    const list = document.getElementById("chatCalendarList");
+    const monthEl = list.querySelector('.calMonth[data-month="' + key + '"]');
+    if(!monthEl){
+        return;
+    }
+    const listRect = list.getBoundingClientRect();
+    const monthRect = monthEl.getBoundingClientRect();
+    list.scrollTop += monthRect.top - listRect.top - 8;
+}
+function openChatHistoryMonthList(){
+    const pop = document.getElementById("chatHistoryMonthPopover");
+    const btn = document.getElementById("chatHistoryMonthBtn");
+    const currentText = document.getElementById("chatHistoryMonthText").textContent;
+    pop.innerHTML = "";
+    chatHistoryMonths.forEach(function(item){
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "monthOption";
+        option.dataset.month = item.key;
+        option.textContent = item.label;
+        if(item.label === currentText){
+            option.classList.add("active");
+        }
+        option.addEventListener("click", function(){
+            document.getElementById("chatHistoryMonthText").textContent = item.label;
+            closeChatHistoryMonthList();
+            scrollChatHistoryMonth(item.key);
+        });
+        pop.appendChild(option);
+    });
+    pop.classList.add("show");
+    btn.setAttribute("aria-expanded", "true");
+    //浮层贴在按钮下方，并保证不超出屏幕
+    const btnRect = btn.getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(btnRect.left, window.innerWidth - pop.offsetWidth - 8)) + "px";
+    pop.style.top = (btnRect.bottom + 4) + "px";
+    const first = pop.querySelector(".monthOption.active") || pop.querySelector(".monthOption");
+    if(first){
+        first.focus();//键盘打开后可直接上下选择
+    }
+}
+document.getElementById("chatHistoryMonthBtn").addEventListener("click", function(e){
+    e.stopPropagation();//避免被“点空白关闭”立刻收起
+    const pop = document.getElementById("chatHistoryMonthPopover");
+    if(pop.classList.contains("show")){
+        closeChatHistoryMonthList();
+    }else{
+        openChatHistoryMonthList();
+    }
+});
+//点空白或按 Esc 关闭月份列表
+document.addEventListener("click", function(e){
+    const pop = document.getElementById("chatHistoryMonthPopover");
+    if(!pop.classList.contains("show")){
+        return;
+    }
+    if(e.target.closest("#chatHistoryMonthPopover") || e.target.closest("#chatHistoryMonthBtn")){
+        return;
+    }
+    closeChatHistoryMonthList();
+});
+document.addEventListener("keydown", function(e){
+    if(e.key === "Escape"){
+        closeChatHistoryMonthList();
+    }
+});
+
+//2.553 日历跳转标记：非空表示本次进入聊天页是为了定位某天，期间不执行“滚到最新”
+let pendingJumpDate = null;
+
+//把聊天区滚到指定日期的第一条消息：目标贴到顶部附近（留 12px）；找不到返回 false
+function scrollChatToDate(dateKey){
+    const area = document.getElementById("chatArea");
+    const target = document.querySelector('#messages .msgItem[data-date="' + dateKey + '"]');
+    if(!target){
+        return false;
+    }
+    const delta = target.getBoundingClientRect().top - area.getBoundingClientRect().top;
+    area.scrollTop += delta - 12;
+    return true;
+}
+
+//2.553 点击有记录的日期：回聊天页并定位到当天第一条消息（不重绘、不高亮）
+function jumpToChatDate(dateKey){
+    pendingJumpDate = dateKey;//先立标记：切页时不要贴底
+    showPage("chatPage");//切到聊天页（因标记在，这里不会滚到最新）
+    renderMessages();//先渲染，渲染尾部会消费标记并定位到目标消息
+}
+document.getElementById("chatCalendarList").addEventListener("click", function(e){
+    const cell = e.target.closest(".calDay");
+    if(!cell || cell.dataset.hasRecord !== "1" || !cell.dataset.date){
+        return;//无记录的日期点击无效
+    }
+    jumpToChatDate(cell.dataset.date);
+});
+document.getElementById("chatCalendarList").addEventListener("keydown", function(e){
+    if(e.key !== "Enter" && e.key !== " "){
+        return;
+    }
+    const cell = e.target.closest(".calDay");
+    if(!cell || cell.dataset.hasRecord !== "1" || !cell.dataset.date){
+        return;
+    }
+    e.preventDefault();
+    jumpToChatDate(cell.dataset.date);//键盘也能跳
+});
 //2.53-A 主页面：手机桌面式排布
 //软件表：按添加顺序排列；位置固定，不做拖拽排序
 const HOME_APPS = [
@@ -3050,6 +3512,7 @@ switchSettingTab("general");//首次打开默认通用
             }
             lastWho = msg.who;//换人判断按原始发送者
             if(msgDate){
+                item.dataset.date = dayKey;//2.553 日历跳转按日期定位到这条
                 lastDayKey = dayKey;
                 lastMinuteKey = minuteKey;
             }else{
@@ -3149,8 +3612,16 @@ switchSettingTab("general");//首次打开默认通用
             messages.appendChild(item);
         });
         hydrateIcons(messages);//消息重绘后补填动态图标
-    checkIcons();//消息重绘后自检一次
-        chatArea.scrollTop = chatArea.scrollHeight;
+        checkIcons();//消息重绘后自检一次
+        if(pendingJumpDate){
+            const jumpDate = pendingJumpDate;
+            pendingJumpDate = null;//标记只用一次，用完恢复正常贴底
+            if(!scrollChatToDate(jumpDate)){
+                chatArea.scrollTop = chatArea.scrollHeight;//目标不存在时退回最新，避免停在顶部
+            }
+        }else{
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
     }
 
     //长按 1 秒进入选中态；滑动超过 10px 视为滚动，取消长按
