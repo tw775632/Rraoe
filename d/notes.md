@@ -1,7 +1,7 @@
 # 聊天网站项目笔记
 
 ## 当前版本
-2.59 后台静音保活：设置页「系统」加第一个开关，循环播放 10 分钟静音 WAV 防止后台被挂起，音频存 `audios` 仓库、可再生不进备份。
+2.6 后台消息通知：页面在后台时 peer 回一批消息弹一条系统通知，一批只在第一条落地时通知一次；显示统一走新增的 `sw.js`（不加 fetch 缓存），设置 → 系统加「消息通知」行显示权限状态并在用户手势里申请权限。
 - 已发布：2.32（底栏、设置页、重复判断、按行新增）、2.33（单张移动分组 + 未分组刷新修复）、2.331（导入字卡 + 统计弹窗）、2.332（导出文件名带日期）、2.34（分组区改造 + 删除测试字卡）、2.35（查找、结果跳转高亮、字卡编辑、进聊天页滚到底）、2.36（多选批量删除与批量分组）、2.41（设置页三标签 + peer 回复节奏设置）、2.52（多行输入 + 微信式气泡 + 塔罗卡片 + 长按注释）、2.54（图标体系与界面外壳）、2.55（消息时间戳 + 视觉微调 + 查找聊天记录与月历）、2.56（引用功能：user 引用 + peer 随机引用）、2.57（信箱：寄信、每日来信、peer 回信与留言）。
 - 已完成：2.37（collections 全面带类型：去重、分组管理/排序/删除、导入导出都按类型；每个类型独立“未分组”；顶部类型切换条）、2.371（导入全部数据成功后的统计弹窗，预留其他类型/日记/图片的展示结构）。
 - 版本规则：目标功能全部完成且没有已知 bug，才算发布；多冒出来的功能记为更小一级（如 2.331）。没达标的版本只算“进行中”，不提交发布。
@@ -148,6 +148,14 @@
 - 2.59 自动播放：启动读设置后 `applyKeepAliveState()` 按需播；`play()` 被拒（NotAllowedError 等）就 `bindKeepAliveGesture()` 挂一次性 `pointerdown` / `keydown`（capture），触发后自己摘掉再重播；`visibilitychange` 回到 `visible` 且 `audio.paused` 时自动重播，兜住 iOS 切后台挂起
 - 2.59 设置项：系统页第一行「后台静音保活」用 `.settingRow.settingSwitchRow` + 纯 CSS `.switch`（52×32 滑槽、26px 白色滑块、`aria-checked="true"` 时底色 `#34c759` 且滑块 `translateX(20px)`），右侧 `#keepAliveState` 显示「开启 / 关闭」；行容器可继续往下加；开关状态存 `settings.keepAliveEnabled`（布尔），`defaultSettings` 默认 false，`normalizeSettings` 用 `FLAG_SETTING_KEYS` 跳过数字那套并按 `=== true` 判定，老备份缺键回落 false；`renderKeepAliveSwitch()` 挂在 `renderSettingsForm()` 里，刷新与导入后都同步
 - 2.59 备份口径：`REGENERABLE_STORES = ["audios"]`，启动自检里一并算作已覆盖，控制台不再因 `audios` 报警；`buildBackupPayload` 与导入流程完全不碰它，任何时候打开都能按需重新生成且幂等
+- 2.6 sw.js 结构：和 index.html 同级（注册用相对路径 `./sw.js`），只有四段——`install` 里 `skipWaiting()`、`activate` 里 `clients.claim()`（页面注册完立刻能收消息）、`message` 里接 `show-notification` 调 `self.registration.showNotification()`、`notificationclick` 里聚焦已有页面并 `postMessage` 通知页面切聊天，没有页面才 `clients.openWindow("./?fromNotification=1")`；**刻意不写 fetch / cache**，避免页面更新被旧缓存卡住
+- 2.6 类型表：`NOTIFICATION_TYPES` 本版只有 `peerMessage`（title 模板 `{chatTitle}`、body「发来了消息」），由 `renderNotificationTemplate()` 按 `{键}` 填充；`NOTIFICATION_STATUS_TEXT` 对应「已开启 / 未开启 / 未授权 / 当前环境不支持 / 请先添加到主屏幕」；以后加类型只往表里加一项
+- 2.6 环境闸门：`notificationEnvState()` 依次判 `"Notification" in window`、`"serviceWorker" in navigator`、`window.isSecureContext`、iOS 是否以主屏幕模式打开（`navigator.standalone` 或 `(display-mode: standalone)`），返回 `unsupported` / `notHomeScreen` / 空；`notificationStatus()` 再叠权限得出 `granted` / `default` / `denied`
+- 2.6 注册：`registerNotificationSW()` 在启动读完设置后调一次（环境不支持直接记 `failed`，失败也只记状态、不弹窗），成功后 `await navigator.serviceWorker.ready` 再把 `registration` 缓存在内存，状态走 `idle / registering / ready / failed`
+- 2.6 发送：`postNotification(typeKey, tag)` 只在「`document.visibilityState === "hidden"` + 权限已授予 + SW 就绪」时 `postMessage`；标题取 `appSettings.peerRemark`、空则 `displayNameOf("peer")`，正文「发来了消息」，`tag` 用批次 id；iOS 不碰 `new Notification()`，`postMessage` 外面包一层 try/catch 兜住 SW 换代
+- 2.6 触发点：`scheduleReplyBatch()` 建 `batch = { id: nextPeerBatchId(), notified:false }`（`peer-batch-时间戳-自增序号`），传给 `runReplyBatch(items, batch)`；循环里只有 `i === 0` 调 `notifyPeerBatchOnce(batch)`，函数先把 `notified` 置真再发，同一批后续与重入都不再发，不同批 tag 不同、通知不互相顶掉
+- 2.6 点击回聊天：SW 发 `notification-click`，页面 `handleNotificationClick()` 判断 `#chatPage` 未激活就清掉 `pendingJumpDate` 再 `showPage("chatPage")`（内部会贴底），已在聊天页只滚到底；SW 找不到页面新开窗口时带 `?fromNotification=1`，`handleNotificationLaunchParam()` 在首次渲染后切聊天页并用 `replaceState` 清参数
+- 2.6 设置行：系统页「后台静音保活」下面加 `.settingLinkRow`「消息通知」+ `#notificationState`，`renderNotificationRow()` 挂在 `renderSettingsForm()` 里；点整行在用户手势里 `Notification.requestPermission()`，授权成功立刻注册 SW 并刷新状态；已拒绝只提示去系统设置，环境不支持 / 非主屏幕模式各给对应提示，不反复弹系统框
 
 ## 版本规划
 - 2.2 ✅ 已发布
@@ -180,6 +188,7 @@
 - 2.5821 ✅ 已完成（待提交）：图片默认尺寸偏大 —— 图片消息上限改为气泡最大宽度 × 0.75（`--msg-image-max-width`），原图更窄时不放大，全屏预览不受影响
 - 2.583 ✅ 已完成（待提交）：上拉栏分页 —— 每页 8 个自动切页、两行固定高度、横向跟手拖动 + 1/4 页宽或快速甩动翻页并吸附、拖动超 10px 取消点击、底部 6px 圆点（当前页中灰）可点跳页、单页隐藏圆点
 - 2.59 ✅ 已完成（待提交）：后台静音保活 —— db.js v7 补建 `audios` 仓库，首次生成 10 分钟 8-bit/8000Hz 单声道静音 WAV（约 4.8MB）按固定 id 存 Blob；`<audio loop playsinline preload="auto">` 走 objectURL 循环播放（不 muted、不设 mediaSession），关闭时 pause + revoke；启动自动播、被拒挂一次性手势监听、`visibilitychange` 回前台自动重播；系统页第一行加纯 CSS 滑槽开关 + 开启/关闭文字，状态存 `settings.keepAliveEnabled`（老备份缺键回落 false）；`audios` 列入 `REGENERABLE_STORES`，不进备份也不算自检漏项
+- 2.6 ✅ 已完成（待提交）：后台消息通知 —— 新增 `sw.js`（无 fetch 缓存，只做显示通知 + 点通知回页面）、`NOTIFICATION_TYPES` 类型表、环境闸门与权限状态机、系统页「消息通知」行；`scheduleReplyBatch` 给每批发 id，`runReplyBatch` 在第一条落地时调 `notifyPeerBatchOnce()`，页面 hidden 且已授权才 `postMessage` 给 SW 显示，一批只一次、tag 用批次 id
 - 2.58 聊天区图片：2.581 发送与显示 ✅ 已完成（待提交），2.582 点开看大图 ✅ 已完成（待提交），2.5821 图片宽度改为气泡最大宽度 × 3/4 ✅ 已完成（待提交），2.583 上拉栏翻页与圆点 ✅ 已完成（待提交）
 - 2.3x 必做项 ✅ 已完成（2.37）：字卡编辑界面要能容纳 collections 的多类型——字卡库→字卡、塔罗/雷诺曼卡片库→雷诺曼卡片、词典拼字库→词典拼字卡片，以及以后的表情包库等。当前不必全部实现，但界面和数据结构不能写死成只有字卡，要给后续加类型留余地、减少返工；各类型都遵从现有抽卡规则
 - 2.4 设置：peer 回复节奏（2.41 做界面与读写，2.42 接管发送，2.43 做「听 user 说完」）

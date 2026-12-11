@@ -1774,6 +1774,13 @@
         .switch[aria-checked="true"] .switchKnob {
             transform: translateX(20px);  /* 52 - 3*2 - 26 = 20，正好贴到右端 */
         }
+        /* 2.6 系统页「消息通知」行：整行可点，状态文字被推到右边 */
+        .settingLinkRow {
+            cursor: pointer;
+        }
+        .settingLinkRow .settingLabel {
+            flex: 1;  /* 标签占满左侧，右侧留给状态文字 */
+        }
             /* 2.51 触控尺寸：可点区域不小于 40px（不改配色，只撑大热区） */
             #composerPlusBtn, #emojiBtn, #recordBtn, #chatMoreBtn,
             #backHomeBtn, #chatDetailBackBtn, .settingTab, .stepper button,
@@ -2342,6 +2349,13 @@
                     <span class="settingUnit" id="keepAliveState">关闭</span><!--开启 / 关闭-->
                 </div>
                 <p class="settingHint">开启后循环播放一段听不见的静音音频，让页面退到后台也不容易被系统挂起。</p>
+
+                <!--2.6 消息通知：点整行在用户手势里申请权限，右侧显示当前状态-->
+                <div class="settingRow settingLinkRow" id="notificationRow">
+                    <span class="settingLabel">消息通知</span>
+                    <span class="settingUnit" id="notificationState">未开启</span><!--未开启 / 已开启 / 未授权 / 当前环境不支持 / 请先添加到主屏幕-->
+                </div>
+                <p class="settingHint">页面退到后台时，peer 发来消息会弹一条系统通知；iPhone 需要先从主屏幕图标进入才能用。</p>
             </div>
 
             <div id="exportSingleArea">
@@ -5032,6 +5046,7 @@ function renderSettingsForm(){
     renderDisplayCopy();//设置页与按钮上的显示名
     renderTypingState();//顶栏与提示条上的显示名
     renderKeepAliveSwitch();//2.59 系统页开关跟着设置回填（刷新 / 导入后一致）
+    renderNotificationRow();//2.6 系统页「消息通知」的状态文字跟着权限回填
 }
 
 //点一次加减：算新值 -> normalizeSettings 校正（最少≤最多、最快≤最慢）-> 回填 -> 立刻存
@@ -5285,6 +5300,228 @@ document.addEventListener("visibilitychange", function(){
         playKeepAlive();
     }
 });
+
+/* ===== 2.6 后台消息通知 =====
+   需求：页面在后台（锁屏 / 切到别的应用）时，peer 回一批消息就弹一条系统通知。
+   一批只通知一次，时机是这一批第一条落地时；文案标题用聊天顶部备注（空则 peer 名）、正文「发来了消息」。
+   本版只有 peer 消息一种，类型做成表，以后加类型只往 NOTIFICATION_TYPES 里加一项。 */
+
+const NOTIFICATION_TYPES = {
+    //peerMessage：peer 回了一批消息
+    peerMessage: {
+        title: "{chatTitle}",//模板占位：聊天顶部备注，备注为空时用 peer 的名字
+        body: "发来了消息",
+    },
+};
+
+//系统页「消息通知」行的状态文字：键与 notificationStatus() 的返回一一对应
+const NOTIFICATION_STATUS_TEXT = {
+    granted: "已开启",
+    default: "未开启",
+    denied: "未授权",
+    unsupported: "当前环境不支持",
+    notHomeScreen: "请先添加到主屏幕",
+};
+
+let swRegistration = null;       //注册成功后的 registration，之后发通知直接用
+let swRegisterState = "idle";    //idle / registering / ready / failed：失败只记状态，不报错
+
+//iOS / iPadOS 判定：iPadOS 13+ 的 UA 长得像 Mac，只能靠触摸点数区分
+function isIOSDevice(){
+    return /iPad|iPhone|iPod/.test(navigator.userAgent)
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+//是否以「添加到主屏幕」的应用模式打开：iOS 上通知只在这个模式下可用
+function isStandaloneApp(){
+    return navigator.standalone === true
+        || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+}
+
+//环境闸门：返回 "" 表示可用，否则返回对应的状态键
+function notificationEnvState(){
+    if(!("Notification" in window) || !("serviceWorker" in navigator) || !window.isSecureContext){
+        return "unsupported";//非 https、老浏览器、没有 Service Worker
+    }
+    if(isIOSDevice() && !isStandaloneApp()){
+        return "notHomeScreen";//Safari 里直接开网页拿不到通知权限
+    }
+    return "";
+}
+
+//当前状态键：环境不过关先报环境，其次看权限
+function notificationStatus(){
+    const env = notificationEnvState();
+    if(env){
+        return env;
+    }
+    const permission = Notification.permission;
+    if(permission === "granted"){
+        return "granted";
+    }
+    if(permission === "denied"){
+        return "denied";//已经拒绝过：不再弹系统框，只提示去系统设置
+    }
+    return "default";
+}
+
+//注册 SW：环境不支持就静默降级，失败也只记状态；重复调用不会重复注册
+async function registerNotificationSW(){
+    if(swRegisterState === "ready" || swRegisterState === "registering"){
+        return swRegistration;
+    }
+    if(notificationEnvState()){
+        swRegisterState = "failed";//环境本来就不支持，不必去试
+        return null;
+    }
+    swRegisterState = "registering";
+    try{
+        swRegistration = await navigator.serviceWorker.register("./sw.js");//和 index.html 同级
+        await navigator.serviceWorker.ready;//等它 active，之后才能收 postMessage
+        swRegisterState = "ready";
+    }catch(error){
+        swRegistration = null;
+        swRegisterState = "failed";//非 https、Safari 不支持等都在这安静退出，不弹窗
+    }
+    return swRegistration;
+}
+
+//把类型表里的模板换成真正要显示的文案
+function renderNotificationTemplate(template, context){
+    return String(template).replace(/\{(\w+)\}/g, function(match, key){
+        return context[key] === undefined ? "" : context[key];
+    });
+}
+
+//通知标题：聊天顶部备注优先，没备注用 peer 的显示名
+function notificationChatTitle(){
+    return appSettings.peerRemark || displayNameOf("peer");
+}
+
+//真正发一条通知：只有「页面在后台」「权限已授予」「SW 就绪」三个条件都满足才发
+async function postNotification(typeKey, tag, extra){
+    if(document.visibilityState !== "hidden"){
+        return false;//在前台不用系统通知，页面自己会显示
+    }
+    if(notificationStatus() !== "granted"){
+        return false;
+    }
+    const registration = await registerNotificationSW();
+    const worker = registration && (registration.active || navigator.serviceWorker.controller);
+    if(!worker){
+        return false;
+    }
+    const type = NOTIFICATION_TYPES[typeKey];
+    if(!type){
+        return false;//表里没有的类型直接忽略
+    }
+    const context = Object.assign({ chatTitle: notificationChatTitle() }, extra || {});
+    //标题、正文、tag 一起交给 sw.js，由它调 showNotification；页面不碰 new Notification()
+    try{
+        worker.postMessage({
+            type: "show-notification",
+            kind: typeKey,
+            title: renderNotificationTemplate(type.title, context),
+            body: renderNotificationTemplate(type.body, context),
+            tag: tag,
+        });
+    }catch(error){
+        return false;//SW 正好在换代（redundant）时 postMessage 会抛错：这条不发，也不打扰用户
+    }
+    return true;
+}
+
+//每一批 peer 回复的 id：时间戳 + 自增序号，保证不同批的 tag 不一样，通知不会互相顶掉
+let peerBatchSeq = 0;
+function nextPeerBatchId(){
+    peerBatchSeq++;
+    return "peer-batch-" + Date.now() + "-" + peerBatchSeq;
+}
+
+//一批只通知一次：由 runReplyBatch 在这一批第一条落地时调用
+function notifyPeerBatchOnce(batch){
+    if(!batch || batch.notified){
+        return;
+    }
+    batch.notified = true;//先立标记，后面同一批再进来也不会发第二次
+    postNotification("peerMessage", batch.id);
+}
+
+//系统页「消息通知」行：右侧状态文字按环境与权限实时刷新
+function renderNotificationRow(){
+    const label = document.getElementById("notificationState");
+    if(!label){
+        return;
+    }
+    label.textContent = NOTIFICATION_STATUS_TEXT[notificationStatus()] || "未开启";
+}
+
+//点整行：在用户手势里申请权限；环境不支持 / 已拒绝的只给一句提示，不反复弹系统框
+document.getElementById("notificationRow").addEventListener("click", async function(){
+    const status = notificationStatus();
+    if(status === "unsupported"){
+        alert("当前环境不支持通知：需要 https，且浏览器支持通知与 Service Worker");
+        return;
+    }
+    if(status === "notHomeScreen"){
+        alert("请先用 Safari 打开本页并选择「添加到主屏幕」，再从主屏幕图标进入后开启通知");
+        return;
+    }
+    if(status === "denied"){
+        alert("通知权限已被拒绝，请到系统设置里打开本页面的通知权限");
+        return;//拒绝过就不再弹系统授权框
+    }
+    if(status === "granted"){
+        await registerNotificationSW();//已授权：顺手确保 SW 在
+        renderNotificationRow();
+        return;
+    }
+    let permission = "default";
+    try{
+        permission = await Notification.requestPermission();//必须在点击手势里调
+    }catch(error){
+        permission = Notification.permission;//个别浏览器不给 promise，退回读当前权限
+    }
+    if(permission === "granted"){
+        await registerNotificationSW();//授权成功立刻把 SW 准备好
+    }
+    renderNotificationRow();//授权成功或又被拒，都立刻更新状态文字
+});
+
+//用户点了通知：不在聊天页就切过去并滚到最新一条；已经在聊天页就只滚到底
+function handleNotificationClick(){
+    const chatPage = document.getElementById("chatPage");
+    if(!chatPage.classList.contains("active")){
+        pendingJumpDate = null;//别让日历跳转标记把「贴底」拦掉
+        showPage("chatPage");//showPage 里会滚到最新
+        return;
+    }
+    const area = document.getElementById("chatArea");
+    area.scrollTop = area.scrollHeight;
+}
+
+//接住 SW 发来的消息：本版只处理「点了通知」
+if("serviceWorker" in navigator){
+    navigator.serviceWorker.addEventListener("message", function(event){
+        const data = (event && event.data) || {};
+        if(data.type === "notification-click"){
+            handleNotificationClick();
+        }
+    });
+}
+
+//SW 没找到已打开的页面、新开窗口时的兜底：地址带 fromNotification=1 就直接进聊天页
+function handleNotificationLaunchParam(){
+    if((window.location.search || "").indexOf("fromNotification=1") === -1){
+        return;
+    }
+    try{
+        window.history.replaceState(null, "", window.location.pathname + window.location.hash);//参数只用一次
+    }catch(error){
+        //改不了地址也不影响功能
+    }
+    showPage("chatPage");
+}
 
     const input =document.getElementById("input");
     const messages =document.getElementById("messages");
@@ -5730,6 +5967,7 @@ await loadLettersOnce();//2.575 启动就补读信件，之后导出 / 迁移备
             appSettings = normalizeSettings(savedSettings);
             renderSettingsForm();//按当前设置回填
             applyKeepAliveState();//2.59 开着保活就顺手播起来；没手势会挂一次性监听
+            registerNotificationSW();//2.6 环境支持就注册 SW；不支持 / 失败都静默跳过
         
  //read collections
 const savedGroups = await loadData("collections","all");
@@ -5762,6 +6000,7 @@ await migrateEmbeddedMedia();//幂等：没有老数据时什么都不做
 await migrateAvatars();
 await loadAvatarUrls();//头像按 media id 取，媒体读完才取，消息里才能直接铺图
 renderMessages();
+handleNotificationLaunchParam();//2.6 从通知新开窗口进来时直接切到聊天页
 if(shouldShowBackupReminder()){//2.58 进站检查一次备份提醒
     openBackupReminder();
 }
@@ -5905,7 +6144,8 @@ function buildPeerQuote(){
 let replyChain = Promise.resolve();
 
 //一批回复真正落地：第一条先等 min–max 随机延时，后续每条间隔 0.5–1.5 秒
-async function runReplyBatch(items){
+//2.6 batch = { id, notified }：这条批次的标识与「通知过没有」
+async function runReplyBatch(items, batch){
     if(items.length === 0){
         return;
     }
@@ -5923,6 +6163,9 @@ async function runReplyBatch(items){
             await saveData("messages","all",messagesData);
             renderMessages();
         }
+        if(i === 0){
+            notifyPeerBatchOnce(batch);//2.6 这一批的第一条真正落地：后台就通知一次，后续不再通知
+        }
         if(i < items.length - 1){
             await sleep(randomSeconds(0.5,1.5) * 1000);
         }
@@ -5934,9 +6177,10 @@ function scheduleReplyBatch(items){
     if(items.length === 0){//空批次不提示，也不占队
         return replyChain;
     }
+    const batch = { id:nextPeerBatchId(), notified:false };//2.6 每批一个 id，tag 用它区分不同批
     showTyping();//这一批开始排队就显示提示
     replyChain = replyChain.then(function(){
-        return runReplyBatch(items);
+        return runReplyBatch(items, batch);
     }).catch(function(error){
         console.error("回复批次失败",error);
     }).then(function(){
