@@ -1567,22 +1567,6 @@
                 overflow-y: auto;
                 padding: var(--ui-pad);
             }
-            /* 临时测试按钮，正式版删除：单独一行、虚线浅色，不干扰正常界面 */
-            #mailboxTestRow {
-                flex: 0 0 auto;
-                display: flex;
-                gap: 6px;
-                padding: 6px 10px 0;
-            }
-            .mailTestBtn {
-                padding: 3px 8px;
-                border: 1px dashed #ccc;
-                border-radius: 4px;
-                background: #fafafa;
-                font-size: 11px;
-                color: #999;
-                cursor: pointer;
-            }
             .mailMonth {
                 margin-bottom: 10px;
             }
@@ -1930,11 +1914,6 @@
         </div>
     </div>
     <div id="mailboxStatus"></div><!--状态行：寄出侧今天已寄出才显示；收到侧按状态显示-->
-    <div id="mailboxTestRow"><!--临时测试按钮，正式版删除：来信 / 回信 / 留言各一个-->
-        <button id="testLetterArriveBtn" class="mailTestBtn" type="button">临时·来信</button>
-        <button id="testLetterReplyBtn" class="mailTestBtn" type="button">临时·回信</button>
-        <button id="testLetterFollowUpBtn" class="mailTestBtn" type="button">临时·留言</button>
-    </div>
     <div id="mailboxList"></div><!--信封卡片：由 renderMailboxList 生成，按月分组-->
 </div>
 
@@ -3888,48 +3867,6 @@ document.getElementById("letterReplyBtn").addEventListener("click",function(){
     const id = letterReadId;
     closeLetterRead();
     openLetterReply(id);
-});
-
-// ===== 临时测试按钮，正式版删除：不等到点也能看到来信/回信/留言 =====
-document.getElementById("testLetterArriveBtn").addEventListener("click",async function(){
-    const today = todayReceivedLetter();
-    if(today){//今天已有来信：先删掉再补一封，方便反复测
-        lettersData = lettersData.filter(function(letter){ return letter.id !== today.id; });
-        await saveLetters();
-    }
-    await ensureDailyLetters();
-    mailboxSide = "received";
-    renderMailboxTabs();
-    renderMailboxStatus();
-    renderMailboxList();//不整页 renderMailbox，免得弹写信窗
-});
-document.getElementById("testLetterReplyBtn").addEventListener("click",async function(){
-    const pending = lettersOfSide("sent").find(function(letter){ return letter.status !== "replied"; });
-    if(!pending){
-        alert("还没有待回信的寄出信");
-        return;
-    }
-    pending.replyAt = Date.now() - 1000;//把回信时间拨到过去
-    await saveLetters();
-    await settleLetters();
-    mailboxSide = "sent";
-    renderMailboxTabs();
-    renderMailboxStatus();
-    renderMailboxList();
-});
-document.getElementById("testLetterFollowUpBtn").addEventListener("click",async function(){
-    const waiting = lettersOfSide("received").find(function(letter){ return letter.status === "replied" && !letter.followUp; });
-    if(!waiting){
-        alert("还没有等留言的来信");
-        return;
-    }
-    waiting.followUpAt = Date.now() - 1000;//把留言时间拨到过去
-    await saveLetters();
-    await settleFollowUps();
-    mailboxSide = "received";
-    renderMailboxTabs();
-    renderMailboxStatus();
-    renderMailboxList();
 });
 
     document.getElementById("backHomeBtn").addEventListener("click",function(){
