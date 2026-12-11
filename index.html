@@ -105,6 +105,7 @@
                 --backup-dialog-width: 320px;
                 --backup-action-border: var(--icon-red);
                 --backup-action-color: var(--icon-red);
+                --sticker-size: 96px;  /* 2.58 表情包在气泡里的显示尺寸 */
             }
             /* 全局顶部留白 + 分隔线：所有页面共用一条，避免每页各写一份 */
             #topSpacer {
@@ -1012,6 +1013,31 @@
                 background: var(--msg-bubble-peer);
                 color: #111;
                 border: 1px solid var(--ui-border);
+            }
+            /* 2.58 图片 / 表情包消息：媒体单独存，气泡里只放一张图 */
+            #messages .msgImage,
+            #messages .msgSticker {
+                flex: 0 1 auto;
+                max-width: 100%;
+                overflow: hidden;
+                border-radius: var(--msg-radius);
+                box-sizing: border-box;
+            }
+            #messages .msgImage img {
+                display: block;
+                max-width: 100%;
+                max-height: 240px;
+                border-radius: var(--msg-radius);
+            }
+            #messages .msgSticker img {
+                display: block;
+                width: var(--sticker-size);
+                height: var(--sticker-size);
+                object-fit: contain;
+            }
+            #messages .msgMediaMissing {
+                color: var(--ui-muted);
+                font-size: 13px;
             }
             /* 2.54 注释：原消息降级、塔罗注释气泡、选中压暗 */
             #messages .msgOriginal {
@@ -2098,6 +2124,9 @@
                     <button id="exportBtn" class="iconTextBtn"><span class="btnIcon" data-icon="archive-arrow-down"></span>导出全部数据</button>  <!--导出全部数据按钮-->
                 </div>
                 <div class="modalRow">
+                    <button id="exportLiteBtn" class="iconTextBtn"><span class="btnIcon" data-icon="square-arrow-down-enter"></span>轻量化导出</button>  <!--2.58 轻量化导出：不含媒体仓库-->
+                </div>
+                <div class="modalRow">
                     <button id="importBtn" class="iconTextBtn"><span class="btnIcon" data-icon="archive-arrow-up"></span>导入全部数据</button>  <!--导入全部数据按钮-->
                     <input type="file" id="importFile" accept=".json" style="display:none"><!--导入文件输入：隐藏，由「导入全部数据」按钮触发-->
                 </div>
@@ -2347,7 +2376,7 @@ function hydrateIcons(root){
 }
 
 //图标自检：只写控制台，不弹窗、不改界面，生产环境也保留，方便自查
-const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","searchToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn","chatHistoryEntryBtn","chatHistoryBackBtn","chatHistoryMonthBtn","quoteCancelBtn","mailboxBackBtn","letterSendBtn","letterWriteCloseBtn","letterReadCloseBtn","letterReplyBtn","backupReminderCloseBtn"];
+const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","searchToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn","chatHistoryEntryBtn","chatHistoryBackBtn","chatHistoryMonthBtn","quoteCancelBtn","mailboxBackBtn","letterSendBtn","letterWriteCloseBtn","letterReadCloseBtn","letterReplyBtn","backupReminderCloseBtn","exportLiteBtn"];
 //把图标所在的按钮描述成 #id 或 button.class，方便定位
 function iconHost(el){
     const btn = el.closest("button");
@@ -4379,6 +4408,163 @@ function findGroupByName(name){
 
 
     let messagesData = [];//消息数据
+    //2.58 媒体仓库：图片/表情包单独存（数组放在 media 仓库的 all 键下，和 messages 等保持一致）
+    const MEDIA_KIND_IMAGE = "image";
+    const MEDIA_KIND_STICKER = "sticker";
+    const MEDIA_KIND_AVATAR = "avatar";//2.574 头像也走媒体仓库，单独一种 kind
+    let mediaData = [];//[{id, kind, mime, data, createdAt}]
+    let mediaMap = {};//id → 媒体对象，渲染时按 mediaId 直接取
+
+    //重建 id → 媒体 的索引，媒体数组变动后都要调一次
+    function rebuildMediaMap(){
+        mediaMap = {};
+        mediaData.forEach(function(item){
+            if(item && item.id){
+                mediaMap[item.id] = item;
+            }
+        });
+    }
+
+    //从 dataURL 里抠 MIME：data:image/png;base64,... → image/png
+    function mediaMimeOf(dataUrl){
+        const match = /^data:([^;,]+)/.exec(String(dataUrl || ""));
+        return match ? match[1] : "";
+    }
+
+    //是否是内嵌 dataURL（老数据里的图片/表情包都是这个形态）
+    function isEmbeddedDataUrl(value){
+        return typeof value === "string" && /^data:[^,]+,/.test(value);
+    }
+
+    //2.58 新发图片/表情包：写进媒体仓库并返回 id，消息里只留这个 id
+    async function addMedia(dataUrl,kind){
+        const id = "m_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,8);
+        mediaData.push({
+            id: id,
+            kind: kind === MEDIA_KIND_STICKER ? MEDIA_KIND_STICKER : MEDIA_KIND_IMAGE,
+            mime: mediaMimeOf(dataUrl),
+            data: dataUrl,
+            createdAt: Date.now(),
+        });
+        rebuildMediaMap();
+        await saveData("media","all",mediaData);
+        return id;
+    }
+
+    //渲染用：优先按 mediaId 取；取不到再退回老的内嵌字段；都没有返回空串
+    function mediaSrcOf(msg){
+        if(!msg){
+            return "";
+        }
+        if(msg.mediaId && mediaMap[msg.mediaId]){
+            return mediaMap[msg.mediaId].data || "";
+        }
+        const legacy = msg.image || msg.imageData || msg.sticker || msg.stickerData;
+        return isEmbeddedDataUrl(legacy) ? legacy : "";
+    }
+
+    //老字段名 → 媒体类型；迁移时按顺序取第一个存在的
+    const LEGACY_MEDIA_FIELDS = [
+        {field:"image", kind:MEDIA_KIND_IMAGE},
+        {field:"imageData", kind:MEDIA_KIND_IMAGE},
+        {field:"sticker", kind:MEDIA_KIND_STICKER},
+        {field:"stickerData", kind:MEDIA_KIND_STICKER},
+    ];
+
+    //2.58 一次性迁移：把老消息里的内嵌 dataURL 抽到媒体仓库，消息原位换成 mediaId
+    //幂等：迁移完老字段已删除，再跑一次找不到 legacy 会直接返回 false
+    async function migrateEmbeddedMedia(){
+        const legacyIndexes = [];
+        messagesData.forEach(function(msg,index){
+            if(!msg || msg.mediaId){
+                return;
+            }
+            const hit = LEGACY_MEDIA_FIELDS.some(function(item){
+                return isEmbeddedDataUrl(msg[item.field]);
+            });
+            if(hit){
+                legacyIndexes.push(index);
+            }
+        });
+        if(legacyIndexes.length === 0){
+            return false;
+        }
+        exportAllData();//迁移前先导一份完整备份，出问题还能从文件恢复
+        //先在副本上全部算好，再一次写入：中途失败不会留下半截消息
+        const mediaCopy = mediaData.slice();
+        const messagesCopy = messagesData.map(function(msg){ return Object.assign({}, msg); });
+        legacyIndexes.forEach(function(index){
+            const msg = messagesCopy[index];
+            const hit = LEGACY_MEDIA_FIELDS.find(function(item){ return isEmbeddedDataUrl(msg[item.field]); });
+            if(!hit){
+                return;
+            }
+            const dataUrl = msg[hit.field];
+            const id = "m_legacy_" + index + "_" + String(msg.time || "").replace(/[^0-9]/g,"");
+            if(!mediaCopy.some(function(item){ return item.id === id; })){
+                mediaCopy.push({
+                    id: id,
+                    kind: hit.kind,
+                    mime: mediaMimeOf(dataUrl),
+                    data: dataUrl,
+                    createdAt: Number(new Date(msg.time || Date.now())) || Date.now(),
+                });
+            }
+            msg.mediaId = id;
+            LEGACY_MEDIA_FIELDS.forEach(function(item){ delete msg[item.field]; });//只留引用键
+            if(!msg.type){
+                msg.type = hit.kind;
+            }
+        });
+        await saveData("media","all",mediaCopy);
+        await saveData("messages","all",messagesCopy);
+        mediaData = mediaCopy;
+        messagesData = messagesCopy;
+        rebuildMediaMap();
+        return true;
+    }
+    //2.574 头像迁移：把 images 仓库里的 avatar_user / avatar_peer 搬进 media 仓库（kind = "avatar"）
+    //幂等：media 里已经有同 id 的头像就跳过，不做任何事；images 里的老数据原地保留、不删不改
+    //options.skipBackup = true 时不再额外导备份（导入流程刚结束时用，避免连续弹下载）
+    async function migrateAvatars(options){
+        const opts = options || {};
+        const whoList = ["user","peer"];
+        const pending = [];
+        for(let i = 0; i < whoList.length; i++){
+            const id = AVATAR_KEYS[whoList[i]];
+            if(mediaData.some(function(item){ return item && item.id === id; })){
+                continue;//这个位置已经搬过了
+            }
+            const legacy = await loadData("images", id);
+            if(isEmbeddedDataUrl(legacy)){
+                pending.push({id:id, dataUrl:legacy});
+            }
+        }
+        if(pending.length === 0){
+            return false;
+        }
+        if(!opts.skipBackup){
+            exportAllData();//迁移前先导一份完整备份（非 lite，含 media），出问题还能从文件恢复
+        }
+        //先在副本上拼好、再一次写入：中途失败不会留下半截数据
+        const mediaCopy = mediaData.slice();
+        pending.forEach(function(item){
+            if(mediaCopy.some(function(exist){ return exist && exist.id === item.id; })){
+                return;//理论上不会走到，稳妥起见再挡一次
+            }
+            mediaCopy.push({
+                id: item.id,
+                kind: MEDIA_KIND_AVATAR,
+                mime: mediaMimeOf(item.dataUrl),
+                data: item.dataUrl,
+                createdAt: Date.now(),
+            });
+        });
+        await saveData("media","all",mediaCopy);
+        mediaData = mediaCopy;
+        rebuildMediaMap();
+        return true;
+    }
     let currentGroup = "未分组";//默认为未分组
     let currentGroupByType = {wordCard:"未分组"};//每个类型各自记住自己选中的分组
 //设置：peer回复节奏
@@ -4396,7 +4582,9 @@ const defaultSettings = {
 };
 let appSettings = Object.assign({},defaultSettings);
 
-//2.53-B 头像：存进已有的 images 仓库，键名固定；缓存供消息渲染直接取
+//2.53-B 头像：缓存供消息渲染直接取
+//2.574 头像改存 media 仓库（kind = "avatar"），id 固定为 avatar_user / avatar_peer
+//同一个字符串既是 images 仓库的老键名，也是 media 里的固定 id：位置固定，迁移天然幂等
 const AVATAR_KEYS = {user:"avatar_user", peer:"avatar_peer"};
 let avatarUrls = {user:"", peer:""};
 let avatarPickWho = null;//点头像后等文件选择的目标
@@ -4504,10 +4692,20 @@ async function setDisplayNames(user,peer){
     return {userName:appSettings.userName, peerName:appSettings.peerName};
 }
 
-//2.53-B 读取头像：没有记录就留空，消息里继续用灰方块
+//2.574 读取头像：统一按 media id 取（mediaMap[avatar_user / avatar_peer]）
+//media 里还没有时才退回 images 老键，保证未迁移 / 刚导入旧数据时头像照样能显示
 async function loadAvatarUrls(){
-    avatarUrls.user = await loadData("images", AVATAR_KEYS.user) || "";
-    avatarUrls.peer = await loadData("images", AVATAR_KEYS.peer) || "";
+    const whoList = ["user","peer"];
+    for(let i = 0; i < whoList.length; i++){
+        const who = whoList[i];
+        const mediaItem = mediaMap[AVATAR_KEYS[who]];
+        if(mediaItem && isEmbeddedDataUrl(mediaItem.data)){
+            avatarUrls[who] = mediaItem.data;
+            continue;
+        }
+        const legacy = await loadData("images", AVATAR_KEYS[who]);
+        avatarUrls[who] = isEmbeddedDataUrl(legacy) ? legacy : "";//都没有就留空，走灰底占位
+    }
 }
 
 //把头像铺到元素上；没有头像时清掉图片，露出原来的灰底占位
@@ -4598,9 +4796,20 @@ async function handleAvatarFile(file){
         return;
     }
     try{
-        const dataUrl = await cropAvatarToDataURL(file);
+        const dataUrl = await cropAvatarToDataURL(file);//选图、裁剪、压缩流程不变
+        const mediaId = AVATAR_KEYS[who];//固定 id：同一个位置只留一条头像，重复设置就是覆盖
+        const nextMedia = mediaData.filter(function(item){ return !item || item.id !== mediaId; });
+        nextMedia.push({
+            id: mediaId,
+            kind: MEDIA_KIND_AVATAR,
+            mime: mediaMimeOf(dataUrl),
+            data: dataUrl,
+            createdAt: Date.now(),
+        });
+        mediaData = nextMedia;
+        rebuildMediaMap();
+        await saveData("media","all",mediaData);//2.574 存进 media 仓库，不再写 images
         avatarUrls[who] = dataUrl;
-        await saveData("images", AVATAR_KEYS[who], dataUrl);//持久化，刷新后仍在
         renderChatDetailForm();
         renderMessages();//历史消息里的头像一起刷新
     }catch(error){
@@ -4829,7 +5038,23 @@ switchSettingTab("general");//首次打开默认通用
             const noteVisible = hasNote && !msg.noteHidden;
             let contentEl;
 
-            if(msg.type === "tarotCard"){
+            if(msg.type === "image" || msg.type === "sticker"){
+                const src = mediaSrcOf(msg);
+                if(src){
+                    contentEl = document.createElement("div");
+                    contentEl.className = (msg.type === "sticker" ? "msgSticker" : "msgImage") + " " + (isUser ? "msgMediaUser" : "msgMediaPeer");
+                    const img = document.createElement("img");
+                    img.src = src;
+                    img.alt = msg.type === "sticker" ? "表情包" : "图片";
+                    contentEl.appendChild(img);
+                }else{
+                    //媒体不在本机（例如导入了轻量化备份）：给个占位提示，不报错
+                    contentEl = document.createElement("div");
+                    contentEl.className = "msgBubble " + (isUser ? "msgBubbleUser" : "msgBubblePeer") + " msgMediaMissing";
+                    contentEl.textContent = "这张" + (msg.type === "sticker" ? "表情包" : "图片") + "不在本机（轻量化备份不含媒体）";
+                }
+                stack.appendChild(contentEl);
+            }else if(msg.type === "tarotCard"){
                 //塔罗：卡片形态；高度按消息区行高×4 推算，宽度由 9:16 推出
                 contentEl = document.createElement("div");
                 contentEl.className = "msgTarot";
@@ -5149,7 +5374,17 @@ const savedGroups = await loadData("collections","all");
         renderWordsEditor();
 
   //把读出来的消息从重新显示到页面上
-await loadAvatarUrls();//先取回头像，消息里才能直接铺图
+//2.58 媒体仓库：先读出来，再做一次性迁移（老消息里的内嵌图片抽出去）
+mediaData = (await loadData("media","all")) || [];
+if(!Array.isArray(mediaData)){
+    mediaData = [];
+}
+rebuildMediaMap();
+const migratedMedia = await migrateEmbeddedMedia();//幂等：没有老数据时什么都不做
+//2.574 头像从 images 搬进 media；幂等，搬过就什么都不做
+//同一轮初始化里前面刚导过完整备份，就不再重复下载一份
+await migrateAvatars({skipBackup:migratedMedia});
+await loadAvatarUrls();//头像按 media id 取，媒体读完才取，消息里才能直接铺图
 renderMessages();
 if(shouldShowBackupReminder()){//2.58 进站检查一次备份提醒
     openBackupReminder();
@@ -5514,20 +5749,32 @@ function getDateStamp() {
     return String(y)+ m + d;
 }
 
-//导出文件函数
-function exportAllData() {
-    const data = {
+//2.58 备份内容统一在这里拼：lite=true 时不带媒体仓库，并打上 lite 标记
+function buildBackupPayload(options){
+    const opts = options || {};
+    const payload = {
         wordGroups:wordGroups,
         messagesData:messagesData,
         settings:appSettings,
+        letters:lettersData,//2.58 信件也一起备份
     };
-    const json = JSON.stringify(data,null,2);
+    if(opts.lite){
+        payload.lite = true;//标记：这份文件不含媒体，导入后缺图显示占位
+    }else{
+        payload.media = mediaData;//完整备份才带图片/表情包（2.574 起头像也在 media 里，一并带走）
+    }
+    return payload;
+}
+
+//下载 JSON：导出全部数据与轻量化导出共用
+function downloadBackupJson(payload,filename){
+    const json = JSON.stringify(payload,null,2);
     const blob = new Blob([json],{type:"application/json" });
     const url = URL.createObjectURL(blob);
 
     const a = document.createElement("a");
     a.href = url;
-    a.download = "backup" + getDateStamp() + ".json";
+    a.download = filename;
     //把链接临时加到页面上，再点击然后移除
     document.body.appendChild(a);
     a.click();
@@ -5536,8 +5783,24 @@ function exportAllData() {
     setTimeout(function(){
         URL.revokeObjectURL(url);
     },1000);
+}
+
+//导出文件函数（完整备份，含媒体）
+function exportAllData() {
+    downloadBackupJson(buildBackupPayload(),"backup" + getDateStamp() + ".json");
     markBackupDone();//2.58 任何一次「导出全部数据」都算今天备份过
 }
+
+//2.58 轻量化导出：不含媒体仓库，体积小，适合频繁备份
+function exportAllDataLite(){
+    downloadBackupJson(buildBackupPayload({lite:true}),"backup-lite" + getDateStamp() + ".json");
+    markBackupDone();//轻量备份也算备份过
+}
+
+//点「轻量化导出」：直接下载，不再走确认弹窗
+document.getElementById("exportLiteBtn").addEventListener("click",function(){
+    exportAllDataLite();
+});
 //导出弹窗列表里要列出的内容
 const exportContentList = [
     "字卡与字卡分组",
@@ -5589,6 +5852,16 @@ const BACKUP_REMINDER_ACTIONS = [
             exportAllData();//复用设置页的「导出全部数据」
             await markBackupDone();//记下 lastBackupAt
             closeBackupReminder(false);//已备份，直接关，不再记“关过”
+        },
+    },
+    {
+        id:"backupReminderLiteBtn",
+        label:"轻量化导出",
+        icon:"square-arrow-down-enter",
+        handler:async function(){
+            exportAllDataLite();//复用轻量化导出：不含媒体仓库
+            await markBackupDone();
+            closeBackupReminder(false);
         },
     },
 ];
@@ -5813,8 +6086,44 @@ document.getElementById("importFile").addEventListener("change", async function(
             renderSettingsForm();//按当前设置回填
             importSummary.settings = true;
         }
+        //2.58 导入媒体仓库：按 id 合并，已有的跳过
+        //轻量化文件没有 media 字段，跳过这里即可，图片消息会显示占位而不是报错
+        if(Array.isArray(data.media) && data.media.length > 0){
+            let mediaAdded = 0;
+            data.media.forEach(function(item){
+                if(!item || !item.id){
+                    return;
+                }
+                const existIndex = mediaData.findIndex(function(exist){ return exist && exist.id === item.id; });
+                if(existIndex === -1){
+                    mediaData.push(item);
+                    mediaAdded++;
+                    return;
+                }
+                //2.574 头像 id 固定代表「这个位置」，备份里有就覆盖本机，其余媒体仍按 id 去重跳过
+                if(item.kind === MEDIA_KIND_AVATAR && mediaData[existIndex].data !== item.data){
+                    mediaData[existIndex] = item;
+                    mediaAdded++;
+                }
+            });
+            if(mediaAdded > 0){
+                rebuildMediaMap();
+                await saveData("media","all",mediaData);
+            }
+        }
+        //2.58 信件：文件里有才导入
+        if(Array.isArray(data.letters) && data.letters.length > 0){
+            lettersData = data.letters;
+            await saveLetters();
+        }
+
+        //2.574 导入后同样走一次头像迁移：旧备份里头像只在 images 里，搬进 media 才能按 id 取
+        //刚导入完不再额外导备份，避免连续弹下载；这些文件里没有 media 时头像会回退 images
+        await migrateAvatars({skipBackup:true});
+        await loadAvatarUrls();//按 media id 重新取头像，media 里没有会退回 images 老键
 
         renderMessages();                            // 统一重绘
+        renderChatDetailForm();//详情页头像 / 称呼一起刷新
         renderWordsEditor();//导入后重绘分栏
         renderImportAllStat(importSummary);//最后弹统计窗
     };

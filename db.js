@@ -4,7 +4,7 @@ let dbInstance = null;
 //open the database
 function openDB() {
     return new Promise(function(resolve,reject){
-        const request = indexedDB.open("chatAppDB",4);
+        const request = indexedDB.open("chatAppDB",5);
 
         request.onupgradeneeded = function(event){
             const db = event.target.result;
@@ -27,6 +27,10 @@ function openDB() {
             //2.57.1 信箱：只补建缺失的仓库，老库升级不动原有数据
             if(!db.objectStoreNames.contains("letters")){
                 db.createObjectStore("letters");//object store:letters
+            }
+            //2.58 媒体仓库：图片/表情包单独存，消息里只留 mediaId
+            if(!db.objectStoreNames.contains("media")){
+                db.createObjectStore("media");//object store:media
             }
         };
         request.onsuccess = function(event){

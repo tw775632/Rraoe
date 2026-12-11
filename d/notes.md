@@ -1,7 +1,7 @@
 # 聊天网站项目笔记
 
 ## 当前版本
-2.57 信箱（已发布）。
+2.574 头像并入 media 仓库（已完成，待提交）。
 - 已发布：2.32（底栏、设置页、重复判断、按行新增）、2.33（单张移动分组 + 未分组刷新修复）、2.331（导入字卡 + 统计弹窗）、2.332（导出文件名带日期）、2.34（分组区改造 + 删除测试字卡）、2.35（查找、结果跳转高亮、字卡编辑、进聊天页滚到底）、2.36（多选批量删除与批量分组）、2.41（设置页三标签 + peer 回复节奏设置）、2.52（多行输入 + 微信式气泡 + 塔罗卡片 + 长按注释）、2.54（图标体系与界面外壳）、2.55（消息时间戳 + 视觉微调 + 查找聊天记录与月历）、2.56（引用功能：user 引用 + peer 随机引用）、2.57（信箱：寄信、每日来信、peer 回信与留言）。
 - 已完成：2.37（collections 全面带类型：去重、分组管理/排序/删除、导入导出都按类型；每个类型独立“未分组”；顶部类型切换条）、2.371（导入全部数据成功后的统计弹窗，预留其他类型/日记/图片的展示结构）。
 - 版本规则：目标功能全部完成且没有已知 bug，才算发布；多冒出来的功能记为更小一级（如 2.331）。没达标的版本只算“进行中”，不提交发布。
@@ -15,8 +15,9 @@
 
 ## 数据存储
 - IndexedDB 数据库名：`chatAppDB`
-- 仓库：`messages`（聊天记录）、`collections`（字卡总库）、`settings`（peer 回复节奏）、`images`（头像图片，键 `avatar_user` / `avatar_peer`）、`letters`（信件，2.57 新增）
-- IndexedDB 版本：4（2.57 升版本只补建缺失仓库，老库升级不动原有数据）
+- 仓库：`messages`（聊天记录）、`collections`（字卡总库）、`settings`（peer 回复节奏）、`media`（图片 / 表情包 / 头像，2.58 新增）、`images`（老头像仓库，键 `avatar_user` / `avatar_peer`；2.574 起不再写入，旧数据原地保留）、`letters`（信件，2.57 新增）
+- media 结构：数组存在键 `all` 下，每条 `{ id, kind, mime, data, createdAt }`；`kind` 为 `image` / `sticker` / `avatar`
+- IndexedDB 版本：5（2.58 加 media 仓库；每次升版本只补建缺失仓库，老库升级不动原有数据）
 - 键都是 `all`
 - 消息结构：`{ who, text, time }`，塔罗消息额外有 `type: "tarotCard"`、`cardName`、`position`、`note`；注释可带 `noteHidden: true` 表示临时隐藏；引用消息额外有 `quote: { text, name }` 快照
 - 信件结构：`{ id, direction: "sent"|"received", body, toName, fromName, date, status, createdAt }`，寄出侧另有 `replyAt / repliedAt / reply / replyCards / replyTarots`，收到侧另有 `bodyCards / bodyTarots / userReply / replySentAt / followUpAt / followUp / followUpCards / followUpTarots`；`date` 是本地日期 `YYYY-MM-DD`，每日来信的 `id` 用 `"R" + 日期` 天然去重
@@ -114,6 +115,11 @@
 - 2.57 调整：信箱返回键去掉边框（透明无边框、热区不变）；羽毛按钮改为无边框圆形、卡其底 `--letter-btn-bg: #ece3cd`、深棕图标 `--letter-btn-icon: #5b4636`
 - 2.57 调整：信封封盖加描边——`clip-path` 上的普通 border 无效，改用叠层三角（`.letterFlapEdge` + `scale(1.012, 1.05)`）露出约 1.2px 的边；描边色 `--letter-flap-sent-edge: #bcd6f0` / `--letter-flap-received-edge: #bae0c9`，比填充略深一点
 - 2.57 清理：删掉信箱页三个临时测试按钮（来信 / 回信 / 留言）及其 CSS、JS 绑定，净删 63 行，`testLetter*` / `mailboxTestRow` / `mailTestBtn` 零残留，正常结算路径不受影响
+- 2.574 头像并入 media：头像从 `images` 仓库搬进 `media`，`kind = "avatar"`，id 固定为 `avatar_user` / `avatar_peer`（同一字符串既是老键名也是固定 media id），读取统一走 `mediaMap[avatarId]`，没图再退回 `images` 老键
+- 2.574 幂等迁移：`migrateAvatars()` 在初始化时跑一次——media 里已有同 id 就跳过；搬之前先 `exportAllData()`（非 lite 完整备份），搬完 `images` 老数据不删；导入备份后也跑一次迁移（`skipBackup: true`，避免连续下载）
+- 2.574 存储流程不变：选图 / 居中裁剪 / 压缩到 256×256 JPEG 都照旧，只是最后写 `media`（固定 id 覆盖），不再写 `images`
+- 2.574 备份口径：完整备份含头像（头像在 media 里一并带走）；轻量化导出仍排除整个 media，头像不进轻量文件；用轻量文件恢复到没有头像的环境时，头像位置显示灰底占位，不报错不空白
+- 2.574 导入：完整备份里的头像按固定 id 覆盖本机同位置头像；图片 / 表情包仍按 id 去重跳过
 
 ## 版本规划
 - 2.2 ✅ 已发布
@@ -139,6 +145,7 @@
 - 2.553 ✅ 已发布：年月下拉选月（浮层、当前月高亮、选后滚动并同步文案、Esc/点空白关闭）、按日期跳转定位到当天第一条（不加高亮）、今天深绿圆白字、顶栏标题绝对居中；修掉跳转后仍停最新与气泡宽度只扣一侧
 - 2.56 ✅ 已发布：引用功能 —— 编辑栏「引用」按钮与待发预览（可取消）、已发送消息的引用框显示在气泡上方、user 长按也能引用、peer 按概率随机引用历史消息（含塔罗快照）、引用样式变量集中
 - 2.57 ✅ 已发布：信箱 —— 主页面入口、寄出/收到两页签与按月折叠列表、信封卡片（`clip-path` 封盖 + 心形状态）、信纸写信与读信弹窗、`letters` 仓库（DB v4）、寄出后 18–24 小时 peer 回信、每日来信按天补齐、user 回信后 8–12 小时 peer 留言、收到侧四态状态行
+- 2.574 ✅ 已完成（待提交）：头像并入 media 仓库 —— `kind = "avatar"`、固定 id，幂等迁移 + 迁移前自动完整备份，兼容旧备份导入，完整备份含头像、轻量化仍不含媒体
 - 2.58 待讨论：暂无确定内容，等用户定方向后再拆小版本
 - 2.3x 必做项 ✅ 已完成（2.37）：字卡编辑界面要能容纳 collections 的多类型——字卡库→字卡、塔罗/雷诺曼卡片库→雷诺曼卡片、词典拼字库→词典拼字卡片，以及以后的表情包库等。当前不必全部实现，但界面和数据结构不能写死成只有字卡，要给后续加类型留余地、减少返工；各类型都遵从现有抽卡规则
 - 2.4 设置：peer 回复节奏（2.41 做界面与读写，2.42 接管发送，2.43 做「听 user 说完」）
