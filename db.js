@@ -4,7 +4,10 @@ let dbInstance = null;
 //open the database
 function openDB() {
     return new Promise(function(resolve,reject){
-        const request = indexedDB.open("chatAppDB",5);
+        //2.574 修复：版本升到 6，让「已经是 5 但没有 media 仓库」的老库在升级时补建
+        //（老库若在缓存到旧 db.js 时升到了 5，之后一直按 5 打开就不会再走升级，media 永远缺失，
+        // 媒体写入静默失败，迁移每次启动重跑并反复导备份）
+        const request = indexedDB.open("chatAppDB",6);
 
         request.onupgradeneeded = function(event){
             const db = event.target.result;
@@ -45,10 +48,15 @@ function openDB() {
         };
     });
 }
+//仓库是否存在：迁移前先问一句，不存在的仓库写不进去，别动数据也别删旧字段
+function hasStore(storeName){
+    return !!dbInstance && dbInstance.objectStoreNames.contains(storeName);
+}
 //save :object store\key\value
 function saveData(storeName,key,value){
     return new Promise(function(resolve,reject){
-        if(!dbInstance || !dbInstance.objectStoreNames.contains(storeName)){
+        if(!hasStore(storeName)){
+            console.warn("仓库不存在，写入已跳过：" + storeName);//别静默吞掉，否则迁移会反复重跑
             resolve();
             return;
         }

@@ -2126,6 +2126,7 @@
                 <div class="modalRow">
                     <button id="exportLiteBtn" class="iconTextBtn"><span class="btnIcon" data-icon="square-arrow-down-enter"></span>轻量化导出</button>  <!--2.58 轻量化导出：不含媒体仓库-->
                 </div>
+                <p class="settingHint">轻量化导出不含图片、表情包与头像，恢复后这些位置显示灰底占位；其余数据与完整备份一致。</p><!--2.575 轻量化范围说明-->
                 <div class="modalRow">
                     <button id="importBtn" class="iconTextBtn"><span class="btnIcon" data-icon="archive-arrow-up"></span>导入全部数据</button>  <!--导入全部数据按钮-->
                     <input type="file" id="importFile" accept=".json" style="display:none"><!--导入文件输入：隐藏，由「导入全部数据」按钮触发-->
@@ -2247,7 +2248,7 @@
         <h3>导出全部数据</h3>
         <p>这次导出会包括</p>
         <ul id="exportItemsList"></ul>
-        <p class="modalHint">以后还有别的</p>
+        <p class="modalHint">轻量化导出不含图片、表情包与头像</p>
         <div class="modalRow">
             <button id="exportConfirmBtn" class="iconOnlyBtn" aria-label="导出"><span class="btnIcon" data-icon="archive-arrow-down"></span></button><!--导出按钮-->
             <button id="exportCancelBtn"> 取消</button><!--取消按钮-->
@@ -4474,6 +4475,9 @@ function findGroupByName(name){
     //2.58 一次性迁移：把老消息里的内嵌 dataURL 抽到媒体仓库，消息原位换成 mediaId
     //幂等：迁移完老字段已删除，再跑一次找不到 legacy 会直接返回 false
     async function migrateEmbeddedMedia(){
+        if(!hasStore("media")){
+            return false;//media 仓库不可用：不导备份、不删内嵌数据，等仓库补建后再迁
+        }
         const legacyIndexes = [];
         messagesData.forEach(function(msg,index){
             if(!msg || msg.mediaId){
@@ -4489,7 +4493,7 @@ function findGroupByName(name){
         if(legacyIndexes.length === 0){
             return false;
         }
-        exportAllData();//迁移前先导一份完整备份，出问题还能从文件恢复
+        downloadMigrationBackup();//迁移前先导一份完整备份；只下载，不记「今天已备份」
         //先在副本上全部算好，再一次写入：中途失败不会留下半截消息
         const mediaCopy = mediaData.slice();
         const messagesCopy = messagesData.map(function(msg){ return Object.assign({}, msg); });
@@ -4523,11 +4527,13 @@ function findGroupByName(name){
         rebuildMediaMap();
         return true;
     }
-    //2.574 头像迁移：把 images 仓库里的 avatar_user / avatar_peer 搬进 media 仓库（kind = "avatar"）
-    //幂等：media 里已经有同 id 的头像就跳过，不做任何事；images 里的老数据原地保留、不删不改
-    //options.skipBackup = true 时不再额外导备份（导入流程刚结束时用，避免连续弹下载）
-    async function migrateAvatars(options){
-        const opts = options || {};
+    //2.574 头像迁移：把 images 仓库里的 avatar_user / avatar_peer 复制进 media 仓库（kind = "avatar"）
+    //幂等：media 里已经有同 id 的头像就跳过，根本不进写库分支；images 里的老数据原地保留、不删不改
+    //这里不导备份、也不写任何「已备份」状态：只是复制一份，原数据不动，没有丢失风险
+    async function migrateAvatars(){
+        if(!hasStore("media")){
+            return false;//media 仓库不可用：先不搬，头像仍从 images 读，等仓库补建后再迁
+        }
         const whoList = ["user","peer"];
         const pending = [];
         for(let i = 0; i < whoList.length; i++){
@@ -4542,9 +4548,6 @@ function findGroupByName(name){
         }
         if(pending.length === 0){
             return false;
-        }
-        if(!opts.skipBackup){
-            exportAllData();//迁移前先导一份完整备份（非 lite，含 media），出问题还能从文件恢复
         }
         //先在副本上拼好、再一次写入：中途失败不会留下半截数据
         const mediaCopy = mediaData.slice();
@@ -5332,6 +5335,8 @@ switchSettingTab("general");//首次打开默认通用
     //从indexDB加载消息数据
 (async function() {
 await openDB();
+checkBackupCoverage();//2.575 启动自检：库里实际仓库 vs 备份白名单，漏项在控制台点名
+await loadLettersOnce();//2.575 启动就补读信件，之后导出 / 迁移备份都不会拿到空信件
 //read messages
     const saveMessages = await loadData("messages","all");
         if(saveMessages !== null && saveMessages !== undefined){
@@ -5380,10 +5385,9 @@ if(!Array.isArray(mediaData)){
     mediaData = [];
 }
 rebuildMediaMap();
-const migratedMedia = await migrateEmbeddedMedia();//幂等：没有老数据时什么都不做
-//2.574 头像从 images 搬进 media；幂等，搬过就什么都不做
-//同一轮初始化里前面刚导过完整备份，就不再重复下载一份
-await migrateAvatars({skipBackup:migratedMedia});
+await migrateEmbeddedMedia();//幂等：没有老数据时什么都不做
+//2.574 头像从 images 复制进 media；幂等，搬过就什么都不做，不导备份
+await migrateAvatars();
 await loadAvatarUrls();//头像按 media id 取，媒体读完才取，消息里才能直接铺图
 renderMessages();
 if(shouldShowBackupReminder()){//2.58 进站检查一次备份提醒
@@ -5749,7 +5753,41 @@ function getDateStamp() {
     return String(y)+ m + d;
 }
 
+//2.575 备份白名单：仓库名 → 备份文件里的键
+//lite:false 表示轻量化导出把整个仓库排除（目前只有 media）
+//以后新增仓库：这里加一行 + buildBackupPayload 加对应键 + 导入流程接上
+const BACKUP_STORES = [
+    {store:"collections", key:"wordGroups"},
+    {store:"messages",    key:"messagesData"},
+    {store:"settings",    key:"settings"},
+    {store:"letters",     key:"letters"},
+    {store:"media",       key:"media", lite:false},
+];
+
+//2.575 启动自检：库里存在、但不在白名单里的仓库 = 完整备份不会包含它
+//轻量化只排除 media（白名单里标了 lite:false），不会把 media 误报成漏项
+function checkBackupCoverage(){
+    if(!dbInstance){
+        return;
+    }
+    const covered = {};
+    BACKUP_STORES.forEach(function(item){
+        covered[item.store] = true;
+    });
+    const uncovered = Array.from(dbInstance.objectStoreNames).filter(function(name){
+        return !covered[name];
+    });
+    if(uncovered.length === 0){
+        console.log("[备份自检] 通过：库里所有仓库都会进完整备份");
+        return;
+    }
+    uncovered.forEach(function(name){
+        console.warn("[备份自检] 仓库「" + name + "」不会进备份：它不在 BACKUP_STORES 里。要备份它，请在 index.html 的 BACKUP_STORES 加一行 {store:\"" + name + "\", key:\"备份键\"}，并在 buildBackupPayload 与导入流程里接上对应数据。");
+    });
+}
+
 //2.58 备份内容统一在这里拼：lite=true 时不带媒体仓库，并打上 lite 标记
+//键名与 BACKUP_STORES 里的 key 一一对应，加新仓库时两处一起改
 function buildBackupPayload(options){
     const opts = options || {};
     const payload = {
@@ -5785,28 +5823,39 @@ function downloadBackupJson(payload,filename){
     },1000);
 }
 
+//2.574 迁移专用备份：只下载文件，不调用 markBackupDone
+//迁移不是用户主动备份，不能把「今天已备份」写进设置，否则备份提醒当天就不再弹
+function downloadMigrationBackup(){
+    downloadBackupJson(buildBackupPayload(),"backup" + getDateStamp() + ".json");
+}
+
 //导出文件函数（完整备份，含媒体）
-function exportAllData() {
+//2.575 导出前先确保信件已从库读出：lettersData 默认是空数组，只有进过信箱页才会加载，
+//不补读就会出现「完整备份里 letters 是空的」。loadLettersOnce 带 once 标记，读过直接返回、不重复读
+async function exportAllData() {
+    await loadLettersOnce();
     downloadBackupJson(buildBackupPayload(),"backup" + getDateStamp() + ".json");
     markBackupDone();//2.58 任何一次「导出全部数据」都算今天备份过
 }
 
 //2.58 轻量化导出：不含媒体仓库，体积小，适合频繁备份
-function exportAllDataLite(){
+async function exportAllDataLite(){
+    await loadLettersOnce();//2.575 同上：信件先读出来再拼包
     downloadBackupJson(buildBackupPayload({lite:true}),"backup-lite" + getDateStamp() + ".json");
     markBackupDone();//轻量备份也算备份过
 }
 
 //点「轻量化导出」：直接下载，不再走确认弹窗
-document.getElementById("exportLiteBtn").addEventListener("click",function(){
-    exportAllDataLite();
+document.getElementById("exportLiteBtn").addEventListener("click",async function(){
+    await exportAllDataLite();//2.575 导出前会先补读信件，所以这里是 async
 });
-//导出弹窗列表里要列出的内容
+//导出弹窗列表里要列出的内容：2.575 写全，方便核对备份范围
 const exportContentList = [
-    "字卡与字卡分组",
-    "聊天记录与注释",
-    "设置（回复条数与回复节奏）",
-    "其他",
+    "字卡与分组",
+    "聊天记录（含注释 / 塔罗 / 引用）",
+    "设置与称呼备注",
+    "信箱信件",
+    "图片、表情包与头像",
 ];
 function renderExportList() {
     const list = document.getElementById("exportItemsList");
@@ -5827,9 +5876,9 @@ document.getElementById("exportCancelBtn").addEventListener("click",function() {
     document.getElementById("exportModal").classList.remove("show");
 });
 //弹窗里点击“导出”，再全部下载
-document.getElementById("exportConfirmBtn").addEventListener("click",function() {
+document.getElementById("exportConfirmBtn").addEventListener("click",async function() {
     document.getElementById("exportModal").classList.remove("show");
-    exportAllData();
+    await exportAllData();//2.575 先补读信件再导出
 });
 
 //2.58 备份提醒：记下当天已备份（导出全部数据后调用），当天不再提醒
@@ -5849,7 +5898,7 @@ const BACKUP_REMINDER_ACTIONS = [
         label:"备份全部数据",
         icon:"archive-arrow-down",
         handler:async function(){
-            exportAllData();//复用设置页的「导出全部数据」
+            await exportAllData();//复用设置页的「导出全部数据」（内部已记 lastBackupAt）
             await markBackupDone();//记下 lastBackupAt
             closeBackupReminder(false);//已备份，直接关，不再记“关过”
         },
@@ -5859,7 +5908,7 @@ const BACKUP_REMINDER_ACTIONS = [
         label:"轻量化导出",
         icon:"square-arrow-down-enter",
         handler:async function(){
-            exportAllDataLite();//复用轻量化导出：不含媒体仓库
+            await exportAllDataLite();//复用轻量化导出：不含媒体仓库
             await markBackupDone();
             closeBackupReminder(false);
         },
@@ -6117,9 +6166,9 @@ document.getElementById("importFile").addEventListener("change", async function(
             await saveLetters();
         }
 
-        //2.574 导入后同样走一次头像迁移：旧备份里头像只在 images 里，搬进 media 才能按 id 取
-        //刚导入完不再额外导备份，避免连续弹下载；这些文件里没有 media 时头像会回退 images
-        await migrateAvatars({skipBackup:true});
+        //2.574 导入后同样走一次头像迁移：旧备份里头像只在 images 里，复制进 media 才能按 id 取
+        //迁移只复制不删原数据，不导备份；这些文件里没有 media 时头像会回退 images
+        await migrateAvatars();
         await loadAvatarUrls();//按 media id 重新取头像，media 里没有会退回 images 老键
 
         renderMessages();                            // 统一重绘
