@@ -94,6 +94,13 @@
                 --letter-btn-icon: #5b4636;    /* 羽毛按钮图标：深棕 */
                 --letter-flap-sent-edge: #bcd6f0;      /* 寄出封盖描边：比填充略深一点点 */
                 --letter-flap-received-edge: #bae0c9;  /* 收到封盖描边：比填充略深一点点 */
+                /* 2.58 柔和红：清空搜索（search-x）与退出多选（circle-dash）同一档 */
+                --icon-red: #c66b65;
+                --icon-red-strong: #b85c56;
+                /* 2.58 备注弹窗 */
+                --remark-dialog-bg: #fff;
+                --remark-dialog-border: #e6e6e6;
+                --remark-placeholder: #aaaaaa;
             }
             /* 全局顶部留白 + 分隔线：所有页面共用一条，避免每页各写一份 */
             #topSpacer {
@@ -334,7 +341,7 @@
             }
             /* 2.54 图标按钮统一透明：去掉灰底/描边/阴影，只留图标与热区 */
             #backHomeBtn, #chatDetailBackBtn, #newGroupBtn, #newCardBtn,
-            #selectToggleBtn, #groupPanelBtn, #batchMoveBtn,
+            #selectToggleBtn, #searchToggleBtn, #groupPanelBtn, #batchMoveBtn,
             #exportWordsBtn, #importWordsBtn, #exportConfirmBtn,
             #emojiBtn, #recordBtn, .stepper button, .groupMiniBtn,
             .cardEdit, .cardMove, .cardX, #noteMenu button.noteIconBtn {
@@ -354,7 +361,7 @@
                 min-height: 40px;
             }
             #selectToggleBtn.exitSelect {
-                color: #e53935;  /* 多选中：变红提示再点退出 */
+                color: var(--icon-red);  /* 多选中：只把图标换成柔和红，不加底色 */
             }
             /* 2.54 输入行两个角标按钮：40×40 圆形白底 */
             #composerPlusBtn, #chatMoreBtn {
@@ -430,6 +437,61 @@
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
+                cursor: pointer;  /* 2.58 备注：整行可点，打开「更改备注」 */
+            }
+            /* 2.58 备注弹窗：白底圆角小对话框，输入框预填当前备注 */
+            #remarkModal {
+                align-items: center;
+                justify-content: center;
+                padding: 24px;
+            }
+            .remarkDialog {
+                width: 100%;
+                max-width: 320px;
+                padding: 16px;
+                box-sizing: border-box;
+                border: 1px solid var(--remark-dialog-border);
+                border-radius: 12px;
+                background: var(--remark-dialog-bg);
+            }
+            .remarkDialogTitle {
+                margin-bottom: 12px;
+                font-size: 15px;
+                color: #333;
+            }
+            #remarkInput {
+                width: 100%;
+                padding: 8px 10px;
+                box-sizing: border-box;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                background: #fafafa;
+                font-size: 14px;
+                color: #333;
+            }
+            #remarkInput::placeholder {
+                color: var(--remark-placeholder);
+            }
+            .remarkDialogFoot {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+                margin-top: 12px;
+            }
+            .remarkDialogFoot button {
+                min-width: 64px;
+                min-height: 36px;
+                padding: 0 12px;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                background: #fff;
+                font-size: 14px;
+                color: #333;
+                cursor: pointer;
+            }
+            #remarkSaveBtn {
+                border-color: var(--icon-red);
+                color: var(--icon-red);
             }
             /* 聊天详情页：先搭结构，外观留给 2.5 */
             #chatDetailPage.active {
@@ -1236,12 +1298,15 @@
                 color: #e53935;
             }
 
-        /* 字卡查找 */
+        /* 字卡查找：2.58 默认收起，点搜索按钮才展开 */
         #searchArea {
             flex-shrink: 0;
-            display: flex;
+            display: none;
             gap: 8px;
             padding: 8px;
+        }
+        #searchArea.show {
+            display: flex;
         }
         #searchInput {
             flex: 1;
@@ -1249,9 +1314,9 @@
             padding: 8px;
             box-sizing: border-box;
         }
-        #searchCleanBtn {
-            flex: 0 0 auto;
-            padding: 8px 12px;
+        /* 搜索按钮：展开时原地换成红色 search-x，状态由图标体现，不加底色 */
+        #searchToggleBtn.searching {
+            color: var(--icon-red);
         }
         #searchResult {
             display: none;
@@ -1823,7 +1888,7 @@
         <div id = "chatPage"class="page">
             <div id="chatHeader"><!--顶栏：返回 + 标题 + 详情-->
                 <button id="backHomeBtn" aria-label="返回"><span class="btnIcon" data-icon="arrow-left"></span></button><!--返回主页面按钮-->
-                <div id="chatTitle">peer</div><!--标题；位置切到 header 时这里显示正在输入-->
+                <div id="chatTitle">备注区</div><!--2.58 备注区：有备注显示备注，没有显示「备注区」占位；正在输入时临时显示提示-->
                 <button id="chatMoreBtn" class="iconOnlyBtn" type="button" aria-label="聊天详情"><span class="btnIcon" data-icon="more-horizontal"></span></button><!--进入聊天详情-->
             </div>
             <div id = "chatArea">
@@ -1905,6 +1970,17 @@
     <div id="chatCalendarList"></div><!--月历列表：由 renderChatHistory 生成-->
 </div>
 
+<div id="remarkModal" class="modalMask"><!--2.58 更改备注：点顶栏标题弹出-->
+    <div class="remarkDialog">
+        <div class="remarkDialogTitle">更改备注</div>
+        <input id="remarkInput" type="text" placeholder="写点备注，留空就显示「备注区」">
+        <div class="remarkDialogFoot">
+            <button id="remarkCancelBtn" type="button">取消</button>
+            <button id="remarkSaveBtn" type="button">保存</button>
+        </div>
+    </div>
+</div>
+
 <div id="mailboxPage" class="page"><!--2.57.1 信箱：寄出/收到两个页签 + 按月分组的信封列表-->
     <div id="mailboxHeader">
         <button id="mailboxBackBtn" class="iconOnlyBtn" type="button" aria-label="返回主页面"><span class="btnIcon" data-icon="arrow-left"></span></button><!--返回主页面-->
@@ -1923,16 +1999,16 @@
         <button id="newGroupBtn" class="iconOnlyBtn" aria-label="新增分组"><span class="btnIcon" data-icon="tag-plus"></span></button><!--新增分组按钮-->
         <button id="newCardBtn" class="iconOnlyBtn" aria-label="新增字卡"><span class="btnIcon" data-icon="square-pen"></span></button><!--新增字卡按钮-->
         <button id="selectToggleBtn" class="iconOnlyBtn" aria-label="多选"><span class="btnIcon" data-icon="circle-dashed"></span></button><!--多选按钮-->
+        <button id="searchToggleBtn" class="iconOnlyBtn" type="button" aria-label="搜索字卡" title="搜索字卡"><span class="btnIcon" data-icon="search"></span></button><!--2.58 搜索按钮：点开显示搜索框并原地变成 search-x，再点收起-->
     </div>
                 <div id="groupBarWrap">
             <div id="groupBar"></div><!--横向滑动槽-->
             <button id="groupPanelBtn" class="iconOnlyBtn" title="分组管理"><span class="btnIcon" data-icon="chevron-down"></span></button><!--最右边的展开键-->
         </div>
 
-<div id="searchArea">
+<div id="searchArea"><!--2.58 默认收起，不占位置；点搜索按钮才展开-->
     <input id="searchInput" type="text" placeholder="搜索字卡,查找它属于哪个分组">
-    <button id="searchCleanBtn"> 清空搜索</button>
-    </div><!--搜索结果-->
+    </div>
     <div id="searchResult"></div><!--搜索结果-->
 
 <div id = "selectTools"><!--多选工具-->
@@ -2214,7 +2290,7 @@ function hydrateIcons(root){
 }
 
 //图标自检：只写控制台，不弹窗、不改界面，生产环境也保留，方便自查
-const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn","chatHistoryEntryBtn","chatHistoryBackBtn","chatHistoryMonthBtn","quoteCancelBtn","mailboxBackBtn","letterSendBtn","letterWriteCloseBtn","letterReadCloseBtn","letterReplyBtn"];
+const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","searchToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn","chatHistoryEntryBtn","chatHistoryBackBtn","chatHistoryMonthBtn","quoteCancelBtn","mailboxBackBtn","letterSendBtn","letterWriteCloseBtn","letterReadCloseBtn","letterReplyBtn"];
 //把图标所在的按钮描述成 #id 或 button.class，方便定位
 function iconHost(el){
     const btn = el.closest("button");
@@ -2631,6 +2707,7 @@ function runSearch(){
             document.getElementById("searchInput").value = "";
             runSearch();
             renderWordsEditor();
+            setSearchOpen(false);//2.58 跳到卡片后收起搜索
         });
         resultBox.appendChild(item);
     });
@@ -2642,11 +2719,51 @@ document.getElementById("searchInput").addEventListener("input",function(){
     runSearch();
 });
 
-//清空查找，回到正常列表
-document.getElementById("searchCleanBtn").addEventListener("click",function(){
+//2.58 搜索按钮：同一颗按钮切换图标——search 展开、search-x 收起
+function setSearchIcon(name){
+    const btn = document.getElementById("searchToggleBtn");
+    const span = btn.querySelector("[data-icon]");
+    if(!span || span.getAttribute("data-icon") === name) return;
+    span.setAttribute("data-icon", name);
+    span.removeAttribute("data-icon-filled");//换键后要重新填一次 svg
+    hydrateIcons(btn);
+    btn.classList.toggle("searching", name === "search-x");//红色只在 search-x 时出现
+    btn.setAttribute("aria-label", name === "search-x" ? "收起搜索" : "搜索字卡");
+    btn.title = name === "search-x" ? "收起搜索" : "搜索字卡";
+}
+
+//2.58 搜索框按需展开：默认收起不占位置，展开时聚焦输入框
+function setSearchOpen(open){
+    const area = document.getElementById("searchArea");
+    if(open){
+        area.classList.add("show");
+        setSearchIcon("search-x");//图标原地变成红色 search-x
+        setTimeout(function(){
+            document.getElementById("searchInput").focus();//展开后直接可打字
+        },0);
+        return;
+    }
+    area.classList.remove("show");
+    setSearchIcon("search");//还原成放大镜
+    //收起时统一清掉关键词：筛选取消、完整列表恢复
     searchKeyword = "";
     document.getElementById("searchInput").value = "";
     runSearch();
+}
+
+//点搜索按钮：开 / 关都是这一颗按钮自己
+document.getElementById("searchToggleBtn").addEventListener("click",function(event){
+    event.stopPropagation();
+    setSearchOpen(!document.getElementById("searchArea").classList.contains("show"));
+});
+
+//点空白或操作字卡卡片时收起；搜索框与搜索按钮自己的点击不算
+document.addEventListener("click",function(event){
+    const area = document.getElementById("searchArea");
+    if(!area.classList.contains("show")) return;
+    if(event.target.closest("#searchArea")) return;
+    if(event.target.closest("#searchToggleBtn")) return;
+    setSearchOpen(false);
 });
 
 
@@ -4216,6 +4333,7 @@ const defaultSettings = {
     maxDelay:4,
     userName:"user",//显示名，数据里的 who 仍然是 user/peer
     peerName:"peer",
+    peerRemark:"",//2.58 备注：只用于聊天页顶栏标题，留空就显示「备注区」
 };
 let appSettings = Object.assign({},defaultSettings);
 
@@ -4226,7 +4344,15 @@ let avatarPickWho = null;//点头像后等文件选择的目标
 let nameDialogWho = null;//称呼弹层当前改的是谁
 
 //文字类设置：单独校验，别被数字那套逻辑误伤
-const NAME_SETTING_KEYS = ["userName","peerName"];
+const NAME_SETTING_KEYS = ["userName","peerName","peerRemark"];
+
+//备注规则：允许为空（清空就是回到「备注区」占位），trim 后最多 20 字
+function normalizeRemark(raw){
+    if(typeof raw !== "string"){
+        return "";
+    }
+    return Array.from(raw.trim()).slice(0,20).join("");
+}
 
 //名字统一规则：非字符串、空白、空串回落到默认值；trim 后最多 8 个字符
 function normalizeDisplayName(raw,fallback){
@@ -4255,6 +4381,7 @@ function normalizeSettings(saved){
         });
         result.userName = normalizeDisplayName(saved.userName, defaultSettings.userName);
         result.peerName = normalizeDisplayName(saved.peerName, defaultSettings.peerName);
+        result.peerRemark = normalizeRemark(saved.peerRemark);//备注可以为空
     }
     result.minCount = Math.min(10, Math.max(1, Math.round(result.minCount)));
     result.maxCount = Math.min(10, Math.max(1, Math.round(result.maxCount)));
@@ -4962,6 +5089,11 @@ const TYPING_POSITION = "header";//"input"：显示在输入框上方；"header"
 
 let typingCount = 0;//还没结束的批次数量，>0 就显示提示
 
+//2.58 顶栏标题文案：有备注显示备注，没有显示「备注区」占位（peer 名只在其它地方用）
+function chatTitleText(){
+    return appSettings.peerRemark || "备注区";
+}
+
 //统一渲染：根据位置常量决定提示条还是顶栏标题
 function renderTypingState(){
     const showing = typingCount > 0;
@@ -4970,9 +5102,9 @@ function renderTypingState(){
     const peerName = displayNameOf("peer");
     if(TYPING_POSITION === "header"){
         bar.style.display = "none";//改到顶栏时，输入框上方那条隐藏
-        title.textContent = showing ? (peerName + TYPING_SUFFIX) : peerName;
+        title.textContent = showing ? (peerName + TYPING_SUFFIX) : chatTitleText();//提示结束回到备注区
     }else{
-        title.textContent = peerName;
+        title.textContent = chatTitleText();
         bar.textContent = peerName + TYPING_SUFFIX;
         bar.style.display = showing ? "block" : "none";
     }
@@ -4988,6 +5120,30 @@ function hideTyping(){
     renderTypingState();
 }
 renderTypingState();//初始按常量渲染一次
+
+//2.58 备注：点顶栏标题弹出「更改备注」，存进 settings.peerRemark，刷新后仍在
+function openRemarkDialog(){
+    const input = document.getElementById("remarkInput");
+    input.value = appSettings.peerRemark || "";
+    document.getElementById("remarkModal").classList.add("show");
+    setTimeout(function(){ input.focus(); input.select(); },0);
+}
+function closeRemarkDialog(){
+    document.getElementById("remarkModal").classList.remove("show");
+}
+async function saveRemark(){
+    const value = document.getElementById("remarkInput").value;
+    appSettings = normalizeSettings(Object.assign({},appSettings,{peerRemark:value}));
+    await saveSettings();
+    renderTypingState();//只刷新顶栏这一行；其它地方仍用 peer 名
+    closeRemarkDialog();
+}
+document.getElementById("chatTitle").addEventListener("click", openRemarkDialog);
+document.getElementById("remarkCancelBtn").addEventListener("click", closeRemarkDialog);
+document.getElementById("remarkSaveBtn").addEventListener("click", saveRemark);
+document.getElementById("remarkModal").addEventListener("click",function(event){
+    if(event.target === this) closeRemarkDialog();//点遮罩关闭
+});
 
 //从池子里抽 count 条：字卡（当前全部类型）和塔罗拼成一个池，同批不重复
 function pickReplies(count){
