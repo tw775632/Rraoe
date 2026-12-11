@@ -90,6 +90,10 @@
                 --letter-indent: 2em;          /* 2.57.3 信件正文首行缩进 */
                 --letter-quote-size: 12.5px;   /* 回信弹窗里来信的字号，比正文 14px 略小 */
                 --letter-quote-color: #6f6f6f;
+                --letter-btn-bg: #ece3cd;      /* 羽毛按钮圆形底：比信纸 #fdfaf3 略深的卡其 */
+                --letter-btn-icon: #5b4636;    /* 羽毛按钮图标：深棕 */
+                --letter-flap-sent-edge: #bcd6f0;      /* 寄出封盖描边：比填充略深一点点 */
+                --letter-flap-received-edge: #bae0c9;  /* 收到封盖描边：比填充略深一点点 */
             }
             /* 全局顶部留白 + 分隔线：所有页面共用一条，避免每页各写一份 */
             #topSpacer {
@@ -1644,6 +1648,22 @@
             .letterCard.received .letterFlap {
                 background: var(--letter-flap-received);
             }
+            /* 封盖描边：因为封盖是 clip-path 裁出来的，普通 border 无效；
+               这里在下面垫一层略放大、颜色深一档的同形三角，露出的边就是描边 */
+            .letterFlapEdge {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 33.34%;
+                clip-path: polygon(0 0, 100% 0, 50% 100%);
+                background: var(--letter-flap-sent-edge);
+                transform: scale(1.012, 1.05);  /* 横向略宽、纵向略高，只在斜边露出约 1px */
+                transform-origin: top center;
+            }
+            .letterCard.received .letterFlapEdge {
+                background: var(--letter-flap-received-edge);
+            }
             .letterHeart {
                 position: absolute;
                 top: 6px;
@@ -1736,20 +1756,50 @@
                 white-space: pre-wrap;
                 word-break: break-word;
             }
-            /* 回信弹窗上半部分：暂存 peer 这封来信，字号比正文小一档，可内部滚动 */
+            /* 回信弹窗上半部分：标题「peer 的来信」+ 来信正文（字号小一档、内部滚动） */
             .letterWriteQuote {
+                display: none;         /* 寄信模式不显示；回信模式用 .replyMode 打开 */
                 flex: 0 0 auto;
+                flex-direction: column;
                 max-height: 38%;
-                overflow-y: auto;
+                min-height: 0;
                 margin-bottom: 6px;
                 padding-bottom: 8px;
                 border-bottom: 1px dashed var(--letter-paper-border);
+            }
+            .letterWriteQuoteTitle {
+                flex: 0 0 auto;
+                margin-bottom: 2px;
+                font-size: 12px;
+                color: var(--letter-muted);  /* 不缩进，只做小标题 */
+            }
+            .letterWriteQuoteBody {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;      /* 来信长了在框内滚 */
                 font-size: var(--letter-quote-size);
                 line-height: 1.8;
                 color: var(--letter-quote-color);
                 text-indent: var(--letter-indent);
-                white-space: pre-wrap;  /* 来信里的真实换行原样保留 */
+                white-space: pre-wrap; /* 来信里的真实换行原样保留 */
                 word-break: break-word;
+            }
+            /* 回信模式的版式：上半来信 → 致 peer： → 输入框 → 落款 */
+            #letterWriteModal.replyMode .letterWriteQuote { order: 1; display: flex; }
+            #letterWriteModal.replyMode .letterPaperHead { order: 2; }
+            #letterWriteModal.replyMode .letterWriteBody { order: 3; }
+            #letterWriteModal.replyMode .letterPaperFoot { order: 4; }
+            /* 2.57.3 信箱外观：返回键去掉边框（热区仍由 .iconOnlyBtn 保证 40px） */
+            #mailboxBackBtn {
+                border: none;
+                background: transparent;
+            }
+            /* 羽毛按钮：无边框圆形，底色比信纸略深，图标深棕 */
+            .letterFeatherBtn {
+                border: none;
+                border-radius: 50%;
+                background: var(--letter-btn-bg);
+                color: var(--letter-btn-icon);
             }
             .letterPaperFoot {
                 flex: 0 0 auto;
@@ -2141,11 +2191,14 @@
     <div class="letterPaper">
         <button id="letterWriteCloseBtn" class="iconOnlyBtn letterCloseBtn" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button><!--关闭：不寄出-->
         <div id="letterWriteHead" class="letterPaperHead"></div><!--抬头：致 {peer 名}：-->
-        <div id="letterWriteQuote" class="letterWriteQuote"></div><!--2.57.3 回信时显示 peer 这封来信；寄信时隐藏-->
+        <div id="letterWriteQuote" class="letterWriteQuote"><!--2.57.3 回信时显示 peer 这封来信；寄信时隐藏-->
+            <div id="letterWriteQuoteTitle" class="letterWriteQuoteTitle"></div><!--标题：peer 的来信-->
+            <div id="letterWriteQuoteBody" class="letterWriteQuoteBody"></div><!--来信正文：字号略小、内部滚动-->
+        </div>
         <textarea id="letterWriteBody" class="letterWriteBody" placeholder="写点什么……"></textarea><!--正文：与信纸同色、无边框，内容多了自己滚-->
         <div class="letterPaperFoot">
             <div id="letterWriteSignature" class="letterSignature"></div><!--落款：user 名 + 日期-->
-            <button id="letterSendBtn" class="iconOnlyBtn" type="button" aria-label="寄出"><span class="btnIcon" data-icon="feather"></span></button><!--寄出-->
+            <button id="letterSendBtn" class="iconOnlyBtn letterFeatherBtn" type="button" aria-label="寄出"><span class="btnIcon" data-icon="feather"></span></button><!--寄出-->
         </div>
     </div>
 </div>
@@ -2156,7 +2209,7 @@
         <div id="letterReadHead" class="letterPaperHead"></div>
         <div id="letterReadBody" class="letterReadBody"></div>
         <div class="letterPaperFoot">
-            <button id="letterReplyBtn" class="iconOnlyBtn" type="button" aria-label="回信"><span class="btnIcon" data-icon="feather"></span></button><!--2.57.3 回信：只在收到的信、且还没回过时显示-->
+            <button id="letterReplyBtn" class="iconOnlyBtn letterFeatherBtn" type="button" aria-label="回信"><span class="btnIcon" data-icon="feather"></span></button><!--2.57.3 回信：只在收到的信、且还没回过时显示-->
             <div id="letterReadSignature" class="letterSignature"></div>
         </div>
     </div>
@@ -3573,6 +3626,10 @@ function buildLetterCard(letter){
         + (letter.direction === "received" ? " received" : "")
         + (letter.status === "replied" ? " replied" : "");
 
+    const flapEdge = document.createElement("span");
+    flapEdge.className = "letterFlapEdge";//封盖描边：垫在下面的同形三角，只露出斜边
+    card.appendChild(flapEdge);
+
     const flap = document.createElement("span");
     flap.className = "letterFlap";//封盖：顶点在高 1/3、宽 1/2 处
     card.appendChild(flap);
@@ -3671,9 +3728,9 @@ function openLetterWrite(){
     document.getElementById("letterWriteSignature").textContent = displayNameOf("user") + "\n" + mailboxDateFull(mailboxTodayKey());
     document.getElementById("letterWriteBody").value = "";
     document.getElementById("letterWriteBody").placeholder = "写点什么……";
-    const quote = document.getElementById("letterWriteQuote");
-    quote.textContent = "";
-    quote.style.display = "none";//寄信不显示来信
+    document.getElementById("letterWriteQuoteTitle").textContent = "";
+    document.getElementById("letterWriteQuoteBody").textContent = "";
+    document.getElementById("letterWriteModal").classList.remove("replyMode");//寄信模式：不显示来信区，致 peer：在最上方
     document.getElementById("letterWriteModal").classList.add("show");
 }
 //回信：复用同一张信纸，上半部分显示 peer 这封来信，下半部分是回信输入
@@ -3688,9 +3745,10 @@ function openLetterReply(letterId){
     document.getElementById("letterWriteSignature").textContent = displayNameOf("user") + "\n" + mailboxDateFull(mailboxTodayKey());
     document.getElementById("letterWriteBody").value = "";
     document.getElementById("letterWriteBody").placeholder = "写回信……";
-    const quote = document.getElementById("letterWriteQuote");
-    quote.textContent = target.body || "";//上半部分：peer 这封来信，可内部滚动
-    quote.style.display = "block";
+    //上半部分：标题「peer 的来信」+ 来信正文；「致 peer：」由 CSS 排到下半部分开头
+    document.getElementById("letterWriteQuoteTitle").textContent = displayNameOf("peer") + " 的来信";
+    document.getElementById("letterWriteQuoteBody").textContent = target.body || "";
+    document.getElementById("letterWriteModal").classList.add("replyMode");
     document.getElementById("letterWriteModal").classList.add("show");
 }
 function closeLetterWrite(){
