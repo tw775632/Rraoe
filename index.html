@@ -87,6 +87,9 @@
                 --letter-ink: #4a4a4a;
                 --letter-muted: #9a9a9a;
                 --letter-status-bg: #fafafa;
+                --letter-indent: 2em;          /* 2.57.3 信件正文首行缩进 */
+                --letter-quote-size: 12.5px;   /* 回信弹窗里来信的字号，比正文 14px 略小 */
+                --letter-quote-color: #6f6f6f;
             }
             /* 全局顶部留白 + 分隔线：所有页面共用一条，避免每页各写一份 */
             #topSpacer {
@@ -598,7 +601,10 @@
                 row-gap: 4px;
             }
             .calDay {
+                width: 38px;             /* 宽高相等，今天才是正圆（原来只有 height，宽度被网格拉成椭圆） */
                 height: 38px;
+                box-sizing: border-box;  /* 边框算在 38 内，宽高仍然相等 */
+                justify-self: center;    /* 网格里居中，不再横向拉伸 */
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -1557,6 +1563,22 @@
                 overflow-y: auto;
                 padding: var(--ui-pad);
             }
+            /* 临时测试按钮，正式版删除：单独一行、虚线浅色，不干扰正常界面 */
+            #mailboxTestRow {
+                flex: 0 0 auto;
+                display: flex;
+                gap: 6px;
+                padding: 6px 10px 0;
+            }
+            .mailTestBtn {
+                padding: 3px 8px;
+                border: 1px dashed #ccc;
+                border-radius: 4px;
+                background: #fafafa;
+                font-size: 11px;
+                color: #999;
+                cursor: pointer;
+            }
             .mailMonth {
                 margin-bottom: 10px;
             }
@@ -1697,6 +1719,38 @@
                 color: #7a7a7a;
                 font-size: 12px;
             }
+            /* 2.57.3 回信正文块：与自己的正文之间用虚线分隔，只显示正文，不再列字卡/塔罗 */
+            .letterReplyBlock {
+                margin-top: 10px;
+                padding-top: 8px;
+                border-top: 1px dashed var(--letter-paper-border);
+            }
+            .letterReplyTitle {
+                margin-bottom: 2px;
+                font-size: 12px;
+                color: var(--letter-muted);
+            }
+            /* 信件正文统一首行缩进：每段单独一个块，text-indent 才作用在段首 */
+            .letterText {
+                text-indent: var(--letter-indent);
+                white-space: pre-wrap;
+                word-break: break-word;
+            }
+            /* 回信弹窗上半部分：暂存 peer 这封来信，字号比正文小一档，可内部滚动 */
+            .letterWriteQuote {
+                flex: 0 0 auto;
+                max-height: 38%;
+                overflow-y: auto;
+                margin-bottom: 6px;
+                padding-bottom: 8px;
+                border-bottom: 1px dashed var(--letter-paper-border);
+                font-size: var(--letter-quote-size);
+                line-height: 1.8;
+                color: var(--letter-quote-color);
+                text-indent: var(--letter-indent);
+                white-space: pre-wrap;  /* 来信里的真实换行原样保留 */
+                word-break: break-word;
+            }
             .letterPaperFoot {
                 flex: 0 0 auto;
                 display: flex;
@@ -1826,6 +1880,11 @@
         </div>
     </div>
     <div id="mailboxStatus"></div><!--状态行：寄出侧今天已寄出才显示；收到侧按状态显示-->
+    <div id="mailboxTestRow"><!--临时测试按钮，正式版删除：来信 / 回信 / 留言各一个-->
+        <button id="testLetterArriveBtn" class="mailTestBtn" type="button">临时·来信</button>
+        <button id="testLetterReplyBtn" class="mailTestBtn" type="button">临时·回信</button>
+        <button id="testLetterFollowUpBtn" class="mailTestBtn" type="button">临时·留言</button>
+    </div>
     <div id="mailboxList"></div><!--信封卡片：由 renderMailboxList 生成，按月分组-->
 </div>
 
@@ -2082,6 +2141,7 @@
     <div class="letterPaper">
         <button id="letterWriteCloseBtn" class="iconOnlyBtn letterCloseBtn" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button><!--关闭：不寄出-->
         <div id="letterWriteHead" class="letterPaperHead"></div><!--抬头：致 {peer 名}：-->
+        <div id="letterWriteQuote" class="letterWriteQuote"></div><!--2.57.3 回信时显示 peer 这封来信；寄信时隐藏-->
         <textarea id="letterWriteBody" class="letterWriteBody" placeholder="写点什么……"></textarea><!--正文：与信纸同色、无边框，内容多了自己滚-->
         <div class="letterPaperFoot">
             <div id="letterWriteSignature" class="letterSignature"></div><!--落款：user 名 + 日期-->
@@ -2096,6 +2156,7 @@
         <div id="letterReadHead" class="letterPaperHead"></div>
         <div id="letterReadBody" class="letterReadBody"></div>
         <div class="letterPaperFoot">
+            <button id="letterReplyBtn" class="iconOnlyBtn" type="button" aria-label="回信"><span class="btnIcon" data-icon="feather"></span></button><!--2.57.3 回信：只在收到的信、且还没回过时显示-->
             <div id="letterReadSignature" class="letterSignature"></div>
         </div>
     </div>
@@ -2121,7 +2182,7 @@ function hydrateIcons(root){
 }
 
 //图标自检：只写控制台，不弹窗、不改界面，生产环境也保留，方便自查
-const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn","chatHistoryEntryBtn","chatHistoryBackBtn","chatHistoryMonthBtn","quoteCancelBtn","mailboxBackBtn","letterSendBtn","letterWriteCloseBtn","letterReadCloseBtn"];
+const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn","chatHistoryEntryBtn","chatHistoryBackBtn","chatHistoryMonthBtn","quoteCancelBtn","mailboxBackBtn","letterSendBtn","letterWriteCloseBtn","letterReadCloseBtn","letterReplyBtn"];
 //把图标所在的按钮描述成 #id 或 button.class，方便定位
 function iconHost(el){
     const btn = el.closest("button");
@@ -3209,25 +3270,293 @@ function isMonthExpanded(side, monthKey){
     }
     return monthKey === mailboxMonthOf(mailboxTodayKey());
 }
+
+// ===== 2.57.2 peer 回信 + 2.57.3 每日来信 / 回信 / 留言 =====
+//数量与分隔符集中在这里，以后增删只动这几个常量
+const LETTER_REPLY_MIN_HOURS = 18;//回信最快：寄出后 18 小时
+const LETTER_REPLY_MAX_HOURS = 24;//回信最慢：寄出后 24 小时
+const LETTER_CARD_COUNT = { min: 8, max: 12 };//收信/回信的字卡张数
+const LETTER_TAROT_COUNT = { min: 0, max: 3 };//收信/回信夹的塔罗张数
+const LETTER_FOLLOWUP_CARD_COUNT = { min: 6, max: 10 };//留言比信短一些
+const LETTER_FOLLOWUP_MIN_HOURS = 8;//留言最快：回信后 8 小时
+const LETTER_FOLLOWUP_MAX_HOURS = 12;//留言最慢：回信后 12 小时
+const LETTER_BACKFILL_MAX_DAYS = 90;//补每日来信的上限，避免异常数据一次补太多
+const LETTER_SEPARATORS = ["。", "，", "？", "！", "……", " "];//元素之间的分隔符
+const LETTER_ENDINGS = ["。", "！", "……"];//收尾符
+const LETTER_BREAK_EVERY = { min: 2, max: 4 };//每 2–4 张字卡换一行（塔罗不计数）
+const LETTER_EMPTY_REPLY = "这次没攒下什么新话，但我一直在想你。";//字卡库为空时的兜底句
+
+//数组原地洗牌：抽字卡、打乱混排都用它
+function shuffleInPlace(list){
+    for(let i = list.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = list[i];
+        list[i] = list[j];
+        list[j] = tmp;
+    }
+    return list;
+}
+function pickRandomItem(list){
+    return list[Math.floor(Math.random() * list.length)];
+}
+//回信时间：寄出后 18–24 小时之间的随机点，毫秒
+function letterReplyDelayMs(){
+    const hours = LETTER_REPLY_MIN_HOURS + Math.random() * (LETTER_REPLY_MAX_HOURS - LETTER_REPLY_MIN_HOURS);
+    return Math.round(hours * 3600 * 1000);
+}
+//留言时间：回信后 8–12 小时之间的随机点，毫秒
+function letterFollowUpDelayMs(){
+    const hours = LETTER_FOLLOWUP_MIN_HOURS + Math.random() * (LETTER_FOLLOWUP_MAX_HOURS - LETTER_FOLLOWUP_MIN_HOURS);
+    return Math.round(hours * 3600 * 1000);
+}
+//字卡池：整个字卡库（所有类型、所有分组），同一个词只算一张
+function letterCardPool(){
+    const seen = {};
+    const pool = [];
+    wordGroups.forEach(function(group){
+        (group.words || []).forEach(function(word){
+            if(typeof word !== "string") return;
+            const text = word.trim();
+            if(text === "" || seen[text]) return;
+            seen[text] = true;
+            pool.push(text);
+        });
+    });
+    return pool;
+}
+//抽字卡：只存正面文字，背面先留空字段，以后有背面内容直接填
+function pickLetterCards(count){
+    const pool = shuffleInPlace(letterCardPool());
+    return pool.slice(0, Math.min(count, pool.length)).map(function(text){
+        return { front: text, back: "" };
+    });
+}
+//抽塔罗：牌库为空就返回空数组；正文用「牌名 · 正/逆位」快照，结构里也留一份
+function pickLetterTarots(count){
+    if(typeof tarotDeck === "undefined" || !Array.isArray(tarotDeck) || tarotDeck.length === 0){
+        return [];
+    }
+    const pool = shuffleInPlace(tarotDeck.slice());
+    return pool.slice(0, Math.min(count, pool.length)).map(function(card){
+        const name = (card && card.name) ? card.name : String(card);
+        const position = Math.random() < 0.5 ? "正位" : "逆位";
+        return { name: name, position: position, text: name + " · " + position };
+    });
+}
+//把元素用随机分隔符串起来：每个间隔单独抽一个，读起来更有语气变化；
+//每攒够 2–4 张字卡就换成真实换行，塔罗只跟着混排、不参与计数
+function joinWithSeparators(items){
+    if(items.length === 0) return "";
+    let text = items[0].text;
+    let cardsSinceBreak = items[0].kind === "card" ? 1 : 0;
+    let nextBreak = randomInt(LETTER_BREAK_EVERY.min, LETTER_BREAK_EVERY.max);
+    for(let i = 1; i < items.length; i++){
+        let sep;
+        if(cardsSinceBreak >= nextBreak){
+            sep = "\n";//真实换行符，渲染时按段落保留
+            cardsSinceBreak = 0;
+            nextBreak = randomInt(LETTER_BREAK_EVERY.min, LETTER_BREAK_EVERY.max);
+        }else{
+            sep = pickRandomItem(LETTER_SEPARATORS);
+        }
+        text += sep + items[i].text;
+        if(items[i].kind === "card") cardsSinceBreak++;
+    }
+    return text;
+}
+//回信拼装：挑字卡 / 挑塔罗 / 随机混排 / 插分隔符与换行；张数区间可传参（收信 8–12、留言 6–10）
+function buildLetterBody(options){
+    const opt = options || {};
+    const cardMin = typeof opt.cardMin === "number" ? opt.cardMin : LETTER_CARD_COUNT.min;
+    const cardMax = typeof opt.cardMax === "number" ? opt.cardMax : LETTER_CARD_COUNT.max;
+    const tarotMin = typeof opt.tarotMin === "number" ? opt.tarotMin : LETTER_TAROT_COUNT.min;
+    const tarotMax = typeof opt.tarotMax === "number" ? opt.tarotMax : LETTER_TAROT_COUNT.max;
+
+    const cards = pickLetterCards(randomInt(cardMin, cardMax));
+    const tarots = pickLetterTarots(randomInt(tarotMin, tarotMax));
+
+    //带上 kind：拼装时才知道哪几项是字卡，用来决定换行
+    const items = cards.map(function(card){ return { kind: "card", text: card.front }; })
+        .concat(tarots.map(function(tarot){ return { kind: "tarot", text: tarot.text }; }));
+    shuffleInPlace(items);
+
+    let text;
+    if(cards.length === 0){
+        //字卡库为空：至少给一句完整的话；有塔罗就接在后面，不出现空信
+        text = LETTER_EMPTY_REPLY;
+        if(items.length > 0){
+            text += pickRandomItem(LETTER_SEPARATORS) + joinWithSeparators(items) + pickRandomItem(LETTER_ENDINGS);
+        }
+    }else{
+        text = joinWithSeparators(items) + pickRandomItem(LETTER_ENDINGS);
+    }
+    return { text: text, cards: cards, tarots: tarots };
+}
+//到点结算回信：只处理「已寄出未回信」且 replyAt 已过的信；结算后 status 变 replied，刷新不会重复生成
+async function settleLetters(){
+    const now = Date.now();
+    let changed = false;
+    lettersData.forEach(function(letter){
+        if(letter.direction !== "sent") return;
+        if(letter.status === "replied") return;//已经回过：幂等，永不再生成
+        if(!letter.replyAt || letter.replyAt > now) return;//还没到点
+        const built = buildLetterBody();
+        letter.reply = built.text;
+        letter.replyCards = built.cards;
+        letter.replyTarots = built.tarots;
+        letter.status = "replied";
+        letter.repliedAt = now;
+        changed = true;
+    });
+    if(changed){
+        await saveLetters();//多条一起结算也只落一次库
+    }
+    return changed;
+}
+//YYYY-MM-DD → Date（本地零点），补每日来信时逐日推进用
+function mailboxParseKey(key){
+    const parts = String(key || "").split("-");
+    if(parts.length !== 3) return null;
+    return new Date(+parts[0], (+parts[1]) - 1, +parts[2]);
+}
+//2.57.3 每日来信：从已有记录里最早的一天补到今天，缺哪天补哪天；一封都没有就只补今天
+async function ensureDailyLetters(){
+    const todayKey = mailboxTodayKey();
+    let earliest = todayKey;
+    const have = {};
+    lettersData.forEach(function(letter){
+        if(typeof letter.date !== "string" || letter.date.length !== 10) return;
+        if(letter.date < earliest) earliest = letter.date;//字符序即日期序
+        if(letter.direction === "received"){
+            have[letter.date] = true;//这天已经有来信
+        }
+    });
+    const end = mailboxParseKey(todayKey);
+    let cursor = mailboxParseKey(earliest);
+    if(!end || !cursor) return false;
+
+    const missing = [];
+    while(cursor.getTime() <= end.getTime()){
+        const key = mailboxDateKey(cursor);
+        if(!have[key]) missing.push(key);
+        cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
+    }
+    if(missing.length === 0) return false;
+
+    //异常数据兜底：一次最多补 LETTER_BACKFILL_MAX_DAYS 天，取最近的那些天
+    const list = missing.slice(Math.max(0, missing.length - LETTER_BACKFILL_MAX_DAYS));
+    list.forEach(function(key){
+        const built = buildLetterBody();//收信：8–12 张字卡 + 0–3 张塔罗
+        lettersData.push({
+            id: "R" + key,                       //每天一封：id 直接用日期键，天然去重
+            direction: "received",
+            body: built.text,                    //peer 这封来信的展示文本
+            bodyCards: built.cards,              //来信字卡结构化数据：[{ front, back }]
+            bodyTarots: built.tarots,            //来信塔罗结构化数据：[{ name, position, text }]
+            toName: displayNameOf("user"),       //抬头：致 user
+            fromName: displayNameOf("peer"),     //落款：peer
+            date: key,
+            status: "received",                  //received 收到未回 / replied 已回信
+            userReply: "",                       //user 的回信文本
+            replySentAt: 0,                      //回信时间
+            followUpAt: 0,                       //留言到点时间（回信后才定）
+            followUp: "",                        //peer 的留言文本
+            followUpCards: [],                   //留言字卡结构化数据
+            followUpTarots: [],                  //留言塔罗结构化数据
+            createdAt: mailboxParseKey(key).getTime() + 9 * 3600 * 1000,//当天上午九点，排序用
+        });
+    });
+    await saveLetters();
+    return true;
+}
+//到点结算留言：只处理「已回信」「还没留言」且 followUpAt 已过的信；生成后 followUp 有值，刷新不会重复
+async function settleFollowUps(){
+    const now = Date.now();
+    let changed = false;
+    lettersData.forEach(function(letter){
+        if(letter.direction !== "received") return;
+        if(letter.status !== "replied") return;//没回信就没有留言
+        if(letter.followUp) return;//已经生成过：幂等
+        if(!letter.followUpAt || letter.followUpAt > now) return;//还没到点
+        const built = buildLetterBody({
+            cardMin: LETTER_FOLLOWUP_CARD_COUNT.min,
+            cardMax: LETTER_FOLLOWUP_CARD_COUNT.max,
+        });
+        letter.followUp = built.text;
+        letter.followUpCards = built.cards;
+        letter.followUpTarots = built.tarots;
+        changed = true;
+    });
+    if(changed){
+        await saveLetters();//多条一起结算也只落一次库
+    }
+    return changed;
+}
+//今天收到的信（没有就返回 null）
+function todayReceivedLetter(){
+    const today = mailboxTodayKey();
+    return lettersData.find(function(letter){
+        return letter.direction === "received" && letter.date === today;
+    }) || null;
+}
+//今天寄出的那封信（没有就返回 null）
+function todaySentLetter(){
+    const today = mailboxTodayKey();
+    return lettersData.find(function(letter){
+        return letter.direction === "sent" && letter.date === today;
+    }) || null;
+}
+//信件正文按换行拆成段落：每段一个块，text-indent 才会对每段生效
+function renderLetterParagraphs(container, text){
+    String(text || "").split("\n").forEach(function(line){
+        const p = document.createElement("div");
+        p.className = "letterText";
+        p.textContent = line === "" ? "\u00A0" : line;//空行也占一行高度
+        container.appendChild(p);
+    });
+}
+//读信弹窗里的一块：标题 + 正文（不列字卡/塔罗，不加统计行）
+function appendLetterBlock(container, title, text){
+    const block = document.createElement("div");
+    block.className = "letterReplyBlock";
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "letterReplyTitle";
+    titleEl.textContent = title;
+    block.appendChild(titleEl);
+
+    renderLetterParagraphs(block, text);
+    container.appendChild(block);
+}
+
 function renderMailboxTabs(){
     document.querySelectorAll(".mailboxTab").forEach(function(tab){
         tab.classList.toggle("active", tab.dataset.side === mailboxSide);
     });
 }
-//状态行文案：寄出侧今天已寄出才显示；收到侧按最新一封信的状态四选一
+//状态行文案：寄出侧今天已寄出才显示；收到侧只看「今天这封」，四态互斥
 function mailboxStatusText(){
+    const peerName = displayNameOf("peer");
     if(mailboxSide === "sent"){
-        return hasSentLetterToday() ? "今天已经寄出信了，等待 " + displayNameOf("peer") + " 回信" : "";
+        const today = todaySentLetter();
+        if(!today) return "";//今天还没寄：不占这一行
+        if(today.status === "replied"){
+            return peerName + " 已经回信了，去读读看";
+        }
+        return "今天已经寄出信了，等待 " + peerName + " 回信";
     }
-    const received = lettersOfSide("received");
-    if(received.length === 0){
-        return displayNameOf("peer") + " 的信件还在路上";//本版没有来信数据，保持默认
+    //收到侧判定顺序：有没有今天来信 → 有没有回过 → 留言到没到，三者互斥
+    const todayLetter = todayReceivedLetter();
+    if(!todayLetter){
+        return peerName + " 的信件还在路上";//① 今天还没有来信
     }
-    const latest = received[0];
-    if(latest.status !== "replied"){
-        return displayNameOf("peer") + " 的信已经寄到，等待你回信";
+    if(todayLetter.status !== "replied"){
+        return peerName + " 的信已经寄到，等待你回信";//② 来信已到、尚未回信
     }
-    return latest.reply ? displayNameOf("peer") + " 已留言，期待明天给你的信件" : displayNameOf("peer") + " 已收到你的回信，正在给你留言";
+    if(!todayLetter.followUp){
+        return peerName + " 已收到你的回信，正在给你留言";//③ 已回信、留言还没到
+    }
+    return peerName + " 已留言，期待明天给你的信件";//④ 留言已到
 }
 function renderMailboxStatus(){
     const bar = document.getElementById("mailboxStatus");
@@ -3321,6 +3650,9 @@ function renderMailboxList(){
 }
 async function renderMailbox(){
     await loadLettersOnce();
+    await ensureDailyLetters();//1. 先补上缺的每日来信
+    await settleLetters();      //2. 再结算到点的 peer 回信
+    await settleFollowUps();    //3. 最后结算到点的 peer 留言
     renderMailboxTabs();
     renderMailboxStatus();
     renderMailboxList();
@@ -3330,10 +3662,35 @@ async function renderMailbox(){
     }
 }
 //写信弹窗：抬头与落款每次按当前称呼和本地日期重填
+let letterWriteMode = "send";//send 寄信 / reply 回信
+let letterReplyTargetId = "";//回信的目标（收到的信 id）
 function openLetterWrite(){
+    letterWriteMode = "send";
+    letterReplyTargetId = "";
     document.getElementById("letterWriteHead").textContent = "致 " + displayNameOf("peer") + "：";
     document.getElementById("letterWriteSignature").textContent = displayNameOf("user") + "\n" + mailboxDateFull(mailboxTodayKey());
     document.getElementById("letterWriteBody").value = "";
+    document.getElementById("letterWriteBody").placeholder = "写点什么……";
+    const quote = document.getElementById("letterWriteQuote");
+    quote.textContent = "";
+    quote.style.display = "none";//寄信不显示来信
+    document.getElementById("letterWriteModal").classList.add("show");
+}
+//回信：复用同一张信纸，上半部分显示 peer 这封来信，下半部分是回信输入
+function openLetterReply(letterId){
+    const target = lettersData.find(function(letter){ return letter.id === letterId; });
+    if(!target || target.direction !== "received" || target.status === "replied"){
+        return;//只能回「收到且还没回」的信
+    }
+    letterWriteMode = "reply";
+    letterReplyTargetId = letterId;
+    document.getElementById("letterWriteHead").textContent = "致 " + displayNameOf("peer") + "：";
+    document.getElementById("letterWriteSignature").textContent = displayNameOf("user") + "\n" + mailboxDateFull(mailboxTodayKey());
+    document.getElementById("letterWriteBody").value = "";
+    document.getElementById("letterWriteBody").placeholder = "写回信……";
+    const quote = document.getElementById("letterWriteQuote");
+    quote.textContent = target.body || "";//上半部分：peer 这封来信，可内部滚动
+    quote.style.display = "block";
     document.getElementById("letterWriteModal").classList.add("show");
 }
 function closeLetterWrite(){
@@ -3353,6 +3710,7 @@ async function sendLetter(){
         return;
     }
     const todayKey = mailboxTodayKey();
+    const now = Date.now();
     lettersData.push({
         id: "L" + Date.now(),          //够用的唯一键：本地单机，不会有并发
         direction: "sent",
@@ -3361,9 +3719,12 @@ async function sendLetter(){
         fromName: displayNameOf("user"),//落款名
         date: todayKey,                 //本地日期键，判断当天是否已写靠它
         status: "sent",                 //sent 已寄出未回信 / replied 已收到回信
-        reply: "",                      //回信内容：2.57.2 填
-        replyCards: [],                 //回信字卡占位：2.57.2 填
-        createdAt: Date.now(),
+        replyAt: now + letterReplyDelayMs(),//回信时间：寄出后 18–24 小时，进信箱时对比当前时间结算
+        repliedAt: 0,                   //实际结算时间
+        reply: "",                      //回信展示文本
+        replyCards: [],                 //回信字卡结构化数据：[{ front, back }]
+        replyTarots: [],                //回信塔罗结构化数据：[{ name, position, text }]
+        createdAt: now,
     });
     await saveLetters();
     mailboxExpanded["sent|" + mailboxMonthOf(todayKey)] = true;//刚寄出的月份展开
@@ -3372,8 +3733,45 @@ async function sendLetter(){
     mailboxSide = "sent";
     renderMailbox();//状态行更新、列表顶部出现这封新信
 }
-//读信弹窗：抬头 / 引用（有就显示）/ 正文 / 字卡占位 / 落款与日期
+//回信提交：写 userReply / replySentAt，状态转 replied，并定好 8–12 小时后的留言
+async function sendLetterReply(){
+    const target = lettersData.find(function(letter){ return letter.id === letterReplyTargetId; });
+    if(!target || target.direction !== "received" || target.status === "replied"){
+        closeLetterWrite();
+        return;
+    }
+    const bodyInput = document.getElementById("letterWriteBody");
+    const body = bodyInput.value.trim();
+    if(body === ""){
+        alert("还没写内容");
+        return;
+    }
+    const now = Date.now();
+    target.userReply = body;
+    target.replySentAt = now;
+    target.status = "replied";//心形由绿转红：回信已发出（留言还没到也红）
+    target.followUpAt = now + letterFollowUpDelayMs();//留言到点时间：回信后 8–12 小时
+    target.followUp = "";
+    target.followUpCards = [];
+    target.followUpTarots = [];
+    await saveLetters();
+    bodyInput.value = "";
+    closeLetterWrite();
+    mailboxSide = "received";
+    renderMailbox();
+}
+//寄出按钮：按当前模式分发到寄信或回信
+async function submitLetter(){
+    if(letterWriteMode === "reply"){
+        await sendLetterReply();
+    }else{
+        await sendLetter();
+    }
+}
+//读信弹窗：抬头 / 引用（有就显示）/ 正文 / 「我的回信」/「peer 的留言」/ 落款与日期
+let letterReadId = "";//当前打开的这封信，供「回信」按钮用
 function openLetterRead(letter){
+    letterReadId = letter.id;
     const head = document.getElementById("letterReadHead");
     head.textContent = "致 " + (letter.toName || displayNameOf("peer")) + "：";
 
@@ -3385,17 +3783,25 @@ function openLetterRead(letter){
         quote.textContent = (letter.quote.name ? letter.quote.name + "：" : "") + letter.quote.text;
         body.appendChild(quote);
     }
-    const text = document.createElement("div");
-    text.textContent = letter.body || "";
-    body.appendChild(text);
-    if(Array.isArray(letter.replyCards) && letter.replyCards.length){//回信字卡：本版为空，来了按行显示
-        letter.replyCards.forEach(function(card){
-            const line = document.createElement("div");
-            line.className = "letterQuote";
-            line.textContent = typeof card === "string" ? card : (card.text || "");
-            body.appendChild(line);
-        });
+    renderLetterParagraphs(body, letter.body);//信件正文：按段缩进
+
+    if(letter.direction === "sent"){
+        if(letter.reply){//2.57.2 peer 的回信
+            appendLetterBlock(body, (letter.toName || displayNameOf("peer")) + " 的回信", letter.reply);
+        }
+    }else{
+        if(letter.userReply){//2.57.3 我的回信
+            appendLetterBlock(body, "我的回信", letter.userReply);
+        }
+        if(letter.followUp){//2.57.3 peer 的留言
+            appendLetterBlock(body, (letter.fromName || displayNameOf("peer")) + " 的留言", letter.followUp);
+        }
     }
+
+    //回信入口：只在「收到的信」且还没回过时出现
+    const replyBtn = document.getElementById("letterReplyBtn");
+    const canReply = letter.direction === "received" && letter.status !== "replied";
+    replyBtn.style.display = canReply ? "inline-flex" : "none";
 
     document.getElementById("letterReadSignature").textContent = (letter.fromName || "") + "\n" + mailboxDateFull(letter.date);
     document.getElementById("letterReadModal").classList.add("show");
@@ -3414,10 +3820,58 @@ document.querySelectorAll(".mailboxTab").forEach(function(tab){
     });
 });
 document.getElementById("letterWriteCloseBtn").addEventListener("click", closeLetterWrite);
-document.getElementById("letterSendBtn").addEventListener("click", sendLetter);
+document.getElementById("letterSendBtn").addEventListener("click", submitLetter);
 document.getElementById("letterReadCloseBtn").addEventListener("click", closeLetterRead);
 document.getElementById("letterReadModal").addEventListener("click",function(event){
     if(event.target === this) closeLetterRead();//点遮罩关闭读信弹窗
+});
+//回信入口：先收起读信弹窗，再拉起信纸，避免两个弹窗叠着
+document.getElementById("letterReplyBtn").addEventListener("click",function(){
+    const id = letterReadId;
+    closeLetterRead();
+    openLetterReply(id);
+});
+
+// ===== 临时测试按钮，正式版删除：不等到点也能看到来信/回信/留言 =====
+document.getElementById("testLetterArriveBtn").addEventListener("click",async function(){
+    const today = todayReceivedLetter();
+    if(today){//今天已有来信：先删掉再补一封，方便反复测
+        lettersData = lettersData.filter(function(letter){ return letter.id !== today.id; });
+        await saveLetters();
+    }
+    await ensureDailyLetters();
+    mailboxSide = "received";
+    renderMailboxTabs();
+    renderMailboxStatus();
+    renderMailboxList();//不整页 renderMailbox，免得弹写信窗
+});
+document.getElementById("testLetterReplyBtn").addEventListener("click",async function(){
+    const pending = lettersOfSide("sent").find(function(letter){ return letter.status !== "replied"; });
+    if(!pending){
+        alert("还没有待回信的寄出信");
+        return;
+    }
+    pending.replyAt = Date.now() - 1000;//把回信时间拨到过去
+    await saveLetters();
+    await settleLetters();
+    mailboxSide = "sent";
+    renderMailboxTabs();
+    renderMailboxStatus();
+    renderMailboxList();
+});
+document.getElementById("testLetterFollowUpBtn").addEventListener("click",async function(){
+    const waiting = lettersOfSide("received").find(function(letter){ return letter.status === "replied" && !letter.followUp; });
+    if(!waiting){
+        alert("还没有等留言的来信");
+        return;
+    }
+    waiting.followUpAt = Date.now() - 1000;//把留言时间拨到过去
+    await saveLetters();
+    await settleFollowUps();
+    mailboxSide = "received";
+    renderMailboxTabs();
+    renderMailboxStatus();
+    renderMailboxList();
 });
 
     document.getElementById("backHomeBtn").addEventListener("click",function(){
