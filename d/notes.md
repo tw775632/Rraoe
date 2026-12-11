@@ -1,7 +1,7 @@
 # 聊天网站项目笔记
 
 ## 当前版本
-2.575 备份完整性：信件进备份 + 导出清单写全 + 启动自检。
+2.581 聊天发图片（2.58 第一小块，只做发送与显示）：上拉栏「图片」功能键 + 压缩进 media + 图片消息独立块显示 + 长按引用。
 - 已发布：2.32（底栏、设置页、重复判断、按行新增）、2.33（单张移动分组 + 未分组刷新修复）、2.331（导入字卡 + 统计弹窗）、2.332（导出文件名带日期）、2.34（分组区改造 + 删除测试字卡）、2.35（查找、结果跳转高亮、字卡编辑、进聊天页滚到底）、2.36（多选批量删除与批量分组）、2.41（设置页三标签 + peer 回复节奏设置）、2.52（多行输入 + 微信式气泡 + 塔罗卡片 + 长按注释）、2.54（图标体系与界面外壳）、2.55（消息时间戳 + 视觉微调 + 查找聊天记录与月历）、2.56（引用功能：user 引用 + peer 随机引用）、2.57（信箱：寄信、每日来信、peer 回信与留言）。
 - 已完成：2.37（collections 全面带类型：去重、分组管理/排序/删除、导入导出都按类型；每个类型独立“未分组”；顶部类型切换条）、2.371（导入全部数据成功后的统计弹窗，预留其他类型/日记/图片的展示结构）。
 - 版本规则：目标功能全部完成且没有已知 bug，才算发布；多冒出来的功能记为更小一级（如 2.331）。没达标的版本只算“进行中”，不提交发布。
@@ -19,7 +19,7 @@
 - media 结构：数组存在键 `all` 下，每条 `{ id, kind, mime, data, createdAt }`；`kind` 为 `image` / `sticker` / `avatar`
 - IndexedDB 版本：6（2.58 加 media 仓库；2.574 修复升到 6，让卡在 5 但缺 media 的老库补建；每次升版本只补建缺失仓库，老库升级不动原有数据）
 - 键都是 `all`
-- 消息结构：`{ who, text, time }`，塔罗消息额外有 `type: "tarotCard"`、`cardName`、`position`、`note`；注释可带 `noteHidden: true` 表示临时隐藏；引用消息额外有 `quote: { text, name }` 快照
+- 消息结构：`{ who, text, time }`，塔罗消息额外有 `type: "tarotCard"`、`cardName`、`position`、`note`；图片消息有 `type: "image"`、`mediaId`、`width`、`height`（2.581，图片本体在 media 仓库，消息里不写 dataURL）；注释可带 `noteHidden: true` 表示临时隐藏；引用消息额外有 `quote: { text, name }` 快照
 - 信件结构：`{ id, direction: "sent"|"received", body, toName, fromName, date, status, createdAt }`，寄出侧另有 `replyAt / repliedAt / reply / replyCards / replyTarots`，收到侧另有 `bodyCards / bodyTarots / userReply / replySentAt / followUpAt / followUp / followUpCards / followUpTarots`；`date` 是本地日期 `YYYY-MM-DD`，每日来信的 `id` 用 `"R" + 日期` 天然去重
 
 ## 已完成功能
@@ -124,6 +124,13 @@
 - 2.575 信件进备份：`loadLettersOnce()` 在启动时读一次（不用进信箱页），`exportAllData()` / `exportAllDataLite()` 改成 async 且导出前先 `await loadLettersOnce()`；once 标记保证已读过就直接返回、不重复读
 - 2.575 导出清单写全：`exportContentList` 改为「字卡与分组 / 聊天记录（含注释 / 塔罗 / 引用）/ 设置与称呼备注 / 信箱信件 / 图片、表情包与头像」；设置页轻量按钮下与导出弹窗底部各加一句「轻量化导出不含图片、表情包与头像」
 - 2.575 启动自检：`BACKUP_STORES` 白名单常量（仓库名 → 备份键，`lite:false` 表示轻量化整仓排除，目前只有 media）+ `checkBackupCoverage()`，在 `openDB()` 之后跑；库里有、白名单没有的仓库用 `console.warn("[备份自检] 仓库「X」不会进备份…")` 点名（当前会报 `diaries`、`images`），都覆盖时输出「[备份自检] 通过」
+- 2.581 上拉栏功能键：`COMPOSER_SHEET_ITEMS` 改成 `{ label, icon, action }`，`initComposerSheet()` 为每项生成「`.composerItemSquare` 方块（白底 / 无描边 / 圆角 12 / `aspect-ratio: 1`）+ `.btnIcon` 图标 + `.composerItemName` 名字」；格子沿用 `#composerSheet` 的四列网格（一行四个、两行共八个），本版只亮第一格「图片」，其余留空不放占位方块；图标走 `data-icon` + `hydrateIcons`
+- 2.581 选图：点「图片」→ `openChatImagePicker()` 先收起上拉栏再点 `#chatImageFileInput`（`accept="image/*"`、不设 multiple、用完清 value）；非图片文件直接忽略
+- 2.581 压缩：`prepareChatImage()` —— 原文件小于 200KB 直接用原图，否则 canvas 重画，长边上限 1600px、JPEG 0.82、保持原比例（只缩不放）；参数在 `CHAT_IMAGE_MAX_EDGE` / `CHAT_IMAGE_QUALITY` / `CHAT_IMAGE_KEEP_BYTES`
+- 2.581 图片消息结构：`{ who:"user", type:"image", mediaId, width, height, time }`，消息里只记 `mediaId` 与宽高，dataURL 存 `media` 仓库（`addMedia(dataUrl, "image")`）
+- 2.581 图片显示：沿用塔罗那套「非文字消息」分支（同一个 `renderMessages`、同一套时间戳 / 日期分隔 / `data-date` 定位），不裹气泡；宽度取 `msg.width`、`height:auto` 保比例，超过 `--msg-max-width` 由 `max-width:100%` 收住，圆角 8px，user 靠右贴自己头像；媒体不在本机时沿用「不在本机」占位提示
+- 2.581 长按与引用：不另写手势，复用 `bindNoteLongPress` / `enterNoteSelection` / `.msgSelected`；`showNoteMenu` 对 `image` / `sticker` 只给「引用」（不做注释）；`msgQuoteText` 对图片返回「[图片]」，引用格式仍是「昵称：[图片]」
+- 2.581 算正常消息：写入 `messages`、带 `time`，日历能按日期定位；发送后自动贴底，并走 `beginUserReplyWindow()`，peer 照现有节奏回复
 
 ## 版本规划
 - 2.2 ✅ 已发布
@@ -151,7 +158,8 @@
 - 2.57 ✅ 已发布：信箱 —— 主页面入口、寄出/收到两页签与按月折叠列表、信封卡片（`clip-path` 封盖 + 心形状态）、信纸写信与读信弹窗、`letters` 仓库（DB v4）、寄出后 18–24 小时 peer 回信、每日来信按天补齐、user 回信后 8–12 小时 peer 留言、收到侧四态状态行
 - 2.574 ✅ 已完成（待提交）：头像并入 media 仓库 —— `kind = "avatar"`、固定 id，幂等迁移 + 迁移前自动完整备份，兼容旧备份导入，完整备份含头像、轻量化仍不含媒体
 - 2.575 ✅ 已完成（待提交）：备份完整性 —— 信件在启动与导出前都会先读库、导出清单写全五项、`BACKUP_STORES` 白名单 + 启动自检点名未覆盖仓库
-- 2.58 待讨论：暂无确定内容，等用户定方向后再拆小版本
+- 2.581 ✅ 已完成（待提交）：聊天发图片 —— 上拉栏「图片」功能键、选图后自动收起、<200KB 不压缩否则 canvas 长边 1600 / JPEG 0.82、图片进 media 仓库消息只存 mediaId 与宽高、图片消息不裹气泡按比例显示、长按只给引用（引用文本「[图片]」）、计入正常消息与日历定位；点击放大留 2.582，翻页与圆点留 2.583
+- 2.58 聊天区图片：2.581 发送与显示 ✅ 已完成（待提交），2.582 点击放大，2.583 上拉栏翻页与圆点指示
 - 2.3x 必做项 ✅ 已完成（2.37）：字卡编辑界面要能容纳 collections 的多类型——字卡库→字卡、塔罗/雷诺曼卡片库→雷诺曼卡片、词典拼字库→词典拼字卡片，以及以后的表情包库等。当前不必全部实现，但界面和数据结构不能写死成只有字卡，要给后续加类型留余地、减少返工；各类型都遵从现有抽卡规则
 - 2.4 设置：peer 回复节奏（2.41 做界面与读写，2.42 接管发送，2.43 做「听 user 说完」）
   - 回复条数：最少发送 / 最多发送加减控件，范围 1–10，默认最少 1、最多 3；一次回复多条，同批不重复
