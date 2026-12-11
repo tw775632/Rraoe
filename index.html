@@ -101,6 +101,10 @@
                 --remark-dialog-bg: #fff;
                 --remark-dialog-border: #e6e6e6;
                 --remark-placeholder: #aaaaaa;
+                /* 2.58 备份提醒弹窗：沿用备注弹窗的白底圆角小对话框 */
+                --backup-dialog-width: 320px;
+                --backup-action-border: var(--icon-red);
+                --backup-action-color: var(--icon-red);
             }
             /* 全局顶部留白 + 分隔线：所有页面共用一条，避免每页各写一份 */
             #topSpacer {
@@ -492,6 +496,51 @@
             #remarkSaveBtn {
                 border-color: var(--icon-red);
                 color: var(--icon-red);
+            }
+            /* 2.58 备份提醒：与备注弹窗同一套白底圆角，标题在上、按钮由配置数组生成 */
+            #backupReminderModal {
+                padding: 24px;
+            }
+            .backupReminderDialog {
+                position: relative;
+                width: 100%;
+                max-width: var(--backup-dialog-width);
+                padding: 18px 16px 16px;
+                box-sizing: border-box;
+                border: 1px solid var(--remark-dialog-border);
+                border-radius: 12px;
+                background: var(--remark-dialog-bg);
+            }
+            #backupReminderCloseBtn {
+                position: absolute;
+                top: 2px;
+                right: 2px;
+                color: var(--ui-muted);
+                background: transparent;  /* 去掉按钮默认灰底与描边，只留 X */
+                border: none;
+                box-shadow: none;
+            }
+            .backupReminderTitle {
+                padding-right: 34px;  /* 给右上角 X 留位置 */
+                font-size: 15px;
+                line-height: 1.5;
+                color: #333;
+            }
+            #backupReminderActions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-top: 16px;
+            }
+            #backupReminderActions .iconTextBtn {
+                flex: 1 1 auto;
+                min-width: 0;  /* 窄屏由 flex 收缩，不撑破弹窗 */
+                min-height: 40px;
+                border: 1px solid var(--backup-action-border);
+                border-radius: 8px;
+                background: #fff;
+                color: var(--backup-action-color);
+                font-size: 14px;
             }
             /* 聊天详情页：先搭结构，外观留给 2.5 */
             #chatDetailPage.active {
@@ -1981,6 +2030,14 @@
     </div>
 </div>
 
+<div id="backupReminderModal" class="modalMask"><!--2.58 备份提醒：进站检查一次，当天备份或关过就不再弹-->
+    <div class="backupReminderDialog">
+        <button id="backupReminderCloseBtn" class="iconOnlyBtn" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button><!--关闭：记下当天，今天不再弹-->
+        <div id="backupReminderTitle" class="backupReminderTitle"></div><!--标题：距上次备份 X 天 / 还没备份过-->
+        <div id="backupReminderActions"></div><!--按钮区：由 BACKUP_REMINDER_ACTIONS 生成-->
+    </div>
+</div>
+
 <div id="mailboxPage" class="page"><!--2.57.1 信箱：寄出/收到两个页签 + 按月分组的信封列表-->
     <div id="mailboxHeader">
         <button id="mailboxBackBtn" class="iconOnlyBtn" type="button" aria-label="返回主页面"><span class="btnIcon" data-icon="arrow-left"></span></button><!--返回主页面-->
@@ -2290,7 +2347,7 @@ function hydrateIcons(root){
 }
 
 //图标自检：只写控制台，不弹窗、不改界面，生产环境也保留，方便自查
-const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","searchToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn","chatHistoryEntryBtn","chatHistoryBackBtn","chatHistoryMonthBtn","quoteCancelBtn","mailboxBackBtn","letterSendBtn","letterWriteCloseBtn","letterReadCloseBtn","letterReplyBtn"];
+const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","searchToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn","chatHistoryEntryBtn","chatHistoryBackBtn","chatHistoryMonthBtn","quoteCancelBtn","mailboxBackBtn","letterSendBtn","letterWriteCloseBtn","letterReadCloseBtn","letterReplyBtn","backupReminderCloseBtn"];
 //把图标所在的按钮描述成 #id 或 button.class，方便定位
 function iconHost(el){
     const btn = el.closest("button");
@@ -4334,6 +4391,8 @@ const defaultSettings = {
     userName:"user",//显示名，数据里的 who 仍然是 user/peer
     peerName:"peer",
     peerRemark:"",//2.58 备注：只用于聊天页顶栏标题，留空就显示「备注区」
+    lastBackupAt:"",//2.58 上次备份的本地日期 YYYY-MM-DD，空表示从没备份过
+    backupReminderDismissedDate:"",//2.58 备份提醒被关掉的本地日期，当天不再弹
 };
 let appSettings = Object.assign({},defaultSettings);
 
@@ -4344,7 +4403,16 @@ let avatarPickWho = null;//点头像后等文件选择的目标
 let nameDialogWho = null;//称呼弹层当前改的是谁
 
 //文字类设置：单独校验，别被数字那套逻辑误伤
-const NAME_SETTING_KEYS = ["userName","peerName","peerRemark"];
+const NAME_SETTING_KEYS = ["userName","peerName","peerRemark","lastBackupAt","backupReminderDismissedDate"];
+
+//日期型设置：只接受 YYYY-MM-DD，其它一律当空（没备份过 / 没关过）
+function normalizeDateKey(raw){
+    if(typeof raw !== "string"){
+        return "";
+    }
+    const trimmed = raw.trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? trimmed : "";
+}
 
 //备注规则：允许为空（清空就是回到「备注区」占位），trim 后最多 20 字
 function normalizeRemark(raw){
@@ -4382,6 +4450,8 @@ function normalizeSettings(saved){
         result.userName = normalizeDisplayName(saved.userName, defaultSettings.userName);
         result.peerName = normalizeDisplayName(saved.peerName, defaultSettings.peerName);
         result.peerRemark = normalizeRemark(saved.peerRemark);//备注可以为空
+        result.lastBackupAt = normalizeDateKey(saved.lastBackupAt);
+        result.backupReminderDismissedDate = normalizeDateKey(saved.backupReminderDismissedDate);
     }
     result.minCount = Math.min(10, Math.max(1, Math.round(result.minCount)));
     result.maxCount = Math.min(10, Math.max(1, Math.round(result.maxCount)));
@@ -5081,6 +5151,9 @@ const savedGroups = await loadData("collections","all");
   //把读出来的消息从重新显示到页面上
 await loadAvatarUrls();//先取回头像，消息里才能直接铺图
 renderMessages();
+if(shouldShowBackupReminder()){//2.58 进站检查一次备份提醒
+    openBackupReminder();
+}
     })();
 
 //“peer 正在输入”提示：位置常量与后缀都集中在这里
@@ -5463,6 +5536,7 @@ function exportAllData() {
     setTimeout(function(){
         URL.revokeObjectURL(url);
     },1000);
+    markBackupDone();//2.58 任何一次「导出全部数据」都算今天备份过
 }
 //导出弹窗列表里要列出的内容
 const exportContentList = [
@@ -5493,6 +5567,119 @@ document.getElementById("exportCancelBtn").addEventListener("click",function() {
 document.getElementById("exportConfirmBtn").addEventListener("click",function() {
     document.getElementById("exportModal").classList.remove("show");
     exportAllData();
+});
+
+//2.58 备份提醒：记下当天已备份（导出全部数据后调用），当天不再提醒
+async function markBackupDone(){
+    const todayKey = mailboxTodayKey();
+    appSettings = normalizeSettings(Object.assign({},appSettings,{
+        lastBackupAt:todayKey,
+        backupReminderDismissedDate:todayKey,//当天已经备份，提醒也没必要再弹
+    }));
+    await saveSettings();
+}
+
+//2.58 备份提醒按钮配置：以后加按钮只往这个数组里加，DOM 由 renderBackupReminderActions 统一生成
+const BACKUP_REMINDER_ACTIONS = [
+    {
+        id:"backupReminderBackupBtn",
+        label:"备份全部数据",
+        icon:"archive-arrow-down",
+        handler:async function(){
+            exportAllData();//复用设置页的「导出全部数据」
+            await markBackupDone();//记下 lastBackupAt
+            closeBackupReminder(false);//已备份，直接关，不再记“关过”
+        },
+    },
+];
+
+//按配置数组生成按钮：图标交给 hydrateIcons 填，文案直接放按钮里
+function renderBackupReminderActions(){
+    const box = document.getElementById("backupReminderActions");
+    box.innerHTML = "";
+    BACKUP_REMINDER_ACTIONS.forEach(function(action){
+        const btn = document.createElement("button");
+        btn.id = action.id;
+        btn.type = "button";
+        btn.className = "iconTextBtn";
+        const icon = document.createElement("span");
+        icon.className = "btnIcon";
+        icon.dataset.icon = action.icon;
+        btn.appendChild(icon);
+        btn.appendChild(document.createTextNode(action.label));
+        btn.addEventListener("click",action.handler);
+        box.appendChild(btn);
+    });
+    hydrateIcons(box);
+    checkIcons();
+}
+
+//距上次备份多少天（本地日期自然天数差）；从没备份过返回 null
+function backupDaysSinceLast(){
+    if(!appSettings.lastBackupAt){
+        return null;
+    }
+    const last = mailboxParseKey(appSettings.lastBackupAt);
+    const today = mailboxParseKey(mailboxTodayKey());
+    if(!last || !today){
+        return null;
+    }
+    const days = Math.round((today.getTime() - last.getTime()) / 86400000);
+    return days < 0 ? 0 : days;
+}
+
+//标题文案：没备份过一句，否则「已有 X 天」
+function backupReminderTitle(){
+    const days = backupDaysSinceLast();
+    if(days === null){
+        return "还没有备份过数据，今天备份一下吧";
+    }
+    return "距离上次备份数据已有 " + days + " 天";
+}
+
+//进站检查：今天已备份、或今天已经关过，都不弹
+function shouldShowBackupReminder(){
+    const todayKey = mailboxTodayKey();
+    if(appSettings.lastBackupAt === todayKey){
+        return false;
+    }
+    if(appSettings.backupReminderDismissedDate === todayKey){
+        return false;
+    }
+    return true;
+}
+
+function openBackupReminder(){
+    document.getElementById("backupReminderTitle").textContent = backupReminderTitle();
+    renderBackupReminderActions();
+    document.getElementById("backupReminderModal").classList.add("show");
+}
+
+//dismiss=false 表示刚备份完，不用再记“今天关过”
+async function closeBackupReminder(dismiss){
+    document.getElementById("backupReminderModal").classList.remove("show");
+    if(dismiss === false){
+        return;
+    }
+    appSettings = normalizeSettings(Object.assign({},appSettings,{
+        backupReminderDismissedDate:mailboxTodayKey(),
+    }));
+    await saveSettings();
+}
+
+document.getElementById("backupReminderCloseBtn").addEventListener("click",function(){
+    closeBackupReminder(true);//右上角 X：记下当天，今天不再弹
+});
+//Escape 也能关：只在弹窗打开时生效
+document.addEventListener("keydown",function(event){
+    if(event.key !== "Escape"){
+        return;
+    }
+    const modal = document.getElementById("backupReminderModal");
+    if(!modal.classList.contains("show")){
+        return;
+    }
+    closeBackupReminder(true);
 });
 
 //导出字卡函数
