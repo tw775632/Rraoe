@@ -1,7 +1,7 @@
 # 聊天网站项目笔记
 
 ## 当前版本
-2.583 上拉栏分页：每页八个自动切页、横向跟手拖动吸附、底部圆点指示与点圆点跳页。
+2.59 后台静音保活：设置页「系统」加第一个开关，循环播放 10 分钟静音 WAV 防止后台被挂起，音频存 `audios` 仓库、可再生不进备份。
 - 已发布：2.32（底栏、设置页、重复判断、按行新增）、2.33（单张移动分组 + 未分组刷新修复）、2.331（导入字卡 + 统计弹窗）、2.332（导出文件名带日期）、2.34（分组区改造 + 删除测试字卡）、2.35（查找、结果跳转高亮、字卡编辑、进聊天页滚到底）、2.36（多选批量删除与批量分组）、2.41（设置页三标签 + peer 回复节奏设置）、2.52（多行输入 + 微信式气泡 + 塔罗卡片 + 长按注释）、2.54（图标体系与界面外壳）、2.55（消息时间戳 + 视觉微调 + 查找聊天记录与月历）、2.56（引用功能：user 引用 + peer 随机引用）、2.57（信箱：寄信、每日来信、peer 回信与留言）。
 - 已完成：2.37（collections 全面带类型：去重、分组管理/排序/删除、导入导出都按类型；每个类型独立“未分组”；顶部类型切换条）、2.371（导入全部数据成功后的统计弹窗，预留其他类型/日记/图片的展示结构）。
 - 版本规则：目标功能全部完成且没有已知 bug，才算发布；多冒出来的功能记为更小一级（如 2.331）。没达标的版本只算“进行中”，不提交发布。
@@ -15,9 +15,10 @@
 
 ## 数据存储
 - IndexedDB 数据库名：`chatAppDB`
-- 仓库：`messages`（聊天记录）、`collections`（字卡总库）、`settings`（peer 回复节奏）、`media`（图片 / 表情包 / 头像，2.58 新增）、`images`（老头像仓库，键 `avatar_user` / `avatar_peer`；2.574 起不再写入，旧数据原地保留）、`letters`（信件，2.57 新增）
+- 仓库：`messages`（聊天记录）、`collections`（字卡总库）、`settings`（peer 回复节奏）、`media`（图片 / 表情包 / 头像，2.58 新增）、`images`（老头像仓库，键 `avatar_user` / `avatar_peer`；2.574 起不再写入，旧数据原地保留）、`letters`（信件，2.57 新增）、`audios`（静音保活音频，2.59 新增）
 - media 结构：数组存在键 `all` 下，每条 `{ id, kind, mime, data, createdAt }`；`kind` 为 `image` / `sticker` / `avatar`
-- IndexedDB 版本：6（2.58 加 media 仓库；2.574 修复升到 6，让卡在 5 但缺 media 的老库补建；每次升版本只补建缺失仓库，老库升级不动原有数据）
+- audios 结构：固定 id `silent-keepalive`，值直接是 Blob（`audio/wav`，8000Hz / 8-bit / 单声道 / 600 秒，约 4.8MB），不存 base64；可再生，不进备份
+- IndexedDB 版本：7（2.59 加 audios 仓库；2.58 加 media 仓库；2.574 修复升到 6，让卡在 5 但缺 media 的老库补建；每次升版本只补建缺失仓库，老库升级不动原有数据）
 - 键都是 `all`
 - 消息结构：`{ who, text, time }`，塔罗消息额外有 `type: "tarotCard"`、`cardName`、`position`、`note`；图片消息有 `type: "image"`、`mediaId`、`width`、`height`（2.581，图片本体在 media 仓库，消息里不写 dataURL）；注释可带 `noteHidden: true` 表示临时隐藏；引用消息额外有 `quote: { text, name }` 快照
 - 信件结构：`{ id, direction: "sent"|"received", body, toName, fromName, date, status, createdAt }`，寄出侧另有 `replyAt / repliedAt / reply / replyCards / replyTarots`，收到侧另有 `bodyCards / bodyTarots / userReply / replySentAt / followUpAt / followUp / followUpCards / followUpTarots`；`date` 是本地日期 `YYYY-MM-DD`，每日来信的 `id` 用 `"R" + 日期` 天然去重
@@ -142,6 +143,11 @@
 - 2.583 手势：`pointerdown` 起手、`pointermove` / `pointerup` 挂到 document（手指移出面板也跟手），横向位移实时写进 `translateX(calc(-页号*100% + dxpx))`；首尾继续拖用 0.3 阻尼；松手按「位移 > 页宽 1/4」或「位移 > 24px 且 300ms 内」翻页，否则回弹；竖直方向起步的手势不接管、直接回弹
 - 2.583 点击防误触：移动超过 10px 即置 `composerDragMoved`，功能键的 click 看到这个标记就跳过并复位；没拖动时 `pointerup` 直接返回，click 照常选图
 - 2.583 圆点：一页一个，6px 圆点 + 6px 间距（`::after` 把热区扩到约 18px），当前页 `#999`、其余 `#ddd`；`goComposerPage` 里同步 `.active`；页数 ≤ 1 时给 `#composerDots` 加 `.hidden` 整排隐藏
+- 2.59 静音音频：`buildSilentWav(600, 8000)` 现场拼 8-bit 单声道 PCM WAV（44 字节头 + 采样区 `bytes.fill(0x80, 44)`，静音值是 0x80 不是 0），`ensureKeepAliveSilence()` 先读 `audios` 的固定 id `silent-keepalive`，`saved instanceof Blob && size > 0` 就直接用，没有才生成一次并 `new Blob([...], {type:"audio/wav"})` 落库；内存里 `keepAliveBlob` 缓存，关掉再开不必重读库
+- 2.59 播放：`playKeepAlive()` 取 Blob → `URL.createObjectURL` → 填到 HTML 里的 `<audio id="keepAliveAudio" loop playsinline preload="auto">` → `play()`；objectURL 只在第一次创建、整个开关期间复用；`stopKeepAlive()` 走 `pause()` + 去掉 `src` + `load()` + `revokeObjectURL`，并清空 `keepAliveUrl`，不泄漏；不设 `muted`（静音是音频内容本身，muted 有些系统不算「正在播放」），也不设 `navigator.mediaSession`（避免锁屏媒体控件）
+- 2.59 自动播放：启动读设置后 `applyKeepAliveState()` 按需播；`play()` 被拒（NotAllowedError 等）就 `bindKeepAliveGesture()` 挂一次性 `pointerdown` / `keydown`（capture），触发后自己摘掉再重播；`visibilitychange` 回到 `visible` 且 `audio.paused` 时自动重播，兜住 iOS 切后台挂起
+- 2.59 设置项：系统页第一行「后台静音保活」用 `.settingRow.settingSwitchRow` + 纯 CSS `.switch`（52×32 滑槽、26px 白色滑块、`aria-checked="true"` 时底色 `#34c759` 且滑块 `translateX(20px)`），右侧 `#keepAliveState` 显示「开启 / 关闭」；行容器可继续往下加；开关状态存 `settings.keepAliveEnabled`（布尔），`defaultSettings` 默认 false，`normalizeSettings` 用 `FLAG_SETTING_KEYS` 跳过数字那套并按 `=== true` 判定，老备份缺键回落 false；`renderKeepAliveSwitch()` 挂在 `renderSettingsForm()` 里，刷新与导入后都同步
+- 2.59 备份口径：`REGENERABLE_STORES = ["audios"]`，启动自检里一并算作已覆盖，控制台不再因 `audios` 报警；`buildBackupPayload` 与导入流程完全不碰它，任何时候打开都能按需重新生成且幂等
 
 ## 版本规划
 - 2.2 ✅ 已发布
@@ -173,6 +179,7 @@
 - 2.582 ✅ 已完成（待提交）：图片点开看大图 —— 独立黑底覆盖层（z-index 1600、contain 完整显示、四边安全区）、点图片 / 点空白 / Esc 关闭、打开期间拦掉背景滚动并在关闭时还原 `chatArea.scrollTop`、`bindNoteLongPress` 加可选 `onTap` 让轻点开预览而长按仍走引用、占位图无回调不弹层、加载失败收起图片只留一句提示
 - 2.5821 ✅ 已完成（待提交）：图片默认尺寸偏大 —— 图片消息上限改为气泡最大宽度 × 0.75（`--msg-image-max-width`），原图更窄时不放大，全屏预览不受影响
 - 2.583 ✅ 已完成（待提交）：上拉栏分页 —— 每页 8 个自动切页、两行固定高度、横向跟手拖动 + 1/4 页宽或快速甩动翻页并吸附、拖动超 10px 取消点击、底部 6px 圆点（当前页中灰）可点跳页、单页隐藏圆点
+- 2.59 ✅ 已完成（待提交）：后台静音保活 —— db.js v7 补建 `audios` 仓库，首次生成 10 分钟 8-bit/8000Hz 单声道静音 WAV（约 4.8MB）按固定 id 存 Blob；`<audio loop playsinline preload="auto">` 走 objectURL 循环播放（不 muted、不设 mediaSession），关闭时 pause + revoke；启动自动播、被拒挂一次性手势监听、`visibilitychange` 回前台自动重播；系统页第一行加纯 CSS 滑槽开关 + 开启/关闭文字，状态存 `settings.keepAliveEnabled`（老备份缺键回落 false）；`audios` 列入 `REGENERABLE_STORES`，不进备份也不算自检漏项
 - 2.58 聊天区图片：2.581 发送与显示 ✅ 已完成（待提交），2.582 点开看大图 ✅ 已完成（待提交），2.5821 图片宽度改为气泡最大宽度 × 3/4 ✅ 已完成（待提交），2.583 上拉栏翻页与圆点 ✅ 已完成（待提交）
 - 2.3x 必做项 ✅ 已完成（2.37）：字卡编辑界面要能容纳 collections 的多类型——字卡库→字卡、塔罗/雷诺曼卡片库→雷诺曼卡片、词典拼字库→词典拼字卡片，以及以后的表情包库等。当前不必全部实现，但界面和数据结构不能写死成只有字卡，要给后续加类型留余地、减少返工；各类型都遵从现有抽卡规则
 - 2.4 设置：peer 回复节奏（2.41 做界面与读写，2.42 接管发送，2.43 做「听 user 说完」）

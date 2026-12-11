@@ -7,7 +7,8 @@ function openDB() {
         //2.574 修复：版本升到 6，让「已经是 5 但没有 media 仓库」的老库在升级时补建
         //（老库若在缓存到旧 db.js 时升到了 5，之后一直按 5 打开就不会再走升级，media 永远缺失，
         // 媒体写入静默失败，迁移每次启动重跑并反复导备份）
-        const request = indexedDB.open("chatAppDB",6);
+        //2.59 版本升到 7：补建 audios 仓库（后台静音保活的静音音频）
+        const request = indexedDB.open("chatAppDB",7);
 
         request.onupgradeneeded = function(event){
             const db = event.target.result;
@@ -34,6 +35,10 @@ function openDB() {
             //2.58 媒体仓库：图片/表情包单独存，消息里只留 mediaId
             if(!db.objectStoreNames.contains("media")){
                 db.createObjectStore("media");//object store:media
+            }
+            //2.59 音频仓库：后台静音保活的静音音频（可再生，不进备份）
+            if(!db.objectStoreNames.contains("audios")){
+                db.createObjectStore("audios");//object store:audios
             }
         };
         request.onsuccess = function(event){
