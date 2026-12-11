@@ -27,6 +27,8 @@
                 --msg-radius: 8px;
                 /* 2.553 气泡最大宽度：消息区宽度 - 两侧（头像 + 间距），对侧头像的位置也要预留 */
                 --msg-max-width: calc(100% - (var(--msg-avatar-size) + var(--msg-gap)) * 2);
+                /* 2.5821 图片消息宽度上限：气泡最大宽度 × 3/4（百分比与 px 部分一起缩，等价于 calc(最大气泡宽度 * 0.75)） */
+                --msg-image-max-width: calc(75% - (var(--msg-avatar-size) + var(--msg-gap)) * 1.5);
                 --msg-page-pad: 10px;  /* 消息区左右页边距：头像离屏幕约 10px */
                 /* 2.551 消息时间戳：时间/日期灰色小字，集中在这里调 */
                 --msg-time-color: #999;
@@ -1040,6 +1042,41 @@
                 color: var(--ui-muted);
                 font-size: 13px;
             }
+            /* 2.582 图片大图预览：独立覆盖层，黑底、按原比例完整显示；层级盖过底栏(999)、上拉栏(21)与注释菜单(1200) */
+            #imageViewer {
+                position: fixed;
+                inset: 0;
+                z-index: 1600;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                background: #000;
+                /* 四边都让出安全区：图片不贴刘海、状态栏与圆角边 */
+                padding: calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 12px);
+                box-sizing: border-box;
+                touch-action: none;  /* 本版不缩放、不滑动切换 */
+            }
+            #imageViewer.show {
+                display: flex;
+            }
+            #imageViewerImg {
+                display: block;
+                max-width: 100%;
+                max-height: 100%;
+                object-fit: contain;  /* 完整显示不裁切 */
+            }
+            #imageViewerHint {
+                display: none;
+                color: #fff;
+                font-size: 14px;
+            }
+            /* 加载失败：收起图片，只留一句提示，避免一直黑屏 */
+            #imageViewer.failed #imageViewerImg {
+                display: none;
+            }
+            #imageViewer.failed #imageViewerHint {
+                display: block;
+            }
             /* 2.54 注释：原消息降级、塔罗注释气泡、选中压暗 */
             #messages .msgOriginal {
                 margin-top: 4px;
@@ -1231,7 +1268,7 @@
                 font-size: 20px;
                 line-height: 1;
             }
-            /* 底部上拉面板：高度跟视口走，面板内自己滚动 */
+            /* 底部上拉面板：2.583 起高度由两行格子固定住，内部改成横向分页 */
             #composerMask {
                 position: fixed;
                 inset: 0;
@@ -1255,13 +1292,10 @@
                 box-shadow: 0 -2px 10px rgba(0,0,0,0.15);
                 padding: 12px;
                 box-sizing: border-box;
-                overflow-y: auto;
-                -webkit-overflow-scrolling: touch;
                 overscroll-behavior: contain;  /* 面板滚动不带动页面 */
-                display: grid;
-                grid-template-columns: repeat(4, 1fr);
+                display: flex;
+                flex-direction: column;
                 gap: var(--ui-gap);
-                align-content: start;
                 transform: translateY(100%);
                 visibility: hidden;
                 transition: transform 0.2s ease, visibility 0.2s;
@@ -1270,6 +1304,57 @@
             #composerSheet.show {
                 transform: translateY(0);
                 visibility: visible;
+            }
+            /* 2.583 分页视口：一屏一页，横向手势自己接管，纵向仍留给页面 */
+            #composerPager {
+                position: relative;
+                overflow: hidden;
+                touch-action: pan-y;
+            }
+            /* 横向轨道：每页占满一屏宽，靠 translateX 切页 */
+            #composerTrack {
+                display: flex;
+                height: 100%;
+                will-change: transform;
+            }
+            /* 单页：四列网格，行高按内容，不足两行也不补占位 */
+            .composerPage {
+                flex: 0 0 100%;
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                grid-auto-rows: min-content;
+                align-content: start;
+                gap: var(--ui-gap);
+                box-sizing: border-box;
+            }
+            /* 2.583 圆点：一页一个，当前页中灰、其余浅灰；单页时整排隐藏 */
+            #composerDots {
+                flex: 0 0 auto;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                gap: 6px;
+                height: 6px;
+            }
+            #composerDots.hidden {
+                display: none;
+            }
+            #composerDots button {
+                width: 6px;
+                height: 6px;
+                padding: 0;
+                border: none;
+                border-radius: 50%;
+                background: #ddd;
+                position: relative;
+            }
+            #composerDots button::after {
+                content: "";
+                position: absolute;
+                inset: -6px;  /* 视觉 6px，热区扩到约 18px */
+            }
+            #composerDots button.active {
+                background: #999;
             }
             /* 2.581 上拉栏功能键：白色无描边圆角方块 + 方块下方名字；格子由 #composerSheet 的四列网格排 */
             .composerItem {
@@ -2235,6 +2320,7 @@
 <div id="composerMask"></div><!--底部面板遮罩：点它收起-->
 <div id="composerSheet"></div><!--底部面板外壳：按钮由 COMPOSER_SHEET_ITEMS 生成-->
 <input id="chatImageFileInput" type="file" accept="image/*" style="display:none"><!--2.581 聊天发图：由「图片」功能键触发，不设 multiple-->
+<div id="imageViewer" aria-hidden="true"><img id="imageViewerImg" alt="图片预览"><div id="imageViewerHint">图片加载失败</div></div><!--2.582 大图预览覆盖层：点图片或点空白都关-->
 <div id="orientationHint">请竖屏使用</div><!--横屏兜底提示--> 
 <div id = "cardModal" class="modalMask">
     <div class="modalBox">
@@ -5062,12 +5148,17 @@ switchSettingTab("general");//首次打开默认通用
             stack.style.display = "flex";
             stack.style.flexDirection = "column";
             stack.style.maxWidth = getComputedStyle(document.documentElement).getPropertyValue("--msg-max-width").trim() || "70%";
+            if(msg.type === "image"){
+                //2.5821 图片比文字窄一档：上限换成气泡最大宽度的 3/4；图本身更窄时仍按原图宽，不放大
+                stack.style.maxWidth = getComputedStyle(document.documentElement).getPropertyValue("--msg-image-max-width").trim() || "50%";
+            }
             stack.style.minWidth = "0";
             stack.style.alignItems = isUser ? "flex-end" : "flex-start";
 
             const hasNote = !!msg.note;
             const noteVisible = hasNote && !msg.noteHidden;
             let contentEl;
+            let imageTapSrc = "";//2.582 取到图才记下来，占位图保持空串
 
             if(msg.type === "image" || msg.type === "sticker"){
                 const src = mediaSrcOf(msg);
@@ -5083,6 +5174,9 @@ switchSettingTab("general");//首次打开默认通用
                         img.style.height = "auto";
                     }
                     contentEl.appendChild(img);
+                    if(msg.type === "image"){
+                        imageTapSrc = src;//2.582 轻点开大图用这张
+                    }
                 }else{
                     //媒体不在本机（例如导入了轻量化备份）：给个占位提示，不报错
                     contentEl = document.createElement("div");
@@ -5148,7 +5242,11 @@ switchSettingTab("general");//首次打开默认通用
             }
             contentEl.style.touchAction = "pan-x pan-y";
 
-            bindNoteLongPress(contentEl, msg);//2.56.1 user 消息也支持长按（只出引用项）
+            //2.582 轻点开预览：只有取到图才给回调，占位图点了没反应
+            const tapPreview = imageTapSrc
+                ? function(){ openChatImagePreview(imageTapSrc); }
+                : null;
+            bindNoteLongPress(contentEl, msg, tapPreview);//2.56.1 user 消息也支持长按（只出引用项）
 
             if(msg.quote){//2.56.1 引用框：气泡外、气泡上方，user / peer 通用
                 const quoteEl = document.createElement("div");
@@ -5181,22 +5279,25 @@ switchSettingTab("general");//首次打开默认通用
     }
 
     //长按 1 秒进入选中态；滑动超过 10px 视为滚动，取消长按
-    function bindNoteLongPress(el,msg){
+    //2.582 onTap 可选：只有轻点（没滑动、没进长按）才回调，图片靠它开大图
+    function bindNoteLongPress(el,msg,onTap){
         //2.56.1 user / peer 都能长按：user 的菜单只有「引用」，peer 保留注释项
         el.style.userSelect = "none";//长按不选中文字
         el.style.webkitUserSelect = "none";
         let timer = null;
         let startX = 0, startY = 0, moved = false;
+        let longPressed = false;//这一下按下已经进过长按态，抬手不能再算轻点
         function cancelTimer(){
             if(timer){ clearTimeout(timer); timer = null; }
         }
         el.addEventListener("pointerdown",function(event){
             if(event.pointerType === "mouse" && event.button !== 0) return;
-            startX = event.clientX; startY = event.clientY; moved = false;
+            startX = event.clientX; startY = event.clientY; moved = false; longPressed = false;
             cancelTimer();
             timer = setTimeout(function(){
                 timer = null;
                 if(moved) return;
+                longPressed = true;//标记：这次是长按，抬手时不触发 onTap
                 if(selectedNoteMsg === msg){//再次长按同一目标：退出
                     exitNoteSelection();
                     return;
@@ -5212,6 +5313,12 @@ switchSettingTab("general");//首次打开默认通用
         });
         ["pointerup","pointercancel","pointerleave"].forEach(function(type){
             el.addEventListener(type, cancelTimer);
+        });
+        //2.582 轻点判定：滑动过、进过长按都不算，只认原地抬手的单次点击
+        el.addEventListener("pointerup",function(event){
+            if(event.pointerType === "mouse" && event.button !== 0) return;
+            if(!onTap || moved || longPressed) return;
+            onTap();
         });
         el.addEventListener("contextmenu",function(event){
             event.preventDefault();//不弹浏览器原生长按菜单
@@ -5812,6 +5919,75 @@ async function handleChatImageFile(file){
     renderMessages();//渲染完统一贴底
     beginUserReplyWindow();//这是一条正常消息：peer 照现有节奏回复
 }
+
+//2.582 图片大图预览：独立覆盖层，点图片或点空白都关，桌面端 Esc 也关
+let imageViewerOpen = false;
+let imageViewerScrollTop = 0;//打开前的聊天滚动位置，关闭后原样还原
+let imageViewerOpenedAt = 0;//刚打开的这一下不算「点空白关闭」，避免开了又被同一次点击关掉
+
+//背景不许滚：预览层里没有要滚的内容，拦掉就不会带动聊天区
+function blockImageViewerScroll(event){
+    event.preventDefault();
+}
+
+//打开：没有图不开；正在选中态（长按菜单开着）时先退出选中，不叠预览
+function openChatImagePreview(src){
+    if(!src){
+        return;
+    }
+    if(selectedNoteMsg){
+        exitNoteSelection();
+        return;
+    }
+    const viewer = document.getElementById("imageViewer");
+    const img = document.getElementById("imageViewerImg");
+    imageViewerScrollTop = chatArea.scrollTop;//先记住位置
+    img.src = src;
+    viewer.classList.remove("failed");//换图时清掉上一次的失败态
+    viewer.classList.add("show");
+    viewer.setAttribute("aria-hidden","false");
+    imageViewerOpen = true;
+    imageViewerOpenedAt = Date.now();
+    document.addEventListener("touchmove", blockImageViewerScroll, { passive:false });//禁掉滚动穿透
+    document.addEventListener("wheel", blockImageViewerScroll, { passive:false });
+}
+
+function closeImageViewer(){
+    if(!imageViewerOpen){
+        return;
+    }
+    const viewer = document.getElementById("imageViewer");
+    const img = document.getElementById("imageViewerImg");
+    imageViewerOpen = false;
+    viewer.classList.remove("show");
+    viewer.classList.remove("failed");
+    viewer.setAttribute("aria-hidden","true");
+    img.removeAttribute("src");//断开加载，下次换图重新走一遍
+    document.removeEventListener("touchmove", blockImageViewerScroll);
+    document.removeEventListener("wheel", blockImageViewerScroll);
+    chatArea.scrollTop = imageViewerScrollTop;//关闭后滚动位置保持不变
+}
+
+//点图片本身与点空白都是同一次 click：一起关掉
+document.getElementById("imageViewer").addEventListener("click", function(){
+    if(Date.now() - imageViewerOpenedAt < 300){
+        return;//刚打开的那次点击不算，防止开完立刻被自己关掉
+    }
+    closeImageViewer();
+});
+//加载失败：只留一句提示，不留黑屏卡住，点一下照样能关
+document.getElementById("imageViewerImg").addEventListener("error", function(){
+    if(!imageViewerOpen){
+        return;
+    }
+    document.getElementById("imageViewer").classList.add("failed");
+});
+//桌面端 Esc
+document.addEventListener("keydown", function(event){
+    if(imageViewerOpen && event.key === "Escape"){
+        closeImageViewer();
+    }
+});
 
         //让peer回复一条消息
 async function peerSendOne() {
@@ -6477,12 +6653,24 @@ document.getElementById("importAllStatCloseBtn").addEventListener("click",functi
     document.getElementById("importAllStatModal").classList.remove("show");
 });
 
-//底部面板：高度、按钮位与占位文案都集中在这份常量里
-const COMPOSER_SHEET_HEIGHT = "33vh";//约三分之一屏，随视口变化
-//2.581 上拉栏功能键：一行四个、两行共八个的网格；本版只亮「图片」，其余格位留空不放占位方块
+//底部面板：每页一行四个、两行八个，条目都从 COMPOSER_SHEET_ITEMS 自动分页，页数不写死
+const COMPOSER_PAGE_COLS = 4;
+const COMPOSER_PAGE_ROWS = 2;
+const COMPOSER_PAGE_SIZE = COMPOSER_PAGE_COLS * COMPOSER_PAGE_ROWS;//一页八个
+//2.581 上拉栏功能键：本版只有「图片」，其余格位留空不放占位方块
 const COMPOSER_SHEET_ITEMS = [
     {label:"图片", icon:"image", action:"image"},
 ];
+
+//2.583 分页状态：当前页、手势起点与位移、是否已算作拖动
+let composerPageIndex = 0;
+let composerPageCount = 1;
+let composerDragActive = false;
+let composerDragMoved = false;
+let composerDragStartX = 0;
+let composerDragStartY = 0;
+let composerDragDX = 0;
+let composerDragStartTime = 0;
 
 //面板开合：同一套 DOM 只切 class，连点也不会叠出多个遮罩
 function openComposerSheet(){
@@ -6498,36 +6686,190 @@ function isComposerSheetOpen(){
     return document.getElementById("composerSheet").classList.contains("show");
 }
 
-//生成面板外壳：以后加功能只改 COMPOSER_SHEET_ITEMS，不用动版面
+//单个功能键：以后往 COMPOSER_SHEET_ITEMS 加条目，这里不用改
+function buildComposerItem(item){
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "composerItem";
+    const square = document.createElement("span");
+    square.className = "composerItemSquare";//白色无描边圆角方块
+    const icon = document.createElement("span");
+    icon.className = "btnIcon";
+    icon.dataset.icon = item.icon;//图标走统一体系，由 hydrateIcons 填 svg
+    square.appendChild(icon);
+    const name = document.createElement("span");
+    name.className = "composerItemName";
+    name.textContent = item.label;//方块下方写名字
+    btn.appendChild(square);
+    btn.appendChild(name);
+    btn.addEventListener("click",function(){
+        if(composerDragMoved){//刚才是滑动手势，这次不算点功能键
+            composerDragMoved = false;
+            return;
+        }
+        if(item.action === "image"){
+            openChatImagePicker();//2.581 选图入口
+        }
+    });
+    return btn;
+}
+
+//生成面板：按每页八个切页，页数由条目数量推出来；高度按两行格子固定
 function initComposerSheet(){
     const sheet = document.getElementById("composerSheet");
-    sheet.style.height = COMPOSER_SHEET_HEIGHT;
+    sheet.style.height = "";//高度不再写死，下面按两行格子量出来
     sheet.innerHTML = "";
-    COMPOSER_SHEET_ITEMS.forEach(function(item){
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "composerItem";
-        const square = document.createElement("span");
-        square.className = "composerItemSquare";//白色无描边圆角方块
-        const icon = document.createElement("span");
-        icon.className = "btnIcon";
-        icon.dataset.icon = item.icon;//图标走统一体系，由 hydrateIcons 填 svg
-        square.appendChild(icon);
-        const name = document.createElement("span");
-        name.className = "composerItemName";
-        name.textContent = item.label;//方块下方写名字
-        btn.appendChild(square);
-        btn.appendChild(name);
-        btn.addEventListener("click",function(){
-            if(item.action === "image"){
-                openChatImagePicker();//2.581 选图入口
-            }
-        });
-        sheet.appendChild(btn);
-    });
+    const pager = document.createElement("div");
+    pager.id = "composerPager";
+    const track = document.createElement("div");
+    track.id = "composerTrack";
+    pager.appendChild(track);
+    const dots = document.createElement("div");
+    dots.id = "composerDots";
+    sheet.appendChild(pager);
+    sheet.appendChild(dots);
+
+    //按 8 个一页切；一条都没有时也给一页空的，避免出现 0 页
+    composerPageCount = Math.max(1, Math.ceil(COMPOSER_SHEET_ITEMS.length / COMPOSER_PAGE_SIZE));
+    for(let pageIndex = 0; pageIndex < composerPageCount; pageIndex++){
+        const page = document.createElement("div");
+        page.className = "composerPage";
+        COMPOSER_SHEET_ITEMS
+            .slice(pageIndex * COMPOSER_PAGE_SIZE, (pageIndex + 1) * COMPOSER_PAGE_SIZE)
+            .forEach(function(item){ page.appendChild(buildComposerItem(item)); });
+        track.appendChild(page);
+    }
+
+    //圆点：一页一个，点它直接跳页；只有一页时整排隐藏
+    for(let i = 0; i < composerPageCount; i++){
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.setAttribute("aria-label", "第" + (i + 1) + "页");
+        dot.addEventListener("click", function(){ goComposerPage(i, true); });
+        dots.appendChild(dot);
+    }
+    dots.classList.toggle("hidden", composerPageCount <= 1);
+
+    bindComposerSwipe(pager);
+    layoutComposerPages();//量出两行格子的高度
+    goComposerPage(0, false);//从第一页开始
     hydrateIcons(sheet);//动态生成的图标补填一次
     checkIcons();//面板生成后自检一次
 }
+
+//面板高度 = 两行格子的高度：量一行实际高度乘两行再加行间距，翻到第二页时高度不跳
+function layoutComposerPages(){
+    const pager = document.getElementById("composerPager");
+    if(!pager){
+        return;
+    }
+    const page = pager.querySelector(".composerPage");
+    const item = page ? page.querySelector(".composerItem") : null;
+    if(!item){
+        return;//没有条目就没法量，保持自动高度
+    }
+    const rowHeight = item.getBoundingClientRect().height;
+    const rowGap = parseFloat(getComputedStyle(page).rowGap) || 0;
+    pager.style.height = (rowHeight * COMPOSER_PAGE_ROWS + rowGap * (COMPOSER_PAGE_ROWS - 1)) + "px";
+}
+
+//切到第几页：animate 为 false 时立刻到位（初始化用）；圆点当前页同步变中灰
+function goComposerPage(index, animate){
+    const track = document.getElementById("composerTrack");
+    const dots = document.getElementById("composerDots");
+    if(!track){
+        return;
+    }
+    composerPageIndex = Math.max(0, Math.min(index, composerPageCount - 1));
+    track.style.transition = animate ? "transform 0.25s ease" : "none";
+    track.style.transform = "translateX(" + (-composerPageIndex * 100) + "%)";
+    if(dots){
+        Array.prototype.forEach.call(dots.children, function(dot, i){
+            dot.classList.toggle("active", i === composerPageIndex);
+        });
+    }
+}
+
+//横向手势：只有多页时才接管，单页完全不动
+function bindComposerSwipe(pager){
+    pager.addEventListener("pointerdown", function(event){
+        if(composerPageCount <= 1){
+            return;//单页没有可翻的
+        }
+        if(event.pointerType === "mouse" && event.button !== 0){
+            return;
+        }
+        composerDragActive = true;
+        composerDragMoved = false;
+        composerDragStartX = event.clientX;
+        composerDragStartY = event.clientY;
+        composerDragDX = 0;
+        composerDragStartTime = Date.now();
+        const track = document.getElementById("composerTrack");
+        track.style.transition = "none";//跟手期间不要过渡
+        //move / up 挂到 document 上：手指移出面板也照样跟手
+        document.addEventListener("pointermove", onComposerDragMove);
+        document.addEventListener("pointerup", onComposerDragEnd);
+        document.addEventListener("pointercancel", onComposerDragEnd);
+    });
+}
+
+function onComposerDragMove(event){
+    if(!composerDragActive){
+        return;
+    }
+    const dx = event.clientX - composerDragStartX;
+    const dy = event.clientY - composerDragStartY;
+    if(!composerDragMoved && Math.abs(dx) < 10 && Math.abs(dy) < 10){
+        return;//小抖动先不当成拖动
+    }
+    if(!composerDragMoved && Math.abs(dy) > Math.abs(dx)){
+        //竖直方向的手势：不接管，回弹到当前页，这次也不算点击
+        composerDragActive = false;
+        composerDragMoved = true;
+        detachComposerDrag();
+        goComposerPage(composerPageIndex, true);
+        return;
+    }
+    composerDragMoved = true;
+    composerDragDX = dx;
+    let offset = dx;
+    //到首尾还继续拖：加阻尼，别拉出一条空白
+    if((composerPageIndex === 0 && dx > 0) || (composerPageIndex === composerPageCount - 1 && dx < 0)){
+        offset = dx * 0.3;
+    }
+    const track = document.getElementById("composerTrack");
+    track.style.transform = "translateX(calc(" + (-composerPageIndex * 100) + "% + " + offset + "px))";
+}
+
+function onComposerDragEnd(){
+    if(!composerDragActive){
+        return;
+    }
+    composerDragActive = false;
+    detachComposerDrag();
+    if(!composerDragMoved){
+        return;//没拖动：交给 click 去点功能键
+    }
+    const pager = document.getElementById("composerPager");
+    const pageWidth = pager ? pager.clientWidth : 0;
+    const passedQuarter = Math.abs(composerDragDX) > pageWidth / 4;//超过约四分之一页宽
+    const quickFlick = Math.abs(composerDragDX) > 24 && (Date.now() - composerDragStartTime) < 300;//快速一甩
+    let target = composerPageIndex;
+    if(passedQuarter || quickFlick){
+        target += composerDragDX < 0 ? 1 : -1;
+    }
+    goComposerPage(target, true);
+}
+
+function detachComposerDrag(){
+    document.removeEventListener("pointermove", onComposerDragMove);
+    document.removeEventListener("pointerup", onComposerDragEnd);
+    document.removeEventListener("pointercancel", onComposerDragEnd);
+}
+
+//窗口宽度变了（转屏 / 改窗口）格子会变宽，重新量一次两行高度
+window.addEventListener("resize", function(){ layoutComposerPages(); });
 
 //2.581 点「图片」：先收起上拉栏，再拉起系统选图（不设 multiple）
 function openChatImagePicker(){
