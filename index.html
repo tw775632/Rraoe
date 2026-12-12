@@ -1079,7 +1079,7 @@
             }
             /* 2.54 注释：原消息降级、塔罗注释气泡、选中压暗 */
             #messages .msgOriginal {
-                margin-top: 4px;
+                margin-bottom: 4px;  /* 2.61 灰字改到气泡上方：间距仍为 4px，只是换到下面一边 */
                 color: #999;
                 font-size: 12px;
                 line-height: 1.3;
@@ -1098,11 +1098,11 @@
                 white-space: pre-wrap;
                 overflow-wrap: anywhere;
             }
-            /* 2.56.1 引用框：气泡外、气泡上方；宽度取气泡最大宽度再略小一点，最多两行 */
+            /* 2.56.1 引用框：气泡外、气泡下方；宽度取气泡最大宽度再略小一点，最多两行 */
             #messages .msgQuote {
                 width: calc(var(--msg-max-width) - 8px);
                 max-width: 100%;
-                margin-bottom: var(--quote-gap);  /* 与气泡间距约 3px，user/peer 一致 */
+                margin-top: var(--quote-gap);  /* 2.61 引用框移到气泡下方：间距约 3px，user/peer 一致 */
                 padding: 4px 6px;
                 box-sizing: border-box;
                 background: var(--quote-bg);
@@ -1126,9 +1126,9 @@
                 align-self: flex-end;
                 margin-right: calc(var(--msg-avatar-size) + var(--msg-gap));  /* 与 user 气泡右缘对齐 */
             }
-            /* 2.56.1 有引用时去掉行的上外边距，让引用框与气泡间距只由 --quote-gap 决定 */
+            /* 2.56.1 有引用时去掉行的下外边距，让引用框与气泡间距只由 --quote-gap 决定（2.61 引用框改到下方） */
             #messages .msgItemQuoted .msgRow {
-                margin-top: 0;
+                margin-bottom: 0;
             }
             #messages .msgTarotHeart {
                 position: absolute;
@@ -2066,6 +2066,31 @@
             #letterWriteModal.replyMode .letterPaperHead { order: 2; }
             #letterWriteModal.replyMode .letterWriteBody { order: 3; }
             #letterWriteModal.replyMode .letterPaperFoot { order: 4; }
+            /* 2.61 需要打字的弹窗：高度贴 visualViewport（键盘弹起时 --app-height 变矮、--app-offset 跟随页面位移），
+               弹窗整体被摆进可见区，键盘弹起自然上移 + 缩高，收起后变量复原、不留位移 */
+            #letterWriteModal,
+            #noteModal,
+            #remarkModal,
+            #cardModal,
+            #moveModal,
+            #nameModal {
+                top: 0;
+                bottom: auto;
+                height: var(--app-height, 100%);
+                transform: translateY(var(--app-offset, 0px));  /* 与 #app 同一套：始终对齐可视区顶 */
+            }
+            #letterWriteModal .letterPaper {
+                height: min(76%, 560px);  /* 百分比相对弹窗高度，键盘弹起后自动变矮，不再被键盘盖住 */
+            }
+            /* 小弹窗：上限从 80vh（不跟键盘缩）改成相对可视区高度，内容超出在框内滚动，不顶出屏幕 */
+            #noteModal .modalBox,
+            #cardModal .modalBox,
+            #moveModal .modalBox,
+            #nameModal .modalBox,
+            #remarkModal .remarkDialog {
+                max-height: 80%;
+                overflow-y: auto;
+            }
             /* 2.57.3 信箱外观：返回键去掉边框（热区仍由 .iconOnlyBtn 保证 40px） */
             #mailboxBackBtn {
                 border: none;
@@ -4087,6 +4112,7 @@ function openLetterWrite(){
     document.getElementById("letterWriteQuoteBody").textContent = "";
     document.getElementById("letterWriteModal").classList.remove("replyMode");//寄信模式：不显示来信区，致 peer：在最上方
     document.getElementById("letterWriteModal").classList.add("show");
+    applyLetterWritePadding();//2.61 开窗就按当前可视高度算好底部留白
 }
 //回信：复用同一张信纸，上半部分显示 peer 这封来信，下半部分是回信输入
 function openLetterReply(letterId){
@@ -4105,9 +4131,21 @@ function openLetterReply(letterId){
     document.getElementById("letterWriteQuoteBody").textContent = target.body || "";
     document.getElementById("letterWriteModal").classList.add("replyMode");
     document.getElementById("letterWriteModal").classList.add("show");
+    applyLetterWritePadding();//2.61 回信弹窗同样按当前可视高度算留白（上半来信占位后再量）
 }
 function closeLetterWrite(){
     document.getElementById("letterWriteModal").classList.remove("show");
+}
+//2.61 写信 / 回信：给输入区垫一半高度的底部留白，正在写的那一行落在可视区中间
+//道理：textarea 文字溢出时浏览器只保证光标「刚好可见」，不垫空白光标就贴底、贴着键盘；
+//垫上约半个可视高度后，光标被顶到中线附近，上面的旧内容也还留在屏幕里，可以持续往上滚。
+function applyLetterWritePadding(){
+    const modal = document.getElementById("letterWriteModal");
+    if(!modal || !modal.classList.contains("show")) return;//弹窗没开就不动
+    const bodyInput = document.getElementById("letterWriteBody");
+    bodyInput.style.paddingBottom = "0px";        //先归零：上一次的留白不能被算进这次的可见高度
+    const visibleH = bodyInput.clientHeight;      //输入区此刻真正能显示文字的高度（已含键盘缩高后的结果）
+    bodyInput.style.paddingBottom = Math.round(visibleH / 2) + "px";//留白 = 输入区高度的一半
 }
 async function sendLetter(){
     const bodyInput = document.getElementById("letterWriteBody");
@@ -5699,13 +5737,13 @@ function handleNotificationLaunchParam(){
                 const textLine = document.createElement("div");
                 textLine.textContent = noteVisible ? msg.note : msg.text;//有注释时气泡只显示注释
                 contentEl.appendChild(textLine);
-                stack.appendChild(contentEl);
-                if(noteVisible){//原消息降级到气泡外下方，灰色小号
+                if(noteVisible){//2.61 原消息降级为气泡外灰字，位置改到气泡上方
                     const original = document.createElement("div");
                     original.className = "msgOriginal";
                     original.textContent = msg.text;
-                    stack.appendChild(original);
+                    stack.appendChild(original);//先进栈：灰字在上
                 }
+                stack.appendChild(contentEl);//气泡跟在灰字后面
             }
             contentEl.style.touchAction = "pan-x pan-y";
 
@@ -5715,13 +5753,6 @@ function handleNotificationLaunchParam(){
                 : null;
             bindNoteLongPress(contentEl, msg, tapPreview);//2.56.1 user 消息也支持长按（只出引用项）
 
-            if(msg.quote){//2.56.1 引用框：气泡外、气泡上方，user / peer 通用
-                const quoteEl = document.createElement("div");
-                quoteEl.className = "msgQuote " + (isUser ? "msgQuoteUser" : "msgQuotePeer");
-                quoteEl.textContent = (msg.quote.name ? msg.quote.name + "：" : "") + (msg.quote.text || "");//昵称与内容同字号同色
-                item.appendChild(quoteEl);
-                item.classList.add("msgItemQuoted");//行上边距归零，间距由引用框 margin-bottom 控制
-            }
             if(isUser){
                 row.appendChild(stack);//user 靠右
                 row.appendChild(avatar);
@@ -5730,6 +5761,13 @@ function handleNotificationLaunchParam(){
                 row.appendChild(stack);
             }
             item.appendChild(row);//时间/日期在行上方，不参与气泡与头像布局
+            if(msg.quote){//2.61 引用框移到气泡/塔罗卡下方（行内顺序：灰字 → 气泡 → 引用框），user / peer 通用
+                const quoteEl = document.createElement("div");
+                quoteEl.className = "msgQuote " + (isUser ? "msgQuoteUser" : "msgQuotePeer");
+                quoteEl.textContent = (msg.quote.name ? msg.quote.name + "：" : "") + (msg.quote.text || "");//昵称与内容同字号同色
+                item.appendChild(quoteEl);
+                item.classList.add("msgItemQuoted");//行下边距归零，间距由引用框 margin-top 控制
+            }
             messages.appendChild(item);
         });
         hydrateIcons(messages);//消息重绘后补填动态图标
@@ -5822,13 +5860,15 @@ function handleNotificationLaunchParam(){
         const menu = document.getElementById("noteMenu");
         menu.innerHTML = "";
         const isMedia = msg.type === "image" || msg.type === "sticker";//2.581 图片/表情包不做注释，长按只给引用
-        const items = (msg.who === "user" || isMedia)
-            ? [{action:"quote",label:"引用"}]//2.56.1 user 只给引用，不出现注释项
+        //2.61 顺序固定：引用排最左，注释类按钮排在引用右边；以后再加按钮统一 push 到最后
+        const noteItems = (msg.who === "user" || isMedia)
+            ? []//2.56.1 user 只给引用，不出现注释项
             : (!msg.note
-                ? [{action:"edit",label:"添加注释"},{action:"quote",label:"引用"}]
+                ? [{action:"edit",label:"添加注释"}]
                 : (msg.noteHidden
-                    ? [{action:"show",label:"显示注释"},{action:"quote",label:"引用"}]
-                    : [{action:"edit",label:"更改注释"},{action:"hide",label:"隐藏注释"},{action:"quote",label:"引用"}]));
+                    ? [{action:"show",label:"显示注释"}]
+                    : [{action:"edit",label:"更改注释"},{action:"hide",label:"隐藏注释"}]));
+        const items = [{action:"quote",label:"引用"}].concat(noteItems);//引用固定在最左
         items.forEach(function(item){
             const btn = document.createElement("button");
             btn.type = "button";
@@ -7403,6 +7443,7 @@ function syncViewportHeight(){
     if(chatPage.classList.contains("active") && wasAtBottom){
         chatArea.scrollTop = chatArea.scrollHeight;//原本就在底部才跟到最新一条
     }
+    applyLetterWritePadding();//2.61 键盘弹起 / 收起时输入区高度变了，重算写信留白（弹窗没开直接返回）
 }
 if(window.visualViewport){
     window.visualViewport.addEventListener("resize", syncViewportHeight);
