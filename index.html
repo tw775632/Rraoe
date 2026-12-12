@@ -1645,7 +1645,47 @@
                 border-radius: 10px;
                 box-sizing: border-box;
             }
-        #cardTitleInput {
+            /* 2.61 提醒寄信滚轮：一行 44px、容器 5 行，上下各垫 2 行，首尾也能滚到中间 */
+            #letterReminderWheel {
+                position: relative;
+                height: 220px;              /* 5 × 44：中间那一行就是选中项 */
+                margin: 10px 0 4px;
+                overflow-y: auto;
+                overflow-x: hidden;
+                scroll-snap-type: y mandatory;  /* 松手自动吸附到整行 */
+                -webkit-overflow-scrolling: touch;
+                border-radius: var(--ui-radius);
+                background: #fff;
+            }
+            #letterReminderWheel .wheelTrack {
+                padding: 88px 0;            /* 上下各 2 行 × 44：第一项与最后一项也能停在中间 */
+            }
+            #letterReminderWheel .wheelItem {
+                height: 44px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 15px;
+                color: #aaa;
+                scroll-snap-align: center;
+            }
+            #letterReminderWheel .wheelItem.active {
+                color: #111;       /* 中间那项加深，跟高亮带一起表示选中 */
+                font-weight: 600;
+            }
+            #letterReminderWheel .wheelBand {
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 88px;         /* 与上下各 2 行留白对齐：正好罩住中间一行 */
+                height: 44px;
+                border-top: 1px solid var(--ui-border);
+                border-bottom: 1px solid var(--ui-border);
+                background: rgba(0,0,0,0.03);
+                border-radius: 6px;
+                pointer-events: none;  /* 只是高亮，不挡滚动与点击 */
+            }
+            #cardTitleInput {
             width: 100%;
             box-sizing: border-box;
             padding: 8px;
@@ -1966,6 +2006,16 @@
                 font-size: 11px;
                 color: var(--letter-muted);
             }
+            /* 2.61 卡片右下角的预计时间：字体/字号/颜色全部沿用 .letterDate，只把位置换到右下并保证单行 */
+            .letterDate.letterDue {
+                left: auto;
+                right: 10px;
+                max-width: calc(100% - 20px);  /* 窄卡片也不会顶出边框 */
+                text-align: right;
+                white-space: nowrap;           /* 不换行，不把卡片撑高 */
+                overflow: hidden;
+                text-overflow: ellipsis;       /* 实在放不下就省略，仍是一行 */
+            }
             /* 信纸弹窗：写信与读信共用版式 */
             .letterPaper {
                 position: relative;
@@ -2073,7 +2123,8 @@
             #remarkModal,
             #cardModal,
             #moveModal,
-            #nameModal {
+            #nameModal,
+            #letterReminderModal {
                 top: 0;
                 bottom: auto;
                 height: var(--app-height, 100%);
@@ -2087,6 +2138,7 @@
             #cardModal .modalBox,
             #moveModal .modalBox,
             #nameModal .modalBox,
+            #letterReminderModal .modalBox,
             #remarkModal .remarkDialog {
                 max-height: 80%;
                 overflow-y: auto;
@@ -2362,6 +2414,12 @@
                     <span class="settingUnit">秒</span>
                 </div>
 
+                <h3 class="settingTitle">信箱</h3>
+                <div class="settingRow settingLinkRow" id="letterReminderRow">
+                    <span class="settingLabel">提醒寄信</span>
+                    <span class="settingUnit" id="letterReminderState">12:00</span><!--到点后进「寄出的信」才自动打开信纸-->
+                </div>
+
                 <p class="settingHint">这一步只保存设置，暂不影响发送（发送仍是一条、立即）。</p>
             </div>
 
@@ -2503,6 +2561,21 @@
 </div>
 
 <div id="noteMenu"></div><!--长按注释操作框：按钮按状态动态生成-->
+
+<div id="letterReminderModal" class="modalMask"><!--2.61 提醒寄信：0–23 点滚轮，中间高亮带就是当前选中项-->
+    <div class="modalBox">
+        <h3>提醒寄信</h3>
+        <p class="modalHint">选一个整点：过了这个点再进「寄出的信」，会自动打开信纸</p>
+        <div id="letterReminderWheel" class="wheel"><!--滚轮容器：高 5 行，上下各留 2 行，首尾也能停到中间-->
+            <div class="wheelBand"></div><!--中间高亮带：固定不动，只做视觉，不吃点击-->
+            <div id="letterReminderTrack" class="wheelTrack"></div><!--24 项由 JS 填充-->
+        </div>
+        <div class="noteModalActions">
+            <button id="letterReminderCancelBtn" type="button">取消</button><!--取消：不改动-->
+            <button id="letterReminderSaveBtn" type="button">确定</button><!--确定：写入设置并刷新设置行-->
+        </div>
+    </div>
+</div>
 
 <div id="noteModal" class="modalMask">
     <div class="modalBox">
@@ -3640,6 +3713,7 @@ checkIcons();//初始化后自检一次：图标键是否齐全、按钮是否�
 let lettersData = [];//信件：{ id, direction, body, toName, fromName, date, status, reply, replyCards, createdAt }
 let lettersLoaded = false;//是否已经从 IndexedDB 读过
 let mailboxSide = "sent";//当前页签：sent 寄出的信 / received 收到的信
+let letterAutoWriteShown = false;//2.61 自动弹写信窗的内存标记：本次打开网站只弹一次，不写库
 const mailboxExpanded = {};//月分组展开状态："sent|2026-12" → true/false
 
 //本地日期键：YYYY-MM-DD，判断“当天是否已写信”都按本地日期走
@@ -3972,7 +4046,9 @@ function mailboxStatusText(){
     const peerName = displayNameOf("peer");
     if(mailboxSide === "sent"){
         const today = todaySentLetter();
-        if(!today) return "";//今天还没寄：不占这一行
+        if(!today){
+            return "今天还没有寄出信，想对 " + peerName + " 说的话，都写进信里吧";//2.61 还没寄也给一句提示，不再空着
+        }
         if(today.status === "replied"){
             return peerName + " 已经回信了，去读读看";
         }
@@ -3997,7 +4073,26 @@ function renderMailboxStatus(){
     bar.textContent = text;
     bar.style.display = text ? "block" : "none";//没文案就整行不占位
 }
-//信封卡片：三角形封盖 + 右上角心形 + 左下角日期
+//2.61 卡片右下角的预计时间文案：只有「还没回信」或「还没留言」才显示，两位补零、24 小时制
+function letterDueText(letter){
+    let at = 0;
+    let verb = "";
+    if(letter.direction === "sent"){
+        if(letter.status === "replied") return "";//已回信：交给右上角爱心变红提示
+        at = letter.replyAt;//预计回信时间：寄出时写好的 18–24 小时
+        verb = "回信";
+    }else{
+        if(letter.status !== "replied") return "";//peer 刚寄到、还没回信：不显示
+        if(letter.followUp) return "";//peer 已留言：不显示
+        at = letter.followUpAt;//预计留言时间：回信时写好的 8–12 小时
+        verb = "留言";
+    }
+    if(!at) return "";//老数据没有预计时间就整条不显示
+    const d = new Date(at);
+    const pad = function(n){ return String(n).padStart(2, "0"); };
+    return "最迟 " + pad(d.getMonth() + 1) + "月" + pad(d.getDate()) + "日" + pad(d.getHours()) + "时" + pad(d.getMinutes()) + "分" + verb;
+}
+//信封卡片：三角形封盖 + 右上角心形 + 左下角日期 + 右下角预计时间
 function buildLetterCard(letter){
     const card = document.createElement("button");
     card.type = "button";
@@ -4023,6 +4118,14 @@ function buildLetterCard(letter){
     date.className = "letterDate";
     date.textContent = mailboxDateLabel(letter.date);
     card.appendChild(date);
+
+    const dueText = letterDueText(letter);//2.61 右下角预计时间：样式复用 .letterDate
+    if(dueText){
+        const due = document.createElement("span");
+        due.className = "letterDate letterDue";
+        due.textContent = dueText;
+        card.appendChild(due);
+    }
 
     card.addEventListener("click",function(){
         openLetterRead(letter);
@@ -4093,8 +4196,9 @@ async function renderMailbox(){
     renderMailboxTabs();
     renderMailboxStatus();
     renderMailboxList();
-    //寄出侧：今天还没写信，进页面就直接拉起写信弹窗
-    if(mailboxSide === "sent" && !hasSentLetterToday()){
+    //寄出侧：今天还没寄 + 已过「提醒寄信」的整点 + 本次打开网站还没自动弹过，才拉起写信弹窗
+    if(mailboxSide === "sent" && !hasSentLetterToday() && !letterAutoWriteShown && new Date().getHours() >= appSettings.letterReminderHour){
+        letterAutoWriteShown = true;//先置标记：切走再回来、切页签都不会再弹第二次
         openLetterWrite();
     }
 }
@@ -4793,6 +4897,7 @@ const defaultSettings = {
     lastBackupAt:"",//2.58 上次备份的本地日期 YYYY-MM-DD，空表示从没备份过
     backupReminderDismissedDate:"",//2.58 备份提醒被关掉的本地日期，当天不再弹
     keepAliveEnabled:false,//2.59 后台静音保活开关：布尔值，不走数字那套校验
+    letterReminderHour:12,//2.61 提醒寄信：0–23 的整点，到点后进「寄出的信」才自动开信纸
 };
 let appSettings = Object.assign({},defaultSettings);
 
@@ -4871,6 +4976,7 @@ function normalizeSettings(saved){
     result.waitSeconds = Math.min(10, Math.max(0, result.waitSeconds));//等待上限 10 秒，和界面一致
     result.minDelay = Math.min(60, Math.max(0, result.minDelay));//最快 0–60 秒
     result.maxDelay = Math.min(60, Math.max(result.minDelay, result.maxDelay));//最慢不小于最快，且不超过 60
+    result.letterReminderHour = Math.min(23, Math.max(0, Math.round(result.letterReminderHour)));//2.61 提醒寄信夹在 0–23 的整点
     return result;
 }
 
@@ -5085,6 +5191,7 @@ function renderSettingsForm(){
     renderTypingState();//顶栏与提示条上的显示名
     renderKeepAliveSwitch();//2.59 系统页开关跟着设置回填（刷新 / 导入后一致）
     renderNotificationRow();//2.6 系统页「消息通知」的状态文字跟着权限回填
+    renderLetterReminderRow();//2.61 聊天页「提醒寄信」的时间跟着设置回填
 }
 
 //点一次加减：算新值 -> normalizeSettings 校正（最少≤最多、最快≤最慢）-> 回填 -> 立刻存
@@ -5142,6 +5249,66 @@ document.querySelectorAll(".stepBtn").forEach(function(btn){
     btn.addEventListener("click",function(){
         changeSetting(btn.dataset.key, Number(btn.dataset.delta));
     });
+});
+
+/* ===== 2.61 提醒寄信：0–23 点滚轮 =====
+   做法：24 项铺在可滚容器里，上下各垫 2 行，容器高 5 行，
+   中间固定一条高亮带——滚到中间的是哪项，就选中哪项（scrollTop ÷ 行高四舍五入）。 */
+const REMINDER_WHEEL_ROW = 44; //一行 44px，和 CSS 的 .wheelItem 高度保持一致
+let reminderWheelHour = 12;    //弹窗里的临时选中值：点「确定」才写进设置
+function reminderHourText(hour){
+    return String(hour).padStart(2, "0") + ":00";//设置行与滚轮都用 时:00 的两位格式
+}
+//设置行右侧显示当前时间（12:00）
+function renderLetterReminderRow(){
+    const state = document.getElementById("letterReminderState");
+    if(!state) return;
+    state.textContent = reminderHourText(appSettings.letterReminderHour);
+}
+//当前滚到中间那一项：吸附后一定是整数行，四舍五入再夹一遍范围
+function reminderWheelIndex(){
+    const wheel = document.getElementById("letterReminderWheel");
+    return Math.min(23, Math.max(0, Math.round(wheel.scrollTop / REMINDER_WHEEL_ROW)));
+}
+//把中间那一项加深；滚动时一直跟着更新
+function markReminderWheelActive(){
+    const track = document.getElementById("letterReminderTrack");
+    const index = reminderWheelIndex();
+    Array.prototype.forEach.call(track.children, function(row, i){
+        row.classList.toggle("active", i === index);
+    });
+    reminderWheelHour = index;
+}
+//铺 24 项并滚到当前值；必须在弹窗 show 之后再滚，display:none 时 scrollTop 设不进去
+function fillReminderWheel(hour){
+    const track = document.getElementById("letterReminderTrack");
+    const wheel = document.getElementById("letterReminderWheel");
+    track.innerHTML = "";
+    for(let h = 0; h < 24; h++){
+        const row = document.createElement("div");
+        row.className = "wheelItem";
+        row.textContent = reminderHourText(h);
+        track.appendChild(row);
+    }
+    void wheel.offsetHeight;                 //先让布版生效，再写 scrollTop，避免滚不到位
+    wheel.scrollTop = hour * REMINDER_WHEEL_ROW;//选中项正好落在中间高亮带
+    markReminderWheelActive();
+}
+function openLetterReminderPicker(){
+    document.getElementById("letterReminderModal").classList.add("show");
+    fillReminderWheel(appSettings.letterReminderHour);//先开窗再滚
+}
+function closeLetterReminderPicker(){
+    document.getElementById("letterReminderModal").classList.remove("show");
+}
+document.getElementById("letterReminderWheel").addEventListener("scroll", markReminderWheelActive);//滚到哪项就高亮哪项
+document.getElementById("letterReminderRow").addEventListener("click", openLetterReminderPicker);
+document.getElementById("letterReminderCancelBtn").addEventListener("click", closeLetterReminderPicker);//取消：不改设置
+document.getElementById("letterReminderSaveBtn").addEventListener("click", async function(){
+    appSettings = normalizeSettings(Object.assign({},appSettings,{letterReminderHour:reminderWheelHour}));//过一遍校验再存
+    renderSettingsForm();//设置行立即刷新成新时间
+    closeLetterReminderPicker();
+    await saveSettings();
 });
 
 //设置页标签：点了切换下方内容，默认停在「通用」
