@@ -1,0 +1,221 @@
+/* ===== 2.6 后台消息通知 =====
+   需求：页面在后台（锁屏 / 切到别的应用）时，peer 回一批消息就弹一条系统通知。
+   一批只通知一次，时机是这一批第一条落地时；文案标题用聊天顶部备注（空则 peer 名）、正文「发来了消息」。
+   本版只有 peer 消息一种，类型做成表，以后加类型只往 NOTIFICATION_TYPES 里加一项。 */
+
+const NOTIFICATION_TYPES = {
+    //peerMessage：peer 回了一批消息
+    peerMessage: {
+        title: "{chatTitle}",//模板占位：聊天顶部备注，备注为空时用 peer 的名字
+        body: "发来了消息",
+    },
+};
+
+//系统页「消息通知」行的状态文字：键与 notificationStatus() 的返回一一对应
+const NOTIFICATION_STATUS_TEXT = {
+    granted: "已开启",
+    default: "未开启",
+    denied: "未授权",
+    unsupported: "当前环境不支持",
+    notHomeScreen: "请先添加到主屏幕",
+};
+
+let swRegistration = null;       //注册成功后的 registration，之后发通知直接用
+let swRegisterState = "idle";    //idle / registering / ready / failed：失败只记状态，不报错
+
+//iOS / iPadOS 判定：iPadOS 13+ 的 UA 长得像 Mac，只能靠触摸点数区分
+function isIOSDevice(){
+    return /iPad|iPhone|iPod/.test(navigator.userAgent)
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+//是否以「添加到主屏幕」的应用模式打开：iOS 上通知只在这个模式下可用
+function isStandaloneApp(){
+    return navigator.standalone === true
+        || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+}
+
+//环境闸门：返回 "" 表示可用，否则返回对应的状态键
+function notificationEnvState(){
+    if(!("Notification" in window) || !("serviceWorker" in navigator) || !window.isSecureContext){
+        return "unsupported";//非 https、老浏览器、没有 Service Worker
+    }
+    if(isIOSDevice() && !isStandaloneApp()){
+        return "notHomeScreen";//Safari 里直接开网页拿不到通知权限
+    }
+    return "";
+}
+
+//当前状态键：环境不过关先报环境，其次看权限
+function notificationStatus(){
+    const env = notificationEnvState();
+    if(env){
+        return env;
+    }
+    const permission = Notification.permission;
+    if(permission === "granted"){
+        return "granted";
+    }
+    if(permission === "denied"){
+        return "denied";//已经拒绝过：不再弹系统框，只提示去系统设置
+    }
+    return "default";
+}
+
+//注册 SW：环境不支持就静默降级，失败也只记状态；重复调用不会重复注册
+async function registerNotificationSW(){
+    if(swRegisterState === "ready" || swRegisterState === "registering"){
+        return swRegistration;
+    }
+    if(notificationEnvState()){
+        swRegisterState = "failed";//环境本来就不支持，不必去试
+        return null;
+    }
+    swRegisterState = "registering";
+    try{
+        swRegistration = await navigator.serviceWorker.register("./sw.js");//和 index.html 同级
+        await navigator.serviceWorker.ready;//等它 active，之后才能收 postMessage
+        swRegisterState = "ready";
+    }catch(error){
+        swRegistration = null;
+        swRegisterState = "failed";//非 https、Safari 不支持等都在这安静退出，不弹窗
+    }
+    return swRegistration;
+}
+
+//把类型表里的模板换成真正要显示的文案
+function renderNotificationTemplate(template, context){
+    return String(template).replace(/\{(\w+)\}/g, function(match, key){
+        return context[key] === undefined ? "" : context[key];
+    });
+}
+
+//通知标题：聊天顶部备注优先，没备注用 peer 的显示名
+function notificationChatTitle(){
+    return appSettings.peerRemark || displayNameOf("peer");
+}
+
+//真正发一条通知：只有「页面在后台」「权限已授予」「SW 就绪」三个条件都满足才发
+async function postNotification(typeKey, tag, extra){
+    if(document.visibilityState !== "hidden"){
+        return false;//在前台不用系统通知，页面自己会显示
+    }
+    if(notificationStatus() !== "granted"){
+        return false;
+    }
+    const registration = await registerNotificationSW();
+    const worker = registration && (registration.active || navigator.serviceWorker.controller);
+    if(!worker){
+        return false;
+    }
+    const type = NOTIFICATION_TYPES[typeKey];
+    if(!type){
+        return false;//表里没有的类型直接忽略
+    }
+    const context = Object.assign({ chatTitle: notificationChatTitle() }, extra || {});
+    //标题、正文、tag 一起交给 sw.js，由它调 showNotification；页面不碰 new Notification()
+    try{
+        worker.postMessage({
+            type: "show-notification",
+            kind: typeKey,
+            title: renderNotificationTemplate(type.title, context),
+            body: renderNotificationTemplate(type.body, context),
+            tag: tag,
+        });
+    }catch(error){
+        return false;//SW 正好在换代（redundant）时 postMessage 会抛错：这条不发，也不打扰用户
+    }
+    return true;
+}
+
+//每一批 peer 回复的 id：时间戳 + 自增序号，保证不同批的 tag 不一样，通知不会互相顶掉
+let peerBatchSeq = 0;
+function nextPeerBatchId(){
+    peerBatchSeq++;
+    return "peer-batch-" + Date.now() + "-" + peerBatchSeq;
+}
+
+//一批只通知一次：由 runReplyBatch 在这一批第一条落地时调用
+function notifyPeerBatchOnce(batch){
+    if(!batch || batch.notified){
+        return;
+    }
+    batch.notified = true;//先立标记，后面同一批再进来也不会发第二次
+    postNotification("peerMessage", batch.id);
+}
+
+//系统页「消息通知」行：右侧状态文字按环境与权限实时刷新
+function renderNotificationRow(){
+    const label = document.getElementById("notificationState");
+    if(!label){
+        return;
+    }
+    label.textContent = NOTIFICATION_STATUS_TEXT[notificationStatus()] || "未开启";
+}
+
+//点整行：在用户手势里申请权限；环境不支持 / 已拒绝的只给一句提示，不反复弹系统框
+document.getElementById("notificationRow").addEventListener("click", async function(){
+    const status = notificationStatus();
+    if(status === "unsupported"){
+        alert("当前环境不支持通知：需要 https，且浏览器支持通知与 Service Worker");
+        return;
+    }
+    if(status === "notHomeScreen"){
+        alert("请先用 Safari 打开本页并选择「添加到主屏幕」，再从主屏幕图标进入后开启通知");
+        return;
+    }
+    if(status === "denied"){
+        alert("通知权限已被拒绝，请到系统设置里打开本页面的通知权限");
+        return;//拒绝过就不再弹系统授权框
+    }
+    if(status === "granted"){
+        await registerNotificationSW();//已授权：顺手确保 SW 在
+        renderNotificationRow();
+        return;
+    }
+    let permission = "default";
+    try{
+        permission = await Notification.requestPermission();//必须在点击手势里调
+    }catch(error){
+        permission = Notification.permission;//个别浏览器不给 promise，退回读当前权限
+    }
+    if(permission === "granted"){
+        await registerNotificationSW();//授权成功立刻把 SW 准备好
+    }
+    renderNotificationRow();//授权成功或又被拒，都立刻更新状态文字
+});
+
+//用户点了通知：不在聊天页就切过去并滚到最新一条；已经在聊天页就只滚到底
+function handleNotificationClick(){
+    const chatPage = document.getElementById("chatPage");
+    if(!chatPage.classList.contains("active")){
+        pendingJumpDate = null;//别让日历跳转标记把「贴底」拦掉
+        showPage("chatPage");//showPage 里会滚到最新
+        return;
+    }
+    const area = document.getElementById("chatArea");
+    area.scrollTop = area.scrollHeight;
+}
+
+//接住 SW 发来的消息：本版只处理「点了通知」
+if("serviceWorker" in navigator){
+    navigator.serviceWorker.addEventListener("message", function(event){
+        const data = (event && event.data) || {};
+        if(data.type === "notification-click"){
+            handleNotificationClick();
+        }
+    });
+}
+
+//SW 没找到已打开的页面、新开窗口时的兜底：地址带 fromNotification=1 就直接进聊天页
+function handleNotificationLaunchParam(){
+    if((window.location.search || "").indexOf("fromNotification=1") === -1){
+        return;
+    }
+    try{
+        window.history.replaceState(null, "", window.location.pathname + window.location.hash);//参数只用一次
+    }catch(error){
+        //改不了地址也不影响功能
+    }
+    showPage("chatPage");
+}

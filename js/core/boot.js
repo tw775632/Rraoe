@@ -1,0 +1,74 @@
+//启动第一段：主页面与图标先就绪（state / icons-runtime / home 都已加载）
+//原来这份在 home.js 末尾和 index.html 里各有一份，2.62 合并到这里，只保留一处
+window.addEventListener("resize", renderHome);
+hydrateIcons(document);//初始化：底栏等静态图标
+renderHome();
+checkIcons();//初始化后自检一次：图标键是否齐全、按钮是否有占位
+
+//启动第二段：从 indexDB 读库并渲染（顺序固定，不要调换）
+//openDB → 备份自检 → 读信件 → 读消息 → 读设置 → 读分组 → 读媒体 / 迁移 / 头像 → renderMessages → 通知参数 → 备份提醒
+    //从indexDB加载消息数据
+(async function() {
+await openDB();
+checkBackupCoverage();//2.575 启动自检：库里实际仓库 vs 备份白名单，漏项在控制台点名
+await loadLettersOnce();//2.575 启动就补读信件，之后导出 / 迁移备份都不会拿到空信件
+//read messages
+    const saveMessages = await loadData("messages","all");
+        if(saveMessages !== null && saveMessages !== undefined){
+        messagesData = saveMessages;
+    }
+    //一次性清理：user 消息不再保留注释字段
+    let userNoteCleaned = false;
+    messagesData.forEach(function(m){
+        if(m.who === "user" && (m.note || m.noteHidden !== undefined)){
+            delete m.note;
+            delete m.noteHidden;
+            userNoteCleaned = true;
+        }
+    });
+    if(userNoteCleaned){
+        await saveData("messages","all",messagesData);
+    }
+    //read settings
+    const savedSettings = await loadData("settings","all");
+            appSettings = normalizeSettings(savedSettings);
+            renderSettingsForm();//按当前设置回填
+            applyKeepAliveState();//2.59 开着保活就顺手播起来；没手势会挂一次性监听
+            registerNotificationSW();//2.6 环境支持就注册 SW；不支持 / 失败都静默跳过
+        
+ //read collections
+const savedGroups = await loadData("collections","all");
+        if(savedGroups !== null && savedGroups !== undefined){
+            if (Array.isArray(savedGroups)){
+                wordGroups = savedGroups;
+            }else{
+                wordGroups = Object.entries(savedGroups).map(function(pair){
+                    return {name:pair[0],words:pair[1]};
+                });
+            }
+        }
+
+        //先去重（按类型分别去重），再补类型
+        wordGroups = dedupeWordGroups(wordGroups);
+        wordGroups = ensureGroupTypes(wordGroups);
+        //每个类型各自保留一个“未分组”，排在本类型最前面
+        wordGroups = normalizeUngroupedGroups(wordGroups);
+        renderWordsEditor();
+
+  //把读出来的消息从重新显示到页面上
+//2.58 媒体仓库：先读出来，再做一次性迁移（老消息里的内嵌图片抽出去）
+mediaData = (await loadData("media","all")) || [];
+if(!Array.isArray(mediaData)){
+    mediaData = [];
+}
+rebuildMediaMap();
+await migrateEmbeddedMedia();//幂等：没有老数据时什么都不做
+//2.574 头像从 images 复制进 media；幂等，搬过就什么都不做，不导备份
+await migrateAvatars();
+await loadAvatarUrls();//头像按 media id 取，媒体读完才取，消息里才能直接铺图
+renderMessages();
+handleNotificationLaunchParam();//2.6 从通知新开窗口进来时直接切到聊天页
+if(shouldShowBackupReminder()){//2.58 进站检查一次备份提醒
+    openBackupReminder();
+}
+    })();

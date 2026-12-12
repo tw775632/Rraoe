@@ -1,0 +1,44 @@
+//页面
+const pages = document.querySelectorAll(".page")
+const barBtn = document.querySelectorAll(".barBtn");
+
+const defaultSettings = {
+    minCount:1,
+    maxCount:3,
+    waitSeconds:1,
+    minDelay:1,
+    maxDelay:4,
+    userName:"user",//显示名，数据里的 who 仍然是 user/peer
+    peerName:"peer",
+    peerRemark:"",//2.58 备注：只用于聊天页顶栏标题，留空就显示「备注区」
+    lastBackupAt:"",//2.58 上次备份的本地日期 YYYY-MM-DD，空表示从没备份过
+    backupReminderDismissedDate:"",//2.58 备份提醒被关掉的本地日期，当天不再弹
+    keepAliveEnabled:false,//2.59 后台静音保活开关：布尔值，不走数字那套校验
+    letterReminderHour:12,//2.61 提醒寄信：0–23 的整点，到点后进「寄出的信」才自动开信纸
+};
+let appSettings = Object.assign({},defaultSettings);
+//词库
+let wordGroups = [
+       {name:"未分组",words:[],type:"wordCard"},
+];
+
+let messagesData = [];//消息数据
+//2.58 媒体仓库：图片/表情包单独存（数组放在 media 仓库的 all 键下，和 messages 等保持一致）
+const MEDIA_KIND_IMAGE = "image";
+const MEDIA_KIND_STICKER = "sticker";
+const MEDIA_KIND_AVATAR = "avatar";//2.574 头像也走媒体仓库，单独一种 kind
+let mediaData = [];//[{id, kind, mime, data, createdAt}]
+let mediaMap = {};//id → 媒体对象，渲染时按 mediaId 直接取
+let currentGroup = "未分组";//默认为未分组
+let currentGroupByType = {wordCard:"未分组"};//每个类型各自记住自己选中的分组
+
+//同一个字符串既是 images 仓库的老键名，也是 media 里的固定 id：位置固定，迁移天然幂等
+const AVATAR_KEYS = {user:"avatar_user", peer:"avatar_peer"};
+let avatarUrls = {user:"", peer:""};
+let avatarPickWho = null;//点头像后等文件选择的目标
+let nameDialogWho = null;//称呼弹层当前改的是谁
+//文字类设置：单独校验，别被数字那套逻辑误伤
+const NAME_SETTING_KEYS = ["userName","peerName","peerRemark","lastBackupAt","backupReminderDismissedDate"];
+
+//2.59 布尔类设置：Number(true)=1 会被存成数字，所以跳过数字那一套，单独按 true 判定
+const FLAG_SETTING_KEYS = ["keepAliveEnabled"];

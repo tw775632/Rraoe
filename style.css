@@ -1,4 +1,4 @@
-  :root {
+            :root {
                 /* 2.51 统一的一套间距/字号/圆角/边框色；配色不改 */
                 --app-height: 100%;  /* 键盘弹起时由 JS 贴到 visualViewport 高度 */
                 --app-offset: 0px;   /* visualViewport.offsetTop，修正键盘/缩放造成的页面位移 */
@@ -18,9 +18,9 @@
                 --msg-radius: 8px;
                 /* 2.553 气泡最大宽度：消息区宽度 - 两侧（头像 + 间距），对侧头像的位置也要预留 */
                 --msg-max-width: calc(100% - (var(--msg-avatar-size) + var(--msg-gap)) * 2);
-                --msg-page-pad: 10px;  /* 消息区左右页边距：头像离屏幕约 10px
                 /* 2.5821 图片消息宽度上限：气泡最大宽度 × 3/4（百分比与 px 部分一起缩，等价于 calc(最大气泡宽度 * 0.75)） */
                 --msg-image-max-width: calc(75% - (var(--msg-avatar-size) + var(--msg-gap)) * 1.5);
+                --msg-page-pad: 10px;  /* 消息区左右页边距：头像离屏幕约 10px */
                 /* 2.551 消息时间戳：时间/日期灰色小字，集中在这里调 */
                 --msg-time-color: #999;
                 --msg-time-size: 11px;
@@ -1018,9 +1018,10 @@
             }
             #messages .msgImage img {
                 display: block;
+                height: auto;              /* 2.581 有记录宽高时按原比例收放，不压扁 */
                 max-width: 100%;
-                max-height: 240px;
                 border-radius: var(--msg-radius);
+                -webkit-touch-callout: none;  /* 长按进选中态，别弹系统的「存储图像」 */
             }
             #messages .msgSticker img {
                 display: block;
@@ -1032,9 +1033,44 @@
                 color: var(--ui-muted);
                 font-size: 13px;
             }
+            /* 2.582 图片大图预览：独立覆盖层，黑底、按原比例完整显示；层级盖过底栏(999)、上拉栏(21)与注释菜单(1200) */
+            #imageViewer {
+                position: fixed;
+                inset: 0;
+                z-index: 1600;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                background: #000;
+                /* 四边都让出安全区：图片不贴刘海、状态栏与圆角边 */
+                padding: calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 12px);
+                box-sizing: border-box;
+                touch-action: none;  /* 本版不缩放、不滑动切换 */
+            }
+            #imageViewer.show {
+                display: flex;
+            }
+            #imageViewerImg {
+                display: block;
+                max-width: 100%;
+                max-height: 100%;
+                object-fit: contain;  /* 完整显示不裁切 */
+            }
+            #imageViewerHint {
+                display: none;
+                color: #fff;
+                font-size: 14px;
+            }
+            /* 加载失败：收起图片，只留一句提示，避免一直黑屏 */
+            #imageViewer.failed #imageViewerImg {
+                display: none;
+            }
+            #imageViewer.failed #imageViewerHint {
+                display: block;
+            }
             /* 2.54 注释：原消息降级、塔罗注释气泡、选中压暗 */
             #messages .msgOriginal {
-                margin-top: 4px;
+                margin-bottom: 4px;  /* 2.61 灰字改到气泡上方：间距仍为 4px，只是换到下面一边 */
                 color: #999;
                 font-size: 12px;
                 line-height: 1.3;
@@ -1053,11 +1089,11 @@
                 white-space: pre-wrap;
                 overflow-wrap: anywhere;
             }
-            /* 2.56.1 引用框：气泡外、气泡上方；宽度取气泡最大宽度再略小一点，最多两行 */
+            /* 2.56.1 引用框：气泡外、气泡下方；宽度取气泡最大宽度再略小一点，最多两行 */
             #messages .msgQuote {
                 width: calc(var(--msg-max-width) - 8px);
                 max-width: 100%;
-                margin-bottom: var(--quote-gap);  /* 与气泡间距约 3px，user/peer 一致 */
+                margin-top: var(--quote-gap);  /* 2.61 引用框移到气泡下方：间距约 3px，user/peer 一致 */
                 padding: 4px 6px;
                 box-sizing: border-box;
                 background: var(--quote-bg);
@@ -1081,9 +1117,9 @@
                 align-self: flex-end;
                 margin-right: calc(var(--msg-avatar-size) + var(--msg-gap));  /* 与 user 气泡右缘对齐 */
             }
-            /* 2.56.1 有引用时去掉行的上外边距，让引用框与气泡间距只由 --quote-gap 决定 */
+            /* 2.56.1 有引用时去掉行的下外边距，让引用框与气泡间距只由 --quote-gap 决定（2.61 引用框改到下方） */
             #messages .msgItemQuoted .msgRow {
-                margin-top: 0;
+                margin-bottom: 0;
             }
             #messages .msgTarotHeart {
                 position: absolute;
@@ -1223,7 +1259,7 @@
                 font-size: 20px;
                 line-height: 1;
             }
-            /* 底部上拉面板：高度跟视口走，面板内自己滚动 */
+            /* 底部上拉面板：2.583 起高度由两行格子固定住，内部改成横向分页 */
             #composerMask {
                 position: fixed;
                 inset: 0;
@@ -1247,13 +1283,10 @@
                 box-shadow: 0 -2px 10px rgba(0,0,0,0.15);
                 padding: 12px;
                 box-sizing: border-box;
-                overflow-y: auto;
-                -webkit-overflow-scrolling: touch;
                 overscroll-behavior: contain;  /* 面板滚动不带动页面 */
-                display: grid;
-                grid-template-columns: repeat(4, 1fr);
+                display: flex;
+                flex-direction: column;
                 gap: var(--ui-gap);
-                align-content: start;
                 transform: translateY(100%);
                 visibility: hidden;
                 transition: transform 0.2s ease, visibility 0.2s;
@@ -1263,13 +1296,90 @@
                 transform: translateY(0);
                 visibility: visible;
             }
+            /* 2.583 分页视口：一屏一页，横向手势自己接管，纵向仍留给页面 */
+            #composerPager {
+                position: relative;
+                overflow: hidden;
+                touch-action: pan-y;
+            }
+            /* 横向轨道：每页占满一屏宽，靠 translateX 切页 */
+            #composerTrack {
+                display: flex;
+                height: 100%;
+                will-change: transform;
+            }
+            /* 单页：四列网格，行高按内容，不足两行也不补占位 */
+            .composerPage {
+                flex: 0 0 100%;
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                grid-auto-rows: min-content;
+                align-content: start;
+                gap: var(--ui-gap);
+                box-sizing: border-box;
+            }
+            /* 2.583 圆点：一页一个，当前页中灰、其余浅灰；单页时整排隐藏 */
+            #composerDots {
+                flex: 0 0 auto;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                gap: 6px;
+                height: 6px;
+            }
+            #composerDots.hidden {
+                display: none;
+            }
+            #composerDots button {
+                width: 6px;
+                height: 6px;
+                padding: 0;
+                border: none;
+                border-radius: 50%;
+                background: #ddd;
+                position: relative;
+            }
+            #composerDots button::after {
+                content: "";
+                position: absolute;
+                inset: -6px;  /* 视觉 6px，热区扩到约 18px */
+            }
+            #composerDots button.active {
+                background: #999;
+            }
+            /* 2.581 上拉栏功能键：白色无描边圆角方块 + 方块下方名字；格子由 #composerSheet 的四列网格排 */
             .composerItem {
-                padding: 12px 0;
-                border: 1px dashed var(--ui-border);
-                border-radius: var(--ui-radius);
-                background: #fafafa;
-                color: var(--ui-muted);  /* 置灰占位 */
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 6px;
+                padding: 0;
+                border: none;
+                background: transparent;
+                color: #333;
                 font-size: var(--ui-font);
+            }
+            .composerItemSquare {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 100%;
+                aspect-ratio: 1 / 1;  /* 方块本身正方形：高度跟着格子宽度走 */
+                border: none;
+                border-radius: 12px;
+                background: #fff;
+                box-sizing: border-box;
+            }
+            .composerItemSquare .btnIcon {
+                width: 26px;
+                height: 26px;
+                font-size: 26px;
+                color: #333;
+            }
+            .composerItemName {
+                font-size: 12px;
+                line-height: 1.2;
+                color: #333;
             }
             #wordTools {
                 flex-shrink: 0;
@@ -1526,7 +1636,47 @@
                 border-radius: 10px;
                 box-sizing: border-box;
             }
-        #cardTitleInput {
+            /* 2.61 提醒寄信滚轮：一行 44px、容器 5 行，上下各垫 2 行，首尾也能滚到中间 */
+            #letterReminderWheel {
+                position: relative;
+                height: 220px;              /* 5 × 44：中间那一行就是选中项 */
+                margin: 10px 0 4px;
+                overflow-y: auto;
+                overflow-x: hidden;
+                scroll-snap-type: y mandatory;  /* 松手自动吸附到整行 */
+                -webkit-overflow-scrolling: touch;
+                border-radius: var(--ui-radius);
+                background: #fff;
+            }
+            #letterReminderWheel .wheelTrack {
+                padding: 88px 0;            /* 上下各 2 行 × 44：第一项与最后一项也能停在中间 */
+            }
+            #letterReminderWheel .wheelItem {
+                height: 44px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 15px;
+                color: #aaa;
+                scroll-snap-align: center;
+            }
+            #letterReminderWheel .wheelItem.active {
+                color: #111;       /* 中间那项加深，跟高亮带一起表示选中 */
+                font-weight: 600;
+            }
+            #letterReminderWheel .wheelBand {
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 88px;         /* 与上下各 2 行留白对齐：正好罩住中间一行 */
+                height: 44px;
+                border-top: 1px solid var(--ui-border);
+                border-bottom: 1px solid var(--ui-border);
+                background: rgba(0,0,0,0.03);
+                border-radius: 6px;
+                pointer-events: none;  /* 只是高亮，不挡滚动与点击 */
+            }
+            #cardTitleInput {
             width: 100%;
             box-sizing: border-box;
             padding: 8px;
@@ -1620,6 +1770,47 @@
             font-size: 0.85em;
             color: #888;
             margin: 6px 0 0;
+        }
+        /* 2.59 系统页开关：纯 CSS 滑槽，靠 aria-checked 切换颜色与滑块位置 */
+        .settingSwitchRow .settingLabel {
+            flex: 1;  /* 开关行：标签占满左侧，开关与状态文字一起靠右 */
+        }
+        .switch {
+            position: relative;
+            flex: 0 0 auto;
+            width: 52px;
+            height: 32px;
+            padding: 0;
+            border: none;
+            border-radius: 999px;
+            background: #d5d5d5;  /* 关闭态：中性灰 */
+            cursor: pointer;
+            transition: background-color 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .switch .switchKnob {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+            transition: transform 0.2s;
+        }
+        .switch[aria-checked="true"] {
+            background: #34c759;  /* 开启态：明确的绿色反馈 */
+        }
+        .switch[aria-checked="true"] .switchKnob {
+            transform: translateX(20px);  /* 52 - 3*2 - 26 = 20，正好贴到右端 */
+        }
+        /* 2.6 系统页「消息通知」行：整行可点，状态文字被推到右边 */
+        .settingLinkRow {
+            cursor: pointer;
+        }
+        .settingLinkRow .settingLabel {
+            flex: 1;  /* 标签占满左侧，右侧留给状态文字 */
         }
             /* 2.51 触控尺寸：可点区域不小于 40px（不改配色，只撑大热区） */
             #composerPlusBtn, #emojiBtn, #recordBtn, #chatMoreBtn,
@@ -1806,6 +1997,16 @@
                 font-size: 11px;
                 color: var(--letter-muted);
             }
+            /* 2.61 卡片右下角的预计时间：字体/字号/颜色全部沿用 .letterDate，只把位置换到右下并保证单行 */
+            .letterDate.letterDue {
+                left: auto;
+                right: 10px;
+                max-width: calc(100% - 20px);  /* 窄卡片也不会顶出边框 */
+                text-align: right;
+                white-space: nowrap;           /* 不换行，不把卡片撑高 */
+                overflow: hidden;
+                text-overflow: ellipsis;       /* 实在放不下就省略，仍是一行 */
+            }
             /* 信纸弹窗：写信与读信共用版式 */
             .letterPaper {
                 position: relative;
@@ -1906,6 +2107,33 @@
             #letterWriteModal.replyMode .letterPaperHead { order: 2; }
             #letterWriteModal.replyMode .letterWriteBody { order: 3; }
             #letterWriteModal.replyMode .letterPaperFoot { order: 4; }
+            /* 2.61 需要打字的弹窗：高度贴 visualViewport（键盘弹起时 --app-height 变矮、--app-offset 跟随页面位移），
+               弹窗整体被摆进可见区，键盘弹起自然上移 + 缩高，收起后变量复原、不留位移 */
+            #letterWriteModal,
+            #noteModal,
+            #remarkModal,
+            #cardModal,
+            #moveModal,
+            #nameModal,
+            #letterReminderModal {
+                top: 0;
+                bottom: auto;
+                height: var(--app-height, 100%);
+                transform: translateY(var(--app-offset, 0px));  /* 与 #app 同一套：始终对齐可视区顶 */
+            }
+            #letterWriteModal .letterPaper {
+                height: min(76%, 560px);  /* 百分比相对弹窗高度，键盘弹起后自动变矮，不再被键盘盖住 */
+            }
+            /* 小弹窗：上限从 80vh（不跟键盘缩）改成相对可视区高度，内容超出在框内滚动，不顶出屏幕 */
+            #noteModal .modalBox,
+            #cardModal .modalBox,
+            #moveModal .modalBox,
+            #nameModal .modalBox,
+            #letterReminderModal .modalBox,
+            #remarkModal .remarkDialog {
+                max-height: 80%;
+                overflow-y: auto;
+            }
             /* 2.57.3 信箱外观：返回键去掉边框（热区仍由 .iconOnlyBtn 保证 40px） */
             #mailboxBackBtn {
                 border: none;

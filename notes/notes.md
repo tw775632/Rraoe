@@ -1,17 +1,68 @@
 # 聊天网站项目笔记
 
 ## 当前版本
-2.6 后台消息通知：页面在后台时 peer 回一批消息弹一条系统通知，一批只在第一条落地时通知一次；显示统一走新增的 `sw.js`（不加 fetch 缓存），设置 → 系统加「消息通知」行显示权限状态并在用户手势里申请权限；通知标题取 peer 备注（备注为空退回 peer 名字），正文固定「发来了消息」；iOS 必须把网页添加到主屏幕并从主屏启动才有权限；页面被系统冻结时不发通知属于系统限制，不做绕过。
+2.62 代码结构重构：把 `index.html` 里剩下的内联业务脚本全部搬进 `js/`（core / data / ui / pages / features / features/chat），index.html 只剩页面结构 + script 清单（509 行）；`style.css` 用未拆分版的 `<style>` 区整段覆盖（2169 行），补齐 2.58–2.61 那 242 行样式、去掉 2.56.1 时代 12 行过期引用框样式。加载方式仍是传统 `<script src>` 顺序加载（不用 ES module，file:// 也不会白屏），全局变量与函数继续共享、不收敛 namespace，每个 `const/let` 只在一处声明。
+- 2.6 后台消息通知：页面在后台时 peer 回一批消息弹一条系统通知，一批只在第一条落地时通知一次；显示统一走新增的 `sw.js`（不加 fetch 缓存），设置 → 系统加「消息通知」行显示权限状态并在用户手势里申请权限；通知标题取 peer 备注（备注为空退回 peer 名字），正文固定「发来了消息」；iOS 必须把网页添加到主屏幕并从主屏启动才有权限；页面被系统冻结时不发通知属于系统限制，不做绕过。
 - 已发布：2.32（底栏、设置页、重复判断、按行新增）、2.33（单张移动分组 + 未分组刷新修复）、2.331（导入字卡 + 统计弹窗）、2.332（导出文件名带日期）、2.34（分组区改造 + 删除测试字卡）、2.35（查找、结果跳转高亮、字卡编辑、进聊天页滚到底）、2.36（多选批量删除与批量分组）、2.41（设置页三标签 + peer 回复节奏设置）、2.52（多行输入 + 微信式气泡 + 塔罗卡片 + 长按注释）、2.54（图标体系与界面外壳）、2.55（消息时间戳 + 视觉微调 + 查找聊天记录与月历）、2.56（引用功能：user 引用 + peer 随机引用）、2.57（信箱：寄信、每日来信、peer 回信与留言）。
 - 已完成：2.37（collections 全面带类型：去重、分组管理/排序/删除、导入导出都按类型；每个类型独立“未分组”；顶部类型切换条）、2.371（导入全部数据成功后的统计弹窗，预留其他类型/日记/图片的展示结构）。
 - 版本规则：目标功能全部完成且没有已知 bug，才算发布；多冒出来的功能记为更小一级（如 2.331）。没达标的版本只算“进行中”，不提交发布。
 
 ## 文件结构
-- `index.html`：页面结构 + 业务逻辑
-- `db.js`：IndexedDB 通用存取层（openDB / saveData / loadData）
-- `tarot.js`：塔罗牌库（tarotNames / tarotDeck，78 张）
-- `icons.js`：图标库（`ICONS[name]` + HTML `data-icon` 占位 + `hydrateIcons` 统一填充）
-- `d/notes.md`：本文件
+2.62 起按职责分目录。**加载顺序是硬约束**，index.html 里 26 个 `script` 就是这个顺序，不要调换：
+
+```
+/
+├─ index.html        页面结构 + script 清单（不再有内联业务脚本）
+├─ style.css         全站样式（与未拆分版的 <style> 区逐行对齐）
+├─ sw.js             Service Worker：必须留在根目录，注册走 ./sw.js（作用域跟文件位置）
+├─ index（未拆分版）.html   合订本基准，不参与运行、不要改
+├─ js/
+│  ├─ core/
+│  │  ├─ state.js         全局状态：pages/barBtn、defaultSettings、appSettings、wordGroups、
+│  │  │                   messagesData、mediaData/mediaMap、avatarUrls/AVATAR_KEYS、
+│  │  │                   nameDialogWho、NAME_SETTING_KEYS、FLAG_SETTING_KEYS
+│  │  ├─ utils.js         时间解析与格式化（parseMsgTime/formatMsgClock/formatMsgDay/msgDayKey）、
+│  │  │                   随机与延时（randomInt/randomSeconds/sleep）、getDateStamp
+│  │  ├─ db.js            IndexedDB 存取层（openDB / hasStore / saveData / loadData）
+│  │  ├─ settings.js      normalizeSettings 与校验规则、displayNameOf、saveSettings、setDisplayNames
+│  │  └─ boot.js          启动，**必须最后加载**：resize→renderHome、hydrateIcons、renderHome、checkIcons，
+│  │                      再接读库 IIFE（openDB → 备份自检 → 读信件 → 读消息 → 读设置 → 读分组 →
+│  │                      读媒体/迁移/头像 → renderMessages → 通知参数 → 备份提醒）
+│  ├─ data/
+│  │  ├─ icons.js         ICONS[name] 图标常量表（只有数据）
+│  │  └─ tarot.js         tarotNames / tarotDeck（78 张）
+│  ├─ ui/
+│  │  ├─ icons-runtime.js hydrateIcons / iconHost / checkIcons + ICON_BUTTON_IDS
+│  │  ├─ navigation.js    showPage、返回键 / 「…」/ 底栏绑定
+│  │  └─ composer.js      上拉栏：分页、横向手势、圆点、选图入口、禁缩放、syncViewportHeight
+│  ├─ pages/
+│  │  ├─ home.js          HOME_APPS、renderHome、翻页手势（不再在加载时自己渲染，改由 boot.js 触发）
+│  │  ├─ collections.js   字卡页：类型条、分组条、卡片列表、查找、多选批量、导入导出字卡
+│  │  ├─ chat-detail.js   详情页：头像/称呼入口与改名弹层、renderChatDetailForm、备注弹窗
+│  │  ├─ chat-history.js  查找聊天记录：月历、年月下拉、按日期跳转（pendingJumpDate 在这里）
+│  │  ├─ settings-page.js 设置页：步进器、两个速度输入框、三标签、提醒寄信滚轮
+│  │  └─ mailbox.js       信箱：信件读写、每日来信/回信/留言结算、列表与读写信弹窗
+│  └─ features/
+│     ├─ media.js         媒体仓库：rebuildMediaMap/mediaSrcOf/addMedia、头像读取 applyAvatarImage
+│     │                   与迁移、cropAvatarToDataURL/handleAvatarFile
+│     ├─ keep-alive.js    后台静音保活（静音 WAV 生成、播放、开关回填）
+│     ├─ notification.js  后台通知：类型表、环境闸门、SW 注册、批次通知、点通知回聊天
+│     ├─ backup.js        备份白名单与自检、buildBackupPayload、导出全部/轻量化、备份提醒
+│     ├─ import.js        normalizeGroupList、导入全部数据、导入字卡、导入统计弹窗
+│     └─ chat/
+│        ├─ chat-render.js  renderMessages（气泡/塔罗/图片/时间戳/日期分隔/引用框）
+│        ├─ chat-notes.js   input/messages/chatArea 三个全局 DOM 引用、长按注释与注释弹窗
+│        ├─ chat-reply.js   打字提示、pickReplies、peer 随机引用、回复队列、
+│        │                  听 user 说完的等待窗口、peerSendOne、drawTarotCard
+│        ├─ chat-compose.js 待发引用预览、输入框自适应、sendMessage、回车发送
+│        └─ chat-image.js   发图：压缩参数、编码解码、handleChatImageFile、大图预览层
+└─ notes/notes.md     本文件
+```
+
+- 加载顺序：`core/state → core/utils → data/icons → ui/icons-runtime → core/db → data/tarot → core/settings → features/media → ui/navigation → pages/home → pages/collections → pages/chat-detail → pages/chat-history → pages/settings-page → chat/chat-render → chat/chat-notes → chat/chat-reply → chat/chat-compose → chat/chat-image → pages/mailbox → features/backup → features/import → features/keep-alive → features/notification → ui/composer → core/boot`
+- 为什么是这个顺序：`pages/home.js` 的 renderHome 需要 state 与 icons-runtime 已就绪；`core/settings` 依赖 state 里的 defaultSettings；`ui/composer` 末尾会调 mailbox 的 `applyLetterWritePadding`；`core/boot` 里要调前面所有模块的函数，所以必须最后。
+- 传统脚本共享同一个全局词法环境：**同名 `const/let` 只能出现一次**，否则后加载的文件整体 SyntaxError。改名/搬家后搜一遍 `^\s*(const|let)\s+名字` 确认只有一处。
+- 函数声明不受顺序限制（调用都发生在页面加载完之后），但顶层**立即执行**的语句（home.js 的 renderHome、chat-reply.js 的 renderTypingState、composer.js 的 initComposerSheet、各文件顶部的 addEventListener）仍按 script 顺序执行。
 
 ## 数据存储
 - IndexedDB 数据库名：`chatAppDB`
@@ -190,6 +241,8 @@
 - 2.583 ✅ 已完成（待提交）：上拉栏分页 —— 每页 8 个自动切页、两行固定高度、横向跟手拖动 + 1/4 页宽或快速甩动翻页并吸附、拖动超 10px 取消点击、底部 6px 圆点（当前页中灰）可点跳页、单页隐藏圆点
 - 2.59 ✅ 已完成（待提交）：后台静音保活 —— db.js v7 补建 `audios` 仓库，首次生成 10 分钟 8-bit/8000Hz 单声道静音 WAV（约 4.8MB）按固定 id 存 Blob；`<audio loop playsinline preload="auto">` 走 objectURL 循环播放（不 muted、不设 mediaSession），关闭时 pause + revoke；启动自动播、被拒挂一次性手势监听、`visibilitychange` 回前台自动重播；系统页第一行加纯 CSS 滑槽开关 + 开启/关闭文字，状态存 `settings.keepAliveEnabled`（老备份缺键回落 false）；`audios` 列入 `REGENERABLE_STORES`，不进备份也不算自检漏项
 - 2.6 ✅ 已完成（待提交）：后台消息通知 —— 新增 `sw.js`（无 fetch 缓存，只做显示通知 + 点通知回页面）、`NOTIFICATION_TYPES` 类型表、环境闸门与权限状态机、系统页「消息通知」行；`scheduleReplyBatch` 给每批发 id，`runReplyBatch` 在第一条落地时调 `notifyPeerBatchOnce()`，页面 hidden 且已授权才 `postMessage` 给 SW 显示，一批只一次、tag 用批次 id；标题取备注（空则退回 peer 名字）、正文「发来了消息」；iOS 需添加主屏幕并从中启动；页面被系统冻结时不发通知属系统限制
+- 2.62 ✅ 已完成（待提交）：代码结构重构 —— 剩余 2120 行内联 JS 按职责拆成 26 个文件放进 `js/`（core / data / ui / pages / features / features/chat），index.html 从 2748 行降到 509 行、只剩结构 + script 清单；`style.css` 用 `index（未拆分版）.html` 的 `<style>` 区整段覆盖（1941 → 2169 行），补齐 `#imageViewer` / `#composerPager` / `#composerDots` / `.composerItemSquare` / `#letterReminderWheel` / `.switch` / `.settingLinkRow` / `.letterDate.letterDue` 等 2.58–2.61 样式，去掉 2.56.1 时代「引用框在气泡上方」的 12 行过期样式；仍用传统 `<script src>` 顺序加载（不用 ES module）、全局共享不收敛 namespace；合并重复启动（resize→renderHome / renderHome / hydrateIcons / checkIcons 只留在 boot.js）、删除空文件 `lenormand.js` 与两段「原后台静音保活 / 通知功能处」占位注释；`checkIcons` 通过只播报一次，避免各重绘点刷屏
+- 2.62 保留的预留位（用户明确要求留着，别当垃圾删）：隐藏的 `#peerSend` 与 `peerSendOne()`、`#chatDetailActionsBlock` 占位按钮区、`#chatDetailNestedEntries`、`#exportSingleArea`、表情包与录音的 alert 入口
 - 2.58 聊天区图片：2.581 发送与显示 ✅ 已完成（待提交），2.582 点开看大图 ✅ 已完成（待提交），2.5821 图片宽度改为气泡最大宽度 × 3/4 ✅ 已完成（待提交），2.583 上拉栏翻页与圆点 ✅ 已完成（待提交）
 - 2.3x 必做项 ✅ 已完成（2.37）：字卡编辑界面要能容纳 collections 的多类型——字卡库→字卡、塔罗/雷诺曼卡片库→雷诺曼卡片、词典拼字库→词典拼字卡片，以及以后的表情包库等。当前不必全部实现，但界面和数据结构不能写死成只有字卡，要给后续加类型留余地、减少返工；各类型都遵从现有抽卡规则
 - 2.4 设置：peer 回复节奏（2.41 做界面与读写，2.42 接管发送，2.43 做「听 user 说完」）
@@ -219,6 +272,7 @@
 - 每天用户说“开工”后，先读 notes.md 和 README.md，重点看协作规则和下一步规划
 - 两份文档分工：notes.md 是协作总则，只在版本更替时更新；README.md 是工作日志，只在“我休息了”时追加
 - 每个版本完成后、给出下一版本代码之前，提醒用户 git push
+- 制作新功能时，创建新的 .js 文件；更改已有功能时，在该功能对应的 .js 文件中更改
 
 ## 防丢失约定
 - 改动只做局部替换，不整段重写文件；改完先确认原有结构、id、事件绑定还在
@@ -236,3 +290,4 @@
 - 页面加载恢复统一走 `renderMessages()`，别手动拼 div
 - `#chatPage` 的 `display: flex` 要放在 `.active` 里，否则永远显示
 - 编辑器里的旧缓冲区会把磁盘文件整体覆盖：2.57 期间 `index.html` 就这样被写回成 2.56 之前的版本，2.57.2 / 2.57.3 全部丢失，最后靠 `git checkout -- index.html` 回到 2.57.1 的提交再重做；教训是改完先刷新页面确认落盘，再让编辑器保存，并且一个版本做完就及时 commit
+- 拆文件时整段漏搬函数不会报语法错，只会在运行时炸：2.62 拆之前 `renderChatDetailForm` / `openNameModal` / `closeNameModal` / `confirmNameModal` / `applyAvatarImage` 五个函数在「已拆好」的版本里根本不存在，`closeNameModal` 作为值传给 addEventListener 时直接 ReferenceError，后面整段内联脚本全不执行（首页图标还在，但聊天页、日历、信箱全是死的）。教训：搬完做一次「未拆分版声明集合 − 现文件声明集合」的差集核对，差集必须为空；再跑一次同名 `const/let` 跨文件重复检查

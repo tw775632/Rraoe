@@ -1,0 +1,57 @@
+function showPage(pageId){
+    pages.forEach(function(page){
+        page.classList.remove("active");
+    });
+    document.getElementById(pageId).classList.add("active");
+    //底栏选中态：当前页签黑色，其余深灰
+    barBtn.forEach(function(btn){
+        btn.classList.toggle("active", btn.dataset.page === pageId);
+    });
+    const bottomBar = document.getElementById("bottomBar");
+    if(pageId === "chatPage" || pageId === "chatDetailPage" || pageId === "chatHistoryPage" || pageId === "mailboxPage"){//聊天页、详情页、查找聊天记录页、信箱都不显示底栏
+        bottomBar.style.display = "none";
+        if(pageId === "chatPage"){
+            const chatArea = document.getElementById("chatArea");
+            if(!pendingJumpDate){//从日历跳转进来时不贴底，等渲染完成后再定位到目标日期
+                chatArea.scrollTop = chatArea.scrollHeight;
+            }
+        }
+    }else{
+        bottomBar.style.display = "flex";
+    }
+    if(pageId !== "chatPage"){
+        closeComposerSheet();//离开聊天页时把底部面板收掉
+    }
+    if(pageId === "settingPage"){//每次进设置页，按当前设置回填
+        renderSettingsForm();
+    }
+    if(pageId === "chatDetailPage"){//每次进详情页，把当前名字回填到输入框
+        renderChatDetailForm();
+    }
+    if(pageId === "chatHistoryPage"){//每次进查找页都重算月历，并滚到当前月份
+        renderChatHistory();
+    }
+    if(pageId === "homePage"){//回到桌面时按当前高度重算分页
+        renderHome();
+    }
+    if(pageId === "mailboxPage"){//2.57.1 每次进信箱都回到「寄出的信」并重算状态行与列表
+        mailboxSide = "sent";
+        renderMailbox();
+    }
+}
+
+document.getElementById("backHomeBtn").addEventListener("click",function(){
+        showPage("homePage");
+    });
+document.getElementById("chatMoreBtn").addEventListener("click",function(){
+    showPage("chatDetailPage");//顶栏「…」进入聊天详情
+});
+document.getElementById("chatDetailBackBtn").addEventListener("click",function(){
+    showPage("chatPage");//返回聊天页，名字不回退
+});
+
+barBtn.forEach(function(btn){
+    btn.addEventListener("click",function(){
+        showPage(btn.dataset.page);
+    });
+});

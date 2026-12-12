@@ -1,0 +1,233 @@
+//“peer 正在输入”提示：位置常量与后缀都集中在这里
+const TYPING_SUFFIX = "正在输入中……";//前面拼 peer 的显示名
+const TYPING_POSITION = "header";//"input"：显示在输入框上方；"header"：显示到顶栏并替换标题
+
+let typingCount = 0;//还没结束的批次数量，>0 就显示提示
+
+//2.58 顶栏标题文案：有备注显示备注，没有显示「备注区」占位（peer 名只在其它地方用）
+function chatTitleText(){
+    return appSettings.peerRemark || "备注区";
+}
+
+//统一渲染：根据位置常量决定提示条还是顶栏标题
+function renderTypingState(){
+    const showing = typingCount > 0;
+    const bar = document.getElementById("typingBar");
+    const title = document.getElementById("chatTitle");
+    const peerName = displayNameOf("peer");
+    if(TYPING_POSITION === "header"){
+        bar.style.display = "none";//改到顶栏时，输入框上方那条隐藏
+        title.textContent = showing ? (peerName + TYPING_SUFFIX) : chatTitleText();//提示结束回到备注区
+    }else{
+        title.textContent = chatTitleText();
+        bar.textContent = peerName + TYPING_SUFFIX;
+        bar.style.display = showing ? "block" : "none";
+    }
+}
+
+//只改状态，渲染交给 renderTypingState
+function showTyping(){
+    typingCount++;
+    renderTypingState();
+}
+function hideTyping(){
+    typingCount = Math.max(0, typingCount - 1);
+    renderTypingState();
+}
+renderTypingState();//初始按常量渲染一次
+
+//从池子里抽 count 条：字卡（当前全部类型）和塔罗拼成一个池，同批不重复
+function pickReplies(count){
+    const allWords = wordGroups.flatMap(function(group){
+            return group.words;
+            });
+        const pool = allWords.map(function(w){ return {kind:"word",value:w};})
+        .concat(tarotDeck.map(function(c){ return {kind:"tarotCard",value:c};}));
+    //洗牌：同一批不会抽到同一张；池子不够时按实际数量截断
+    for(let i = pool.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = tmp;
+    }
+    return pool.slice(0, Math.min(count, pool.length));
+}
+
+//2.56.2 peer 随机引用：概率与回看条数集中在这里，方便调整
+let PEER_QUOTE_RATE = 0.25;   //每次生成回复时带引用的概率
+const PEER_QUOTE_LOOKBACK = 20;  //只在最近 15 条里找可引用的消息
+
+//引用快照文本：普通消息取正文，塔罗消息取「牌名 · 正/逆位」，取不到返回空串
+function msgQuoteText(msg){
+    if(msg.type === "image"){
+        return "[图片]";//2.581 图片消息的引用文本
+    }
+    if(msg.text){
+        return msg.text;
+    }
+    if(msg.cardName){
+        return msg.cardName + " · " + (msg.position || "");
+    }
+    return "";
+}
+
+//给 peer 消息生成引用数据：概率内且窗口里有可用消息才返回 { text, name }
+function buildPeerQuote(){
+    if(Math.random() >= PEER_QUOTE_RATE){
+        return null;
+    }
+    //2.56.2 候选是最近 15 条所有消息（user / peer 都可能被引用），只要取得到快照文本
+    const recent = messagesData.slice(-PEER_QUOTE_LOOKBACK).map(function(msg){
+        return { msg: msg, text: msgQuoteText(msg) };
+    }).filter(function(item){
+        return item.text !== "";
+    });
+    if(recent.length === 0){
+        return null;//窗口内全无可用文本就不引用
+    }
+    const picked = recent[Math.floor(Math.random() * recent.length)];
+    return { text: picked.text, name: displayNameOf(picked.msg.who) };//昵称跟着被引用消息的发送者走
+}
+
+//回复队列：所有批次排成一条队，后发的等前一批走完，顺序不会打乱
+let replyChain = Promise.resolve();
+
+//一批回复真正落地：第一条先等 min–max 随机延时，后续每条间隔 0.5–1.5 秒
+//2.6 batch = { id, notified }：这条批次的标识与「通知过没有」
+async function runReplyBatch(items, batch){
+    if(items.length === 0){
+        return;
+    }
+    await sleep(randomSeconds(appSettings.minDelay, appSettings.maxDelay) * 1000);
+    for(let i = 0; i < items.length; i++){
+        if(items[i].kind === "tarotCard"){
+            await drawTarotCard(items[i].value);//正逆位仍由它自己 50% 决定
+        }else{
+            const peerMsg = { who:"peer",text:items[i].value, time:new Date().toLocaleString() };
+            const quote = buildPeerQuote();//2.56.2 统一在这里挂引用，批量与单条都走这条路径
+            if(quote){
+                peerMsg.quote = quote;
+            }
+            messagesData.push(peerMsg);
+            await saveData("messages","all",messagesData);
+            renderMessages();
+        }
+        if(i === 0){
+            notifyPeerBatchOnce(batch);//2.6 这一批的第一条真正落地：后台就通知一次，后续不再通知
+        }
+        if(i < items.length - 1){
+            await sleep(randomSeconds(0.5,1.5) * 1000);
+        }
+    }
+}
+
+//把一批回复接到队尾；出错也只记日志，不让后面的批次卡死
+function scheduleReplyBatch(items){
+    if(items.length === 0){//空批次不提示，也不占队
+        return replyChain;
+    }
+    const batch = { id:nextPeerBatchId(), notified:false };//2.6 每批一个 id，tag 用它区分不同批
+    showTyping();//这一批开始排队就显示提示
+    replyChain = replyChain.then(function(){
+        return runReplyBatch(items, batch);
+    }).catch(function(error){
+        console.error("回复批次失败",error);
+    }).then(function(){
+        hideTyping();//这一批最后一条落地（或出错）后收掉计数
+    });
+    return replyChain;
+}
+
+//听 user 说完：等待窗口里的这一批，两个定时器都挂在这里，换批次先清旧的
+let pendingBatch = null;//{started, waitTimer, maxTimer}
+let isProgrammaticInput = false;//程序清空输入框时置真，避免被当成用户在打字
+
+function clearPendingTimers(batch){
+    if(batch.waitTimer){ clearTimeout(batch.waitTimer); batch.waitTimer = null; }
+    if(batch.maxTimer){ clearTimeout(batch.maxTimer); batch.maxTimer = null; }
+}
+
+//重新起窗口：停手满 waitSeconds 就回；从这条消息算起最多等 min(waitSeconds*3, 10) 秒
+function armPendingTimers(batch){
+    clearPendingTimers(batch);
+    const waitMs = Math.max(0, appSettings.waitSeconds) * 1000;
+    const maxWait = Math.min(Math.max(0, appSettings.waitSeconds) * 3, 10);
+    batch.waitTimer = setTimeout(launchPendingBatch, waitMs);
+    batch.maxTimer = setTimeout(launchPendingBatch, maxWait * 1000);
+}
+
+//用户又发了一条：还没有待回复批次就新建；已有就合并成一批，以最后一条重新计时
+function beginUserReplyWindow(){
+    if(pendingBatch){
+        armPendingTimers(pendingBatch);//合并不重复计数，以最后一条重新计时
+        return;
+    }
+    pendingBatch = { started:false, waitTimer:null, maxTimer:null };
+    armPendingTimers(pendingBatch);//等待窗口期间不显示提示，等真正开始回复再亮
+}
+
+//窗口内用户继续打字：只把“停手计时”往后推，兜底时间不动
+function noteUserTyping(){
+    if(!pendingBatch || pendingBatch.started){
+        return;
+    }
+    if(pendingBatch.waitTimer){
+        clearTimeout(pendingBatch.waitTimer);
+    }
+    pendingBatch.waitTimer = setTimeout(launchPendingBatch, Math.max(0, appSettings.waitSeconds) * 1000);
+}
+
+//窗口到点：抽这一批的条数交给回复队列；提示条计数在这里交接，避免泄漏
+function launchPendingBatch(){
+    const batch = pendingBatch;
+    if(!batch || batch.started){
+        return;
+    }
+    batch.started = true;
+    clearPendingTimers(batch);
+    pendingBatch = null;
+
+    const count = randomInt(appSettings.minCount, appSettings.maxCount);
+    const items = pickReplies(count);
+    if(items.length === 0){//池子空就直接结束，这一批没显示过提示
+        return;
+    }
+    scheduleReplyBatch(items);//到点真正开始回复，由它 showTyping 亮提示
+}
+
+        //让peer回复一条消息
+async function peerSendOne() {
+    //固定一条，不受条数设置影响；和主路径同一个池
+    const items = pickReplies(1);
+    if(items.length === 0){
+        alert("还没有字卡先添加几张吧");
+        return;
+    }
+    //走同一条队列，保证不和上一批交叉；延时同样在 min–max 之间
+    //不参与“听 user 说完”的推迟（2.43 再做）
+    scheduleReplyBatch(items);
+}
+//让peer回复一条消息的按钮点击事件
+document.getElementById("peerSend").addEventListener("click",function() {
+    peerSendOne();
+});
+//抽塔罗牌
+async function drawTarotCard(card) {
+    const picked = card||tarotDeck[Math.floor(Math.random()*tarotDeck.length)];
+    const position = Math.random()<0.5 ? "正位":"逆位";
+    const quote = buildPeerQuote();//2.56.2 塔罗回复同样可能带引用
+    const tarotMsg = { 
+        who:"peer",
+        type:"tarotCard",
+        cardName: picked.name,
+        position: position,
+        note:"",
+        time:new Date().toLocaleString()
+    };
+    if(quote){
+        tarotMsg.quote = quote;
+    }
+    messagesData.push(tarotMsg);
+    await saveData("messages","all",messagesData);
+    renderMessages();
+}
