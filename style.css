@@ -1,0 +1,1941 @@
+  :root {
+                /* 2.51 统一的一套间距/字号/圆角/边框色；配色不改 */
+                --app-height: 100%;  /* 键盘弹起时由 JS 贴到 visualViewport 高度 */
+                --app-offset: 0px;   /* visualViewport.offsetTop，修正键盘/缩放造成的页面位移 */
+                --ui-gap: 8px;
+                --ui-pad: 10px;
+                --ui-radius: 8px;
+                --ui-border: #eee;
+                --ui-font: 14px;
+                --ui-muted: #888;
+                /* 2.52 消息气泡：头像尺寸/灰度、气泡配色、间距集中在这里 */
+                --msg-avatar-size: 36px;
+                --msg-avatar-user: #bdbdbd;  /* user 头像占位：深灰 */
+                --msg-avatar-peer: #e0e0e0;  /* peer 头像占位：浅灰 */
+                --msg-bubble-user: #95ec69;  /* user 气泡：微信绿 */
+                --msg-bubble-peer: #ffffff;  /* peer 气泡：浅灰白 */
+                --msg-gap: 8px;
+                --msg-radius: 8px;
+                /* 2.553 气泡最大宽度：消息区宽度 - 两侧（头像 + 间距），对侧头像的位置也要预留 */
+                --msg-max-width: calc(100% - (var(--msg-avatar-size) + var(--msg-gap)) * 2);
+                --msg-page-pad: 10px;  /* 消息区左右页边距：头像离屏幕约 10px
+                /* 2.5821 图片消息宽度上限：气泡最大宽度 × 3/4（百分比与 px 部分一起缩，等价于 calc(最大气泡宽度 * 0.75)） */
+                --msg-image-max-width: calc(75% - (var(--msg-avatar-size) + var(--msg-gap)) * 1.5);
+                /* 2.551 消息时间戳：时间/日期灰色小字，集中在这里调 */
+                --msg-time-color: #999;
+                --msg-time-size: 11px;
+                --msg-day-size: 12px;
+                /* 2.56.1 引用：字号取正文 0.75 倍、行高按比例、引用框与气泡间距 */
+                --quote-font-size: calc(15px * 0.75);  /* 正文 15px → 11.25px */
+                --quote-line-height: 1.5;
+                --quote-gap: 3px;                     /* 已发送引用框与气泡的间距 */
+                --quote-radius: 4px;                  /* 引用框圆角：预览与已发送保持一致，偏方一些 */
+                --quote-color: #4d4d4d;                /* 引用文字：比正文浅一档但可读 */
+                --quote-bg: rgba(0,0,0,0.09);          /* 引用框底色：加深一档 */
+                --quote-x-bg: rgba(0,0,0,0.14);        /* 取消按钮圆形底 */
+                --quote-x-color: #3f3f3f;              /* 取消按钮图标 */
+                /* 2.53 塔罗卡：配色/描边/圆角/宽高比集中在这里 */
+                --tarot-bg: #f4ecff;
+                --tarot-border: #a78bfa;
+                --tarot-radius: 8px;
+                --tarot-aspect: 9 / 16;
+                /* 2.53-A 主页面桌面网格 */
+                --home-side: 16px;        /* 图标区/小组件左右统一边距 */
+                --home-icon-size: 65px;
+                --home-icon-radius: 16px;  /* 按 70→65 等比微调（17×65/70≈15.8） */
+                --home-icon-border: #8a8a8a;  /* 软件图标边框：深灰 */
+                --home-gap: 10px;
+                --home-row-gap: 14px;
+                --home-label-height: 14px;
+                /* 2.53-B 头像：尺寸/圆角/占位色/间距集中在这里 */
+                --profile-avatar-size: 64px;
+                --profile-avatar-radius: 8px;
+                --profile-avatar-placeholder: #eee;
+                --profile-gap: 24px;
+                /* 2.552 界面外壳：顶栏/底栏底色与输入框圆角、边框集中在这里 */
+                --bar-bg: #f7f7f7;
+                --input-radius: 10px;
+                --input-border: #ddd;
+                /* 2.53 底栏页签：未选中深灰、选中黑色 */
+                --bar-color: #666;
+                --bar-color-active: #000;
+                /* 2.552 查找聊天记录：月历列宽/间距/文字颜色集中在这里 */
+                --cal-side: 12px;      /* 月历左右页边距，周表与日期列共用 */
+                --cal-gap: 4px;        /* 七列之间的列间距 */
+                --cal-text: #333;      /* 有记录的文字 */
+                --cal-muted: #c4c4c4;  /* 无记录的文字 */
+                --cal-today-bg: #2e7d32;    /* 今天：深绿色圆底 */
+                --cal-today-text: #fff;     /* 今天：白色数字 */
+                /* 2.57.1 信箱：信封封盖/心形/信纸配色集中在这里 */
+                --letter-radius: 6px;         /* 信封卡片圆角：微圆角 */
+                --letter-card-height: 76px;
+                --letter-flap-sent: #dbe9fb;      /* 寄出信封盖：淡蓝 */
+                --letter-flap-received: #dcf2e3;  /* 收到信封盖：淡绿 */
+                --letter-card-border: #e2e2e2;
+                --letter-heart-sent: #4a8fd4;     /* 已寄出未回信：蓝 */
+                --letter-heart-received: #3f9e6a; /* 收到未回信：绿 */
+                --letter-heart-done: #d9534f;     /* 收到回信/留言后：红 */
+                --letter-paper-bg: #fdfaf3;       /* 信纸纸张色 */
+                --letter-paper-border: #e6ddc9;
+                --letter-ink: #4a4a4a;
+                --letter-muted: #9a9a9a;
+                --letter-status-bg: #fafafa;
+                --letter-indent: 2em;          /* 2.57.3 信件正文首行缩进 */
+                --letter-quote-size: 12.5px;   /* 回信弹窗里来信的字号，比正文 14px 略小 */
+                --letter-quote-color: #6f6f6f;
+                --letter-btn-bg: #ece3cd;      /* 羽毛按钮圆形底：比信纸 #fdfaf3 略深的卡其 */
+                --letter-btn-icon: #5b4636;    /* 羽毛按钮图标：深棕 */
+                --letter-flap-sent-edge: #bcd6f0;      /* 寄出封盖描边：比填充略深一点点 */
+                --letter-flap-received-edge: #bae0c9;  /* 收到封盖描边：比填充略深一点点 */
+                /* 2.58 柔和红：清空搜索（search-x）与退出多选（circle-dash）同一档 */
+                --icon-red: #c66b65;
+                --icon-red-strong: #b85c56;
+                /* 2.58 备注弹窗 */
+                --remark-dialog-bg: #fff;
+                --remark-dialog-border: #e6e6e6;
+                --remark-placeholder: #aaaaaa;
+                /* 2.58 备份提醒弹窗：沿用备注弹窗的白底圆角小对话框 */
+                --backup-dialog-width: 320px;
+                --backup-action-border: var(--icon-red);
+                --backup-action-color: var(--icon-red);
+                --sticker-size: 96px;  /* 2.58 表情包在气泡里的显示尺寸 */
+            }
+            /* 全局顶部留白 + 分隔线：所有页面共用一条，避免每页各写一份 */
+            #topSpacer {
+                flex: 0 0 auto;
+                height: calc(8px + env(safe-area-inset-top));
+                border-bottom: 1px solid var(--ui-border);
+                box-sizing: border-box;  /* 1px 线含在 10px 内，不会叠成 11px */
+            }
+            #app {
+                height: 100%;
+                height: var(--app-height, 100%);
+                transform: translateY(var(--app-offset, 0px));  /* 对齐可视区顶，底部不留空档 */
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            #pageContainer {
+                flex: 1;
+                overflow: hidden;
+                position: relative;
+            }
+            .page {
+                display:none;
+                height:100%;
+                overflow-y: auto;
+            }
+            .page.active {
+                display: block;
+            }
+            /* 2.53-A 主页面：手机桌面式（小组件 + 下半屏图标 + 圆点翻页） */
+            #homePage.active {
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            #homeWidget {
+                flex: 0 0 auto;
+                height: 33.333%;  /* 顶部小组件占位：约占屏高三分之一 */
+                margin: 0 var(--home-side);
+                background: transparent;
+                box-sizing: border-box;
+            }
+            #homeMiddleSpace {
+                flex: 0 0 auto;
+                height: 16.667%;  /* 中间留白：图标区从下半屏开始 */
+            }
+            #homePager {
+                flex: 1;
+                min-height: 0;
+                overflow: hidden;
+                margin: 0 var(--home-side);
+            }
+            #homePages {
+                display: flex;
+                height: 100%;
+                transition: transform 0.2s ease;
+            }
+            .homeAppPage {
+                flex: 0 0 100%;
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);  /* 每行四个等距图标 */
+                column-gap: var(--home-gap);
+                row-gap: var(--home-row-gap);
+                align-content: start;
+                box-sizing: border-box;
+            }
+            .homeApp {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 4px;
+                min-width: 0;  /* 允许窄屏列收缩，名称才能省略 */
+                padding: 0;
+                border: none;
+                background: none;
+                cursor: pointer;
+            }
+            .homeAppIcon {
+                width: var(--home-icon-size);
+                height: var(--home-icon-size);
+                border-radius: var(--home-icon-radius);
+                border: 1px solid var(--home-icon-border);
+                background: #fff;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #555;
+                box-sizing: border-box;
+            }
+            .homeAppIcon svg {
+                width: 28px;
+                height: 28px;
+            }
+            .homeAppName {
+                width: 100%;
+                max-width: 100%;
+                height: var(--home-label-height);
+                line-height: var(--home-label-height);
+                font-size: 11px;
+                color: #888;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            #homeDots {
+                flex: 0 0 auto;
+                height: 18px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                margin: 4px 0 6px;
+            }
+            .homeDot {
+                width: 6px;
+                height: 6px;
+                padding: 0;
+                border: none;
+                border-radius: 50%;
+                background: #ccc;
+            }
+            .homeDot.active {
+                background: #333;
+            }
+            /* 320 宽：70px 图标四列排不下时收紧边距与列距，保证不溢出 */
+            @media (max-width: 340px) {
+                :root {
+                    --home-side: 8px;
+                    --home-gap: 6px;
+                }
+            }
+            #collectionsPage.active{
+                display:flex;
+                flex-direction: column;
+                overflow:hidden;        
+            }
+            #topBar{
+                flex-shrink:0;
+            }
+            #typeBar{
+                flex-shrink:0;
+                display:flex;
+                gap:8px;
+                padding:8px 8px 0 8px;
+                overflow-x:auto;
+                white-space:nowrap;
+                -webkit-overflow-scrolling: touch;
+            }
+            .typeBtn{
+                flex:0 0 auto;
+                padding:6px 12px;
+                border:1px solid #ccc;
+                background:#f5f5f5;
+                border-radius:6px;
+                cursor:pointer;
+                font-size:14px;
+            }
+            .typeBtn.active{
+                background:#333;
+                color:#fff;
+                border-color:#333;
+            }
+            .typeBtn:disabled{
+                opacity:0.4;
+                cursor:not-allowed;
+            }
+            #bottomBar{
+                flex-shrink:0;
+                display:flex;
+                justify-content: space-around;
+                padding: 10px 0;
+                background: var(--bar-bg);  /* 2.552 底栏统一浅灰 */
+                border-top: 1px solid var(--ui-border);
+            }
+            #bottomBar button {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 2px;
+                padding: 10px;
+                border: none;
+                background: none;
+                font-size:14px;
+                color: var(--bar-color);  /* 未选中：深灰 */
+            }
+            #bottomBar button.active {
+                color: var(--bar-color-active);  /* 选中：黑色，图标走 currentColor 一起变 */
+            }
+            .barIcon {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 18px;
+                height: 18px;
+                font-size: 18px;
+                line-height: 1;
+            }
+            .barIcon:empty {
+                display: none;  /* icons.js 缺键时不留空白占位 */
+            }
+            .barIcon svg {
+                width: 1em;
+                height: 1em;
+            }
+            /* 2.54 图标体系：[data-icon] 占位由 icons.js 填 svg；按钮只留图标 */
+            .btnIcon {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 18px;
+                height: 18px;
+                font-size: 18px;  /* svg 用 1em，跟着这里走 */
+                line-height: 1;
+                vertical-align: middle;
+            }
+            .btnIcon svg {
+                width: 1em;
+                height: 1em;
+            }
+            .iconOnlyBtn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 40px;   /* 触控热区不小于 40px */
+                min-height: 40px;
+                padding: 6px;
+            }
+            .iconTextBtn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                min-width: 128px;
+                min-height: 40px;
+                padding: 8px 12px;
+            }
+            /* 2.54 图标按钮统一透明：去掉灰底/描边/阴影，只留图标与热区 */
+            #backHomeBtn, #chatDetailBackBtn, #newGroupBtn, #newCardBtn,
+            #selectToggleBtn, #searchToggleBtn, #groupPanelBtn, #batchMoveBtn,
+            #exportWordsBtn, #importWordsBtn, #exportConfirmBtn,
+            #emojiBtn, #recordBtn, .stepper button, .groupMiniBtn,
+            .cardEdit, .cardMove, .cardX, #noteMenu button.noteIconBtn {
+                background: transparent;
+                border: none;
+                box-shadow: none;
+            }
+            #emojiBtn, #recordBtn {
+                min-width: 40px;
+                min-height: 40px;
+            }
+            #selectToggleBtn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 40px;
+                min-height: 40px;
+            }
+            #selectToggleBtn.exitSelect {
+                color: var(--icon-red);  /* 多选中：只把图标换成柔和红，不加底色 */
+            }
+            /* 2.54 输入行两个角标按钮：40×40 圆形白底 */
+            #composerPlusBtn, #chatMoreBtn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 40px;
+                height: 40px;
+                padding: 0;
+                border: none;
+                border-radius: 50%;
+                background: #fff;
+                box-shadow: none;
+            }
+            /* 2.54 字卡三动作：透明无边框，只留 40 热区 */
+            .cardEdit, .cardMove, .cardX {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 40px;
+                min-height: 40px;
+                padding: 0;
+            }
+            .cardX {
+                color: #e53935;  /* 红色只给字卡删除的 X */
+            }
+            .groupMiniBtn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 40px;
+                min-height: 40px;
+            }
+            
+            html, body {
+                height: 100%;
+                overflow: hidden;  /* 页面自身不滚，滚动交给消息区/内容区 */
+                touch-action: pan-x pan-y;  /* 只允许平移，禁掉双击/双指缩放；单指滚动不受影响 */
+            }
+            body {
+                margin: 0;
+                height: 100vh;
+            }
+            #chatPage {
+                height: 100%;
+            }
+               #chatPage.active{
+                display: flex;
+                flex-direction: column;
+            }
+            /* 聊天页顶栏：返回只占最左，标题占其余 */
+            #chatHeader {
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                gap: var(--ui-gap);
+                padding: calc(8px + env(safe-area-inset-top)) 10px 8px;  /* 刘海留白；顶部 10px 已由全局 #topSpacer 承担 */
+                background: var(--bar-bg);  /* 2.552 顶栏统一浅灰 */
+                border-bottom: 1px solid var(--ui-border);
+            }
+            #backHomeBtn {
+                flex: 0 0 auto;
+            }
+            #chatMoreBtn {
+                flex: 0 0 auto;  /* 顶栏最右的「…」，不挤压标题 */
+            }
+            #chatTitle {
+                flex: 1;
+                min-width: 0;
+                text-align: center;
+                font-size: var(--ui-font);
+                color: #333;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                cursor: pointer;  /* 2.58 备注：整行可点，打开「更改备注」 */
+            }
+            /* 2.58 备注弹窗：白底圆角小对话框，输入框预填当前备注 */
+            #remarkModal {
+                align-items: center;
+                justify-content: center;
+                padding: 24px;
+            }
+            .remarkDialog {
+                width: 100%;
+                max-width: 320px;
+                padding: 16px;
+                box-sizing: border-box;
+                border: 1px solid var(--remark-dialog-border);
+                border-radius: 12px;
+                background: var(--remark-dialog-bg);
+            }
+            .remarkDialogTitle {
+                margin-bottom: 12px;
+                font-size: 15px;
+                color: #333;
+            }
+            #remarkInput {
+                width: 100%;
+                padding: 8px 10px;
+                box-sizing: border-box;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                background: #fafafa;
+                font-size: 14px;
+                color: #333;
+            }
+            #remarkInput::placeholder {
+                color: var(--remark-placeholder);
+            }
+            .remarkDialogFoot {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+                margin-top: 12px;
+            }
+            .remarkDialogFoot button {
+                min-width: 64px;
+                min-height: 36px;
+                padding: 0 12px;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                background: #fff;
+                font-size: 14px;
+                color: #333;
+                cursor: pointer;
+            }
+            #remarkSaveBtn {
+                border-color: var(--icon-red);
+                color: var(--icon-red);
+            }
+            /* 2.58 备份提醒：与备注弹窗同一套白底圆角，标题在上、按钮由配置数组生成 */
+            #backupReminderModal {
+                padding: 24px;
+            }
+            .backupReminderDialog {
+                position: relative;
+                width: 100%;
+                max-width: var(--backup-dialog-width);
+                padding: 18px 16px 16px;
+                box-sizing: border-box;
+                border: 1px solid var(--remark-dialog-border);
+                border-radius: 12px;
+                background: var(--remark-dialog-bg);
+            }
+            #backupReminderCloseBtn {
+                position: absolute;
+                top: 2px;
+                right: 2px;
+                color: var(--ui-muted);
+                background: transparent;  /* 去掉按钮默认灰底与描边，只留 X */
+                border: none;
+                box-shadow: none;
+            }
+            .backupReminderTitle {
+                padding-right: 34px;  /* 给右上角 X 留位置 */
+                font-size: 15px;
+                line-height: 1.5;
+                color: #333;
+            }
+            #backupReminderActions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-top: 16px;
+            }
+            #backupReminderActions .iconTextBtn {
+                flex: 1 1 auto;
+                min-width: 0;  /* 窄屏由 flex 收缩，不撑破弹窗 */
+                min-height: 40px;
+                border: 1px solid var(--backup-action-border);
+                border-radius: 8px;
+                background: #fff;
+                color: var(--backup-action-color);
+                font-size: 14px;
+            }
+            /* 聊天详情页：先搭结构，外观留给 2.5 */
+            #chatDetailPage.active {
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            #chatDetailHeader {
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                gap: var(--ui-gap);
+                padding: calc(8px + env(safe-area-inset-top)) 10px 8px;  /* 刘海留白；顶部 10px 已由全局 #topSpacer 承担 */
+                background: var(--bar-bg);  /* 2.552 顶栏统一浅灰 */
+                border-bottom: 1px solid var(--ui-border);
+            }
+            #chatDetailTitle {
+                flex: 1;
+                min-width: 0;
+                text-align: center;
+                font-size: var(--ui-font);
+                color: #333;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            #chatDetailBody {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                padding: var(--ui-pad);
+            }
+            /* 2.552 详情页入口行：整行可点，右侧箭头 */
+            .chatDetailEntry {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                width: 100%;
+                min-height: 48px;
+                margin-bottom: 16px;
+                padding: 0 12px;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius);
+                background: #fff;
+                font-size: var(--ui-font);
+                color: var(--cal-text);
+                cursor: pointer;
+            }
+            .chatDetailEntry .btnIcon {
+                color: #999;  /* 右侧箭头浅灰，不抢文字 */
+            }
+            /* 2.552 查找聊天记录页：顶栏/年月按钮/周表固定，只有月历列表滚动 */
+            #chatHistoryPage.active {
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            #chatHistoryHeader {
+                flex-shrink: 0;
+                display: grid;
+                grid-template-columns: 40px 1fr 40px;  /* 三栏：返回 / 标题 / 占位，标题始终居中 */
+                align-items: center;
+                gap: var(--ui-gap);
+                padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+                background: var(--bar-bg);
+                border-bottom: 1px solid var(--ui-border);
+            }
+            #chatHistoryTitle {
+                min-width: 0;
+                text-align: center;
+                font-size: var(--ui-font);
+                color: #333;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            #chatHistoryToolbar {
+                flex-shrink: 0;
+                display: flex;
+                justify-content: center;
+                padding: 6px var(--cal-side);
+                background: #fff;
+            }
+            #chatHistoryMonthBtn {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                min-height: 36px;
+                padding: 0 10px;
+                border: none;
+                background: transparent;
+                font-size: var(--ui-font);
+                color: var(--cal-text);
+                cursor: pointer;
+            }
+            /* 2.553 月份下拉：浮层列月份，可用鼠标或键盘选择 */
+            #chatHistoryMonthPopover {
+                position: fixed;
+                z-index: 1300;
+                display: none;
+                min-width: 120px;
+                max-height: 260px;
+                overflow-y: auto;
+                padding: 4px 0;
+                background: #fff;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius);
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+            }
+            #chatHistoryMonthPopover.show {
+                display: block;
+            }
+            .monthOption {
+                display: block;
+                width: 100%;
+                padding: 9px 14px;
+                border: none;
+                background: none;
+                font-size: 13px;
+                color: var(--cal-text);
+                text-align: left;
+                cursor: pointer;
+            }
+            .monthOption.active {
+                color: #2e7d32;
+                font-weight: 600;
+            }
+            .monthOption:focus-visible {
+                outline: 2px solid #2e7d32;
+                outline-offset: -2px;
+            }
+            #chatWeekRow {
+                flex-shrink: 0;
+                display: grid;
+                grid-template-columns: repeat(7, 1fr);
+                column-gap: var(--cal-gap);
+                padding: 0 var(--cal-side);
+                background: #fff;
+                border-bottom: 1px solid var(--ui-border);
+            }
+            .chatWeekCell {
+                padding: 6px 0;
+                text-align: center;
+                font-size: 12px;
+                color: #888;
+            }
+            #chatCalendarList {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                padding: 8px var(--cal-side) 16px;
+                background: #fff;
+            }
+            .calMonth {
+                margin-bottom: 18px;
+            }
+            .calMonthTitle {
+                font-size: 13px;
+                color: var(--cal-text);  /* 有记录：黑色 */
+            }
+            .calMonth.noRecord .calMonthTitle {
+                color: var(--cal-muted);  /* 整月无记录：灰色 */
+            }
+            .calMonthLine {
+                height: 1px;
+                margin: 6px 0 8px;
+                background: var(--ui-border);  /* 月份标题与日期之间的横线 */
+            }
+            .calGrid {
+                display: grid;
+                grid-template-columns: repeat(7, 1fr);
+                column-gap: var(--cal-gap);
+                row-gap: 4px;
+            }
+            .calDay {
+                width: 38px;             /* 宽高相等，今天才是正圆（原来只有 height，宽度被网格拉成椭圆） */
+                height: 38px;
+                box-sizing: border-box;  /* 边框算在 38 内，宽高仍然相等 */
+                justify-self: center;    /* 网格里居中，不再横向拉伸 */
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 50%;
+                font-size: 14px;
+                color: var(--cal-text);  /* 有记录：黑色 */
+            }
+            .calDay.noRecord {
+                color: var(--cal-muted);  /* 当天无记录：灰色 */
+            }
+            .calDay.today {
+                background: var(--cal-today-bg);  /* 今天：深绿圆底 */
+                color: var(--cal-today-text);     /* 白色数字 */
+            }
+            .calDay.empty {
+                visibility: hidden;  /* 月初补齐的占位格：保留位置不显示 */
+            }
+            .calEmpty {
+                padding: 48px 0;
+                text-align: center;
+                font-size: 13px;
+                color: #999;
+            }
+            .chatDetailBlock {
+                margin-bottom: 16px;
+                padding: 12px;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius);
+                background: #fff;
+            }
+            .chatDetailHeading {
+                margin: 0 0 var(--ui-gap);
+                font-size: var(--ui-font);
+                color: #333;
+            }
+            .chatDetailRow {
+                display: flex;
+                align-items: center;
+                gap: var(--ui-gap);
+                margin-bottom: var(--ui-gap);
+            }
+            .chatDetailRow label {
+                flex: 0 0 auto;
+                width: 40px;
+                font-size: 14px;
+                color: #666;
+            }
+            .chatDetailRow input {
+                flex: 1;
+                min-width: 0;
+                padding: 6px 8px;
+                font-size: 16px;  /* iOS 聚焦不放大 */
+            }
+            /* 2.53-B 详情页顶部：两个圆角方形头像 + 下方称呼 */
+            .chatProfileRow {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-around;
+                gap: var(--profile-gap);
+            }
+            .chatProfileItem {
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 8px;
+            }
+            .chatProfileAvatar {
+                width: var(--profile-avatar-size);
+                height: var(--profile-avatar-size);
+                padding: 0;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--profile-avatar-radius);
+                background-color: var(--profile-avatar-placeholder);
+                background-position: center;
+                background-size: cover;
+                background-repeat: no-repeat;
+                box-sizing: border-box;
+                cursor: pointer;
+            }
+            .chatProfileName {
+                max-width: 100%;
+                padding: 4px 8px;
+                border: none;
+                border-radius: 6px;
+                background: none;
+                font-family: inherit;
+                font-size: var(--ui-font);
+                color: #333;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                cursor: pointer;
+            }
+            #nameModalInput {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 8px;
+                font-family: inherit;
+                font-size: 16px;  /* iOS 聚焦不放大 */
+                border: 1px solid #ccc;
+                border-radius: var(--ui-radius);
+            }
+            .chatDetailActions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: var(--ui-gap);
+            }
+            .chatDetailPlaceholderBtn {
+                padding: 6px 10px;
+                font-size: 13px;
+                color: var(--ui-muted);
+                background: #fafafa;
+                border: 1px dashed var(--ui-border);
+                border-radius: var(--ui-radius);
+            }
+            #chatDetailNestedEntries {
+                min-height: 40px;  /* 以后放二级页面入口，先留空占位 */
+            }
+            /* peer 正在输入提示条：默认隐藏，显示位置由 TYPING_POSITION 决定 */
+            #typingBar {
+                flex-shrink: 0;
+                padding: 6px 8px;
+                font-size: 13px;
+                color: #888;
+                border-top: 1px solid #eee;
+            }
+            #chatArea {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+            }
+            #inputArea {
+                flex-shrink: 0;
+                display: flex;
+                align-items: flex-end;  /* 输入框长高时按钮保持底部对齐，尺寸不变 */
+                box-sizing: border-box;
+                padding: 6px 8px calc(6px + env(safe-area-inset-bottom));  /* 底部横条留白 */
+                background: var(--bar-bg);  /* 输入底栏与顶栏/底栏同色 */
+                border-top: 1px solid var(--ui-border);
+            }
+            #inputArea button {
+                flex: 0 0 auto;  /* 按钮不被挤掉，窄屏也不换行 */
+            }
+            /* 2.56.1 输入列：引用预览与输入框同宽，一起参与键盘适配 */
+            #inputColumn {
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+            #quotePreview {
+                display: flex;
+                align-items: center;
+                gap: 2px;
+                box-sizing: border-box;
+                padding: 3px 3px 3px 8px;  /* 2.56.1 压薄：上下各 3px */
+                background: var(--quote-bg);  /* 半透明灰底，和已发送引用框一致 */
+                border-radius: var(--quote-radius);
+                color: var(--quote-color);
+                font-size: var(--quote-font-size);
+                line-height: var(--quote-line-height);
+            }
+            #quotePreviewText {
+                flex: 1;
+                min-width: 0;
+                white-space: nowrap;      /* 待发预览只占一行 */
+                overflow: hidden;
+                text-overflow: ellipsis;  /* 超出用省略号 */
+            }
+            #quoteCancelBtn {
+                flex: 0 0 auto;
+                width: 32px;   /* 热区 32 */
+                height: 32px;
+                min-width: 32px;
+                min-height: 32px;
+                margin: -5px 0;  /* 负边距压薄预览条，热区不受影响 */
+                padding: 0;
+                border: none;
+                background: transparent;
+                color: var(--quote-x-color);
+            }
+            #quoteCancelBtn .btnIcon {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 24px;   /* 视觉上 24 的圆形底，点击热区仍是 32 */
+                height: 24px;
+                font-size: 12px;
+                border-radius: 50%;
+                background: var(--quote-x-bg);
+                color: var(--quote-x-color);
+            }
+            #input {
+                flex: 0 0 auto;  /* 放进输入列后由 width 控制，不再纵向拉伸 */
+                width: 100%;
+                min-width: 0;  /* 窄屏下输入框可以缩，不把整行撑破 */
+                font-size: 16px;  /* iOS 低于 16px 会聚焦放大，这里提到 16 */
+                font-family: inherit;
+                line-height: 20px;
+                padding: 9px 8px;
+                border: 1px solid var(--input-border);  /* 2.552 边框调浅 */
+                border-radius: var(--input-radius);     /* 2.552 圆角放大 */
+                box-sizing: border-box;
+                resize: none;  /* 不让手动拖拽，高度交给脚本 */
+                min-height: 40px;  /* 初始一行高度，和按钮同高 */
+                overflow-y: hidden;  /* 超过 4 行才由脚本切成滚动 */
+            }
+            /* 2.52 微信式消息气泡 */
+            #messages {
+                padding: 0 var(--msg-page-pad);  /* 左右页边距：头像离屏幕约 10px */
+                font-size: 15px;   /* 塔罗卡高度按这里的行高×4 推算 */
+                line-height: 1.4;
+            }
+            #messages .msgRow {
+                display: flex;
+                align-items: flex-start;
+                gap: var(--msg-gap);
+                width: 100%;           /* 行始终占满消息内容宽度，百分比上限才有稳定父级 */
+                box-sizing: border-box;
+                margin: 10px 0;
+            }
+            #messages .msgRowUser {
+                justify-content: flex-end;  /* user 靠右 */
+            }
+            /* 2.551 每条消息外层：时间在消息上方，日期分隔整行居中 */
+            #messages .msgItem {
+                display: flex;
+                flex-direction: column;
+            }
+            #messages .msgItemUser {
+                align-items: flex-end;  /* 时间贴 user 头像一侧 */
+            }
+            #messages .msgItemPeer {
+                align-items: flex-start;  /* 时间贴 peer 头像一侧 */
+            }
+            #messages .msgTime {
+                font-size: var(--msg-time-size);
+                line-height: 1.4;
+                color: var(--msg-time-color);
+                padding: 0 4px;
+                user-select: none;  /* 不参与长按选中文字 */
+            }
+            #messages .msgDay {
+                align-self: center;  /* 跨天分隔：聊天区居中 */
+                margin: 12px 0 4px;
+                font-size: var(--msg-day-size);
+                line-height: 1.4;
+                color: var(--msg-time-color);
+                user-select: none;
+            }
+            #messages .msgAvatar {
+                flex: 0 0 auto;
+                width: var(--msg-avatar-size);
+                height: var(--msg-avatar-size);
+                border-radius: 4px;
+            }
+            #messages .msgAvatarUser {
+                background-color: var(--msg-avatar-user);
+            }
+            #messages .msgAvatarPhoto {
+                background-position: center;  /* 有头像：图片铺满，无头像仍走上面的灰方块 */
+                background-size: cover;
+                background-repeat: no-repeat;
+            }
+            #messages .msgAvatarPeer {
+                background-color: var(--msg-avatar-peer);
+            }
+            #messages .msgStack {
+                box-sizing: border-box;  /* 宽度上限按 border-box 算，padding/边框不额外撑宽 */
+                min-width: 0;
+            }
+            #messages .msgBubble {
+                flex: 0 1 auto;
+                max-width: 100%;  /* 宽度上限由外层 .msgStack 统一控制 */
+                padding: 8px 10px;                border-radius: var(--msg-radius);
+                font-size: 15px;
+                line-height: 1.4;
+                white-space: pre-wrap;  /* 保留换行，长文本自动折行 */
+                overflow-wrap: anywhere;
+                box-sizing: border-box;
+            }
+            #messages .msgBubbleUser {
+                background: var(--msg-bubble-user);
+                color: #111;
+            }
+            #messages .msgBubblePeer {
+                background: var(--msg-bubble-peer);
+                color: #111;
+                border: 1px solid var(--ui-border);
+            }
+            /* 2.58 图片 / 表情包消息：媒体单独存，气泡里只放一张图 */
+            #messages .msgImage,
+            #messages .msgSticker {
+                flex: 0 1 auto;
+                max-width: 100%;
+                overflow: hidden;
+                border-radius: var(--msg-radius);
+                box-sizing: border-box;
+            }
+            #messages .msgImage img {
+                display: block;
+                max-width: 100%;
+                max-height: 240px;
+                border-radius: var(--msg-radius);
+            }
+            #messages .msgSticker img {
+                display: block;
+                width: var(--sticker-size);
+                height: var(--sticker-size);
+                object-fit: contain;
+            }
+            #messages .msgMediaMissing {
+                color: var(--ui-muted);
+                font-size: 13px;
+            }
+            /* 2.54 注释：原消息降级、塔罗注释气泡、选中压暗 */
+            #messages .msgOriginal {
+                margin-top: 4px;
+                color: #999;
+                font-size: 12px;
+                line-height: 1.3;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+            }
+            #messages .msgNoteBubble {
+                margin-top: 4px;
+                padding: 6px 8px;
+                background: #ede7ff;
+                border: 1px solid #d8c8ff;
+                border-radius: var(--msg-radius);
+                color: #4c1d95;
+                font-size: 13px;
+                line-height: 1.4;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+            }
+            /* 2.56.1 引用框：气泡外、气泡上方；宽度取气泡最大宽度再略小一点，最多两行 */
+            #messages .msgQuote {
+                width: calc(var(--msg-max-width) - 8px);
+                max-width: 100%;
+                margin-bottom: var(--quote-gap);  /* 与气泡间距约 3px，user/peer 一致 */
+                padding: 4px 6px;
+                box-sizing: border-box;
+                background: var(--quote-bg);
+                border-radius: var(--quote-radius);
+                color: var(--quote-color);
+                font-size: var(--quote-font-size);    /* 正文 0.6 倍：9px */
+                line-height: var(--quote-line-height);
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+                display: -webkit-box;
+                -webkit-line-clamp: 2;  /* 最多两行，超出省略 */
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+                user-select: none;
+            }
+            #messages .msgQuotePeer {
+                align-self: flex-start;
+                margin-left: calc(var(--msg-avatar-size) + var(--msg-gap));  /* 与 peer 气泡左缘对齐 */
+            }
+            #messages .msgQuoteUser {
+                align-self: flex-end;
+                margin-right: calc(var(--msg-avatar-size) + var(--msg-gap));  /* 与 user 气泡右缘对齐 */
+            }
+            /* 2.56.1 有引用时去掉行的上外边距，让引用框与气泡间距只由 --quote-gap 决定 */
+            #messages .msgItemQuoted .msgRow {
+                margin-top: 0;
+            }
+            #messages .msgTarotHeart {
+                position: absolute;
+                top: 2px;
+                right: 3px;
+                font-size: 10px;
+                line-height: 1;
+                color: var(--tarot-border);
+                pointer-events: none;
+            }
+            #messages .msgSelected {
+                position: relative;
+            }
+            #messages .msgSelected::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background: rgba(0,0,0,0.2);  /* 选中压暗约 20%，文字仍可读 */
+                border-radius: inherit;
+                pointer-events: none;
+            }
+            /* 长按后的小操作框 */
+            #noteMenu {
+                position: fixed;
+                z-index: 1200;
+                display: none;
+                background: #fff;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius);
+                box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+                overflow: hidden;
+            }
+            #noteMenu.show {
+                display: flex;  /* 2.54 横排：图标/文字一行排开 */
+            }
+            #noteMenu button {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: auto;
+                min-width: 40px;
+                min-height: 40px;
+                padding: 10px 12px;
+                border: none;
+                background: #fff;
+                color: #333;
+                font-size: 14px;
+                text-align: center;
+            }
+            #noteMenu button + button {
+                border-top: none;  /* 横排后不再需要横向分隔线 */
+            }
+            #noteInput {
+                width: 100%;
+                box-sizing: border-box;
+                min-height: 90px;
+                padding: 8px;
+                font-family: inherit;
+                font-size: 16px;  /* iOS 聚焦不放大 */
+                border: 1px solid #ccc;
+                border-radius: var(--ui-radius);
+                resize: none;
+            }
+            .noteModalActions {
+                display: flex;
+                justify-content: flex-end;
+                gap: var(--ui-gap);
+                margin-top: 12px;
+            }
+            /* 2.53 塔罗消息：卡片形态，不再套气泡 */
+            #messages .msgTarot {
+                flex: 0 0 auto;
+                position: relative;  /* 右上角心形标记定位 */
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                aspect-ratio: var(--tarot-aspect);
+                background: var(--tarot-bg);
+                border: 1px solid var(--tarot-border);
+                border-radius: var(--tarot-radius);
+                box-sizing: border-box;
+                overflow: hidden;
+                padding: 4px;
+            }
+            #messages .msgTarotInner {
+                width: 100%;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 2px;
+                text-align: center;
+            }
+            #messages .msgTarotInner.reversed {
+                transform: rotate(180deg);  /* 逆位：整卡内容倒置，容器占位不变 */
+            }
+            #messages .msgTarotName {
+                font-size: 12px;
+                line-height: 1.2;
+                color: #4c1d95;
+                overflow-wrap: anywhere;
+            }
+            #messages .msgTarotPosition {
+                font-size: 10px;
+                color: #7c3aed;
+            }
+            .inputMiniBtn {
+                padding: 4px 6px;  /* 表情包 / Recording：短按钮，窄屏也放得下 */
+                font-size: 12px;
+            }
+            /* 2.552 表情包 / Recording：图标单独放大到 22px，居中，按钮热区仍 40 */
+            #emojiBtn, #recordBtn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            #emojiBtn > span,
+            #recordBtn > span {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 22px;
+                height: 22px;
+            }
+            #emojiBtn > span svg,
+            #recordBtn > span svg {
+                width: 22px;
+                height: 22px;
+            }
+            #composerPlusBtn {
+                flex: 0 0 auto;  /* 固定宽度，不挤压输入框 */
+                width: 40px;      /* 2.54 与顶栏「…」统一成 40×40 圆钮 */
+                height: 40px;
+                margin-right: 6px;
+                padding: 0;
+                font-size: 20px;
+                line-height: 1;
+            }
+            /* 底部上拉面板：高度跟视口走，面板内自己滚动 */
+            #composerMask {
+                position: fixed;
+                inset: 0;
+                background: rgba(0,0,0,0.35);
+                opacity: 0;
+                visibility: hidden;
+                transition: opacity 0.2s ease;
+                z-index: 20;
+            }
+            #composerMask.show {
+                opacity: 1;
+                visibility: visible;
+            }
+            #composerSheet {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: #fff;
+                border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+                box-shadow: 0 -2px 10px rgba(0,0,0,0.15);
+                padding: 12px;
+                box-sizing: border-box;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;  /* 面板滚动不带动页面 */
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: var(--ui-gap);
+                align-content: start;
+                transform: translateY(100%);
+                visibility: hidden;
+                transition: transform 0.2s ease, visibility 0.2s;
+                z-index: 21;
+            }
+            #composerSheet.show {
+                transform: translateY(0);
+                visibility: visible;
+            }
+            .composerItem {
+                padding: 12px 0;
+                border: 1px dashed var(--ui-border);
+                border-radius: var(--ui-radius);
+                background: #fafafa;
+                color: var(--ui-muted);  /* 置灰占位 */
+                font-size: var(--ui-font);
+            }
+            #wordTools {
+                flex-shrink: 0;
+                display:flex;
+                flex-wrap: wrap;
+                gap: 10px;
+                padding: 10px;
+                border-bottom: 1px solid #eee;
+                background: #fff;
+            }
+            #wordTools button ,
+            #wordTools input {
+                flex: 0 0 auto;
+            }
+            #groupBarWrap {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px;
+                flex-shrink: 0;
+            }
+            #groupPanelBtn {
+                flex: 0 0 auto;
+                padding: 6px 10px;
+                border-radius: 6px;  /* 2.54 无灰底边框，外观见顶部图标按钮规则 */
+                cursor: pointer;
+                font-size: 14px;
+                line-height: 1;
+            }
+            #groupBar {
+                display: flex;
+                flex-wrap: nowrap;
+                gap: 8px;
+                overflow-x: auto;
+                overflow-y: hidden;
+                flex: 1;
+                min-height: 0;
+                padding-bottom: 2px;
+                -webkit-overflow-scrolling: touch;
+            }
+                .groupBtn {
+                    flex: 0 0 auto;
+                    white-space: nowrap;
+                    padding: 6px 12px;
+                    border: 1px solid #ccc;
+                    background:#f5f5f5;
+                    border-radius: 6px;
+                    cursor: pointer;
+                }
+                .groupBtn.active {
+                    background:#333;
+                    color:#fff;
+                }
+
+        /* 分组管理面板 */
+        #groupPanelRow {
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+            .groupRow {
+                display: flex;  
+                align-items: center;
+                gap: 6px;
+                padding: 6px 0;
+                border-bottom: 1px solid #eee;
+            }
+            .groupRowName {
+                flex: 1;
+                min-width: 0;
+                text-align: left;
+                padding:6px 8px;
+                border: 1px solid #ddd;
+                background: #fafafa;
+                border-radius: 6px;
+                cursor: pointer;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .groupRowName.active {
+                background: #333;
+                color: #fff;
+                border-color: #333;
+            }
+            .groupMiniBtn {
+                flex: 0 0 auto;
+                padding: 4px 8px;
+                font-size: 14px;
+                border-radius: 6px;  /* 2.54 无灰底边框，热区见顶部图标按钮规则 */
+                cursor: pointer;
+            }
+            .groupMiniBtn.danger {
+                border-color: #e53935;
+                color: #e53935;
+            }
+
+        /* 字卡查找：2.58 默认收起，点搜索按钮才展开 */
+        #searchArea {
+            flex-shrink: 0;
+            display: none;
+            gap: 8px;
+            padding: 8px;
+        }
+        #searchArea.show {
+            display: flex;
+        }
+        #searchInput {
+            flex: 1;
+            min-width: 0;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+        /* 搜索按钮：展开时原地换成红色 search-x，状态由图标体现，不加底色 */
+        #searchToggleBtn.searching {
+            color: var(--icon-red);
+        }
+        #searchResult {
+            display: none;
+            flex:1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 8px;
+            flex-direction: column;
+            gap: 8px;
+        }
+            .searchItem{
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 8px;
+                text-align: left;
+                padding: 10px;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                background: #fff;
+                cursor: pointer;
+            }
+            .searchGroup {
+                flex: 0 0 auto;
+                color: #888;
+                font-size: 0.85em;
+            }
+            .searchEmpty {
+                color: #888;
+                font-size: 0.9em;
+                margin:4px 0;
+            }
+
+
+        #cardList {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+            .cardBtn {
+                padding: 10px;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                background: #fff;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .cardX {
+                border: none;
+                background: none;
+                color:#e53935;
+                font-size: 18px;
+                line-height: 1;
+                padding: 0;
+                cursor: pointer;
+            }
+            .cardActions {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .cardMove, .cardEdit {
+                font-size: 18px;  /* 2.54 去掉灰底边框，只留图标；与其它图标按钮同尺寸 */
+                cursor: pointer;
+            }
+            .cardBtn.cardHit {
+                border-color: #e53935;
+                background: #fff5f5;
+                box-shadow: 0 0 0 2px #ffcdd2;
+            }
+        /* 多选批量 */
+            #selectTools {
+                display: none;
+                gap: 8px;
+                padding: 8px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+            #selectTools button {
+                flex: 0 0 auto;
+                padding: 6px 10px;
+                font-size: 13px;
+            }
+            #selectedCount {
+                color: #888;
+                font-size: 13px;
+                margin-left: auto;
+            }
+            .cardBtn.cardPicked {
+                border-color: #1e88e5;
+                background: #e3f2fd;
+            }
+            .cardBtn.cardSelectable {
+                justify-content: flex-start;
+                gap: 8px;
+            }
+            .cardTick {
+                flex: 0 0 auto;
+                width: 18px;
+                text-align: center;
+                color: #1e88e5;
+            }
+            #cardList.selectMode .cardActions {
+                display: none;
+            }
+
+        #newGroupNameInput {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px;
+        }
+            .modalMask {
+                display: none;
+                position: fixed;
+                left: 0;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 1000;
+                align-items: center;
+                justify-content: center;
+            }
+            .modalMask.show {
+                display: flex;
+            }
+            .modalBox {
+                background-color: #fff;
+                width: 90%;
+                max-width: 400px;
+                max-height: 80vh;
+                overflow-y: auto;
+                padding: 16px;
+                border-radius: 10px;
+                box-sizing: border-box;
+            }
+        #cardTitleInput {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px;
+            margin: 8px 0;
+            min-height: 100px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+            .modalRow{
+                margin: 10px 0;
+            }
+            .modalHint{
+                color: #888;
+                font-size: 0.85em;
+            }
+                   /* 设置页：标签栏 + 内容区 */
+        #settingTabs {
+            display: flex;
+            gap: var(--ui-gap);
+            padding: 8px;
+            border-bottom: 1px solid var(--ui-border);
+        }
+        .settingTab {
+            flex: 1;  /* 三个标签均分，窄屏也不溢出 */
+            padding: 8px 0;
+            border: 1px solid #ccc;
+            background: #f5f5f5;
+            border-radius: var(--ui-radius);
+            font-size: var(--ui-font);
+            cursor: pointer;
+        }
+        .settingTab.active {
+            background: #333;
+            color: #fff;
+            border-color: #333;
+        }
+        .settingPane {
+            display: none;  /* 没选中的标签页不占位 */
+            padding: var(--ui-pad);
+        }
+        .settingPane.active {
+            display: block;
+        }
+        .settingTitle {
+            font-size: 15px;
+            margin: 12px 0 6px 0;
+        }
+        .settingRow {
+            display: flex;
+            align-items: center;
+            gap: var(--ui-gap);
+            margin: 10px 0;
+            flex-wrap: wrap;
+        }
+        .settingLabel {
+            flex: 0 0 104px;  /* 标签固定宽度，几行能上下对齐 */
+            font-size: var(--ui-font);
+            color: #333;
+        }
+        .stepper {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .stepper button {
+            width: 40px;   /* 触控尺寸不小于 40px */
+            height: 40px;
+            padding: 0;
+            font-size: 16px;
+            line-height: 1;
+        }
+       .stepValue {
+            min-width: 44px;  /* 数字只读显示，代替原来的输入框 */
+            text-align: center;
+            font-size: 14px;
+        }
+        .stepInput {
+            width: 64px;       /* 和加减按钮宽度相当 */
+            padding: 6px;
+            box-sizing: border-box;
+            font-size: 16px;  /* iOS 聚焦不放大 */
+            text-align: center;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        .settingUnit {
+            font-size: 13px;
+            color: #888;
+        }
+        .settingHint {
+            font-size: 0.85em;
+            color: #888;
+            margin: 6px 0 0;
+        }
+            /* 2.51 触控尺寸：可点区域不小于 40px（不改配色，只撑大热区） */
+            #composerPlusBtn, #emojiBtn, #recordBtn, #chatMoreBtn,
+            #backHomeBtn, #chatDetailBackBtn, .settingTab, .stepper button,
+            .composerItem, .chatDetailPlaceholderBtn {
+                min-height: 40px;
+            }
+            #composerPlusBtn, #emojiBtn, #recordBtn, #chatMoreBtn,
+            #backHomeBtn, #chatDetailBackBtn {
+                min-width: 40px;
+            }
+            /* 固定竖屏：横屏只给一句提示，不做横屏布局 */
+            #orientationHint {
+                display: none;
+                position: fixed;
+                inset: 0;
+                z-index: 999;
+                background: #fff;
+                color: #666;
+                font-size: 14px;
+                text-align: center;
+                padding: 20px;
+                box-sizing: border-box;
+                align-items: center;
+                justify-content: center;
+            }
+            @media (orientation: landscape) and (max-height: 500px) {
+                #orientationHint { display: flex; }
+            }
+            /* 2.57.1 信箱：顶栏页签 + 状态行 + 按月分组的信封列表 */
+            #mailboxPage.active {
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            #mailboxHeader {
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                gap: var(--ui-gap);
+                padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+                background: var(--bar-bg);
+                border-bottom: 1px solid var(--ui-border);
+            }
+            #mailboxTabs {
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                gap: 6px;
+            }
+            .mailboxTab {
+                flex: 1;
+                min-height: 34px;
+                border: 1px solid #ccc;
+                border-radius: 6px;
+                background: #f5f5f5;
+                font-size: 13px;
+                color: #333;
+                cursor: pointer;
+            }
+            .mailboxTab.active {
+                background: #333;
+                color: #fff;
+                border-color: #333;
+            }
+            #mailboxStatus {
+                flex-shrink: 0;
+                display: none;  /* 没文案时整行不占位 */
+                padding: 8px 12px;
+                background: var(--letter-status-bg);
+                border-bottom: 1px solid var(--ui-border);
+                font-size: 12px;
+                color: #666;
+            }
+            #mailboxList {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                padding: var(--ui-pad);
+            }
+            .mailMonth {
+                margin-bottom: 10px;
+            }
+            .mailMonthHead {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                width: 100%;
+                min-height: 34px;
+                padding: 0 2px;
+                border: none;
+                background: none;
+                font-size: 12px;
+                color: var(--letter-muted);
+                cursor: pointer;
+            }
+            .mailMonthArrow {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 16px;
+                height: 16px;
+                font-size: 16px;
+                transition: transform 0.15s ease;
+            }
+            .mailMonth.collapsed .mailMonthArrow {
+                transform: rotate(-90deg);  /* 折叠时箭头朝右 */
+            }
+            .mailMonthBody {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .mailMonth.collapsed .mailMonthBody {
+                display: none;
+            }
+            .mailboxEmpty {
+                margin: 12px 2px;
+                font-size: 12px;
+                color: var(--letter-muted);
+            }
+            /* 信封卡片：微圆角方框 + 顶部三角形封盖（顶点在高 1/3、宽 1/2 处） */
+            .letterCard {
+                position: relative;
+                width: 100%;
+                height: var(--letter-card-height);
+                padding: 0;
+                border: 1px solid var(--letter-card-border);
+                border-radius: var(--letter-radius);
+                background: #fff;
+                overflow: hidden;
+                cursor: pointer;
+            }
+            .letterFlap {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 33.34%;  /* 顶点落在卡片高度 1/3 处，左右顶点在顶部两角 */
+                clip-path: polygon(0 0, 100% 0, 50% 100%);
+                background: var(--letter-flap-sent);
+            }
+            .letterCard.received .letterFlap {
+                background: var(--letter-flap-received);
+            }
+            /* 封盖描边：因为封盖是 clip-path 裁出来的，普通 border 无效；
+               这里在下面垫一层略放大、颜色深一档的同形三角，露出的边就是描边 */
+            .letterFlapEdge {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 33.34%;
+                clip-path: polygon(0 0, 100% 0, 50% 100%);
+                background: var(--letter-flap-sent-edge);
+                transform: scale(1.012, 1.05);  /* 横向略宽、纵向略高，只在斜边露出约 1px */
+                transform-origin: top center;
+            }
+            .letterCard.received .letterFlapEdge {
+                background: var(--letter-flap-received-edge);
+            }
+            .letterHeart {
+                position: absolute;
+                top: 6px;
+                right: 8px;
+                z-index: 2;  /* 压在封盖三角上方 */
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 16px;
+                color: var(--letter-heart-sent);
+                pointer-events: none;  /* 不遮挡卡片点击 */
+            }
+            .letterCard.received .letterHeart {
+                color: var(--letter-heart-received);
+            }
+            .letterCard.replied .letterHeart {
+                color: var(--letter-heart-done);  /* 放最后：回信后统一转红 */
+            }
+            .letterDate {
+                position: absolute;
+                left: 10px;
+                bottom: 6px;
+                font-size: 11px;
+                color: var(--letter-muted);
+            }
+            /* 信纸弹窗：写信与读信共用版式 */
+            .letterPaper {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                width: 92%;
+                max-width: 420px;
+                height: min(76vh, 560px);
+                padding: 18px 16px 14px;
+                box-sizing: border-box;
+                background: var(--letter-paper-bg);
+                border: 1px solid var(--letter-paper-border);
+                border-radius: 8px;
+                font-size: 14px;
+                line-height: 1.9;  /* 行距感 */
+                color: var(--letter-ink);
+            }
+            .letterPaperHead {
+                flex: 0 0 auto;
+                font-size: 14px;
+            }
+            .letterWriteBody {
+                flex: 1;           /* 只占抬头与落款之间，变高也不动落款位置 */
+                min-height: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                border: none;      /* 隐形输入框：无边框、无底色，与信纸同色 */
+                outline: none;
+                background: transparent;
+                color: var(--letter-ink);
+                font: inherit;
+                line-height: inherit;
+                resize: none;
+                overflow-y: auto;  /* 内容多了自己滚，不撑开信纸 */
+            }
+            .letterReadBody {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                white-space: pre-wrap;
+                word-break: break-word;
+            }
+            .letterQuote {
+                margin: 6px 0;
+                padding: 4px 8px;
+                border-left: 2px solid var(--letter-paper-border);
+                color: #7a7a7a;
+                font-size: 12px;
+            }
+            /* 2.57.3 回信正文块：与自己的正文之间用虚线分隔，只显示正文，不再列字卡/塔罗 */
+            .letterReplyBlock {
+                margin-top: 10px;
+                padding-top: 8px;
+                border-top: 1px dashed var(--letter-paper-border);
+            }
+            .letterReplyTitle {
+                margin-bottom: 2px;
+                font-size: 12px;
+                color: var(--letter-muted);
+            }
+            /* 信件正文统一首行缩进：每段单独一个块，text-indent 才作用在段首 */
+            .letterText {
+                text-indent: var(--letter-indent);
+                white-space: pre-wrap;
+                word-break: break-word;
+            }
+            /* 回信弹窗上半部分：标题「peer 的来信」+ 来信正文（字号小一档、内部滚动） */
+            .letterWriteQuote {
+                display: none;         /* 寄信模式不显示；回信模式用 .replyMode 打开 */
+                flex: 0 0 auto;
+                flex-direction: column;
+                max-height: 38%;
+                min-height: 0;
+                margin-bottom: 6px;
+                padding-bottom: 8px;
+                border-bottom: 1px dashed var(--letter-paper-border);
+            }
+            .letterWriteQuoteTitle {
+                flex: 0 0 auto;
+                margin-bottom: 2px;
+                font-size: 12px;
+                color: var(--letter-muted);  /* 不缩进，只做小标题 */
+            }
+            .letterWriteQuoteBody {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;      /* 来信长了在框内滚 */
+                font-size: var(--letter-quote-size);
+                line-height: 1.8;
+                color: var(--letter-quote-color);
+                text-indent: var(--letter-indent);
+                white-space: pre-wrap; /* 来信里的真实换行原样保留 */
+                word-break: break-word;
+            }
+            /* 回信模式的版式：上半来信 → 致 peer： → 输入框 → 落款 */
+            #letterWriteModal.replyMode .letterWriteQuote { order: 1; display: flex; }
+            #letterWriteModal.replyMode .letterPaperHead { order: 2; }
+            #letterWriteModal.replyMode .letterWriteBody { order: 3; }
+            #letterWriteModal.replyMode .letterPaperFoot { order: 4; }
+            /* 2.57.3 信箱外观：返回键去掉边框（热区仍由 .iconOnlyBtn 保证 40px） */
+            #mailboxBackBtn {
+                border: none;
+                background: transparent;
+            }
+            /* 羽毛按钮：无边框圆形，底色比信纸略深，图标深棕 */
+            .letterFeatherBtn {
+                border: none;
+                border-radius: 50%;
+                background: var(--letter-btn-bg);
+                color: var(--letter-btn-icon);
+            }
+            .letterPaperFoot {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: flex-end;
+                justify-content: flex-end;
+                gap: 8px;
+                padding-top: 10px;
+            }
+            .letterSignature {
+                text-align: right;
+                font-size: 13px;
+                white-space: pre-line;  /* 落款：名字与日期分两行 */
+            }
+            .letterCloseBtn {
+                position: absolute;
+                top: 4px;
+                right: 4px;
+                background: transparent;
+                border: none;
+                color: var(--letter-muted);
+            }
