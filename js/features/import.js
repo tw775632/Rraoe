@@ -127,9 +127,12 @@ document.getElementById("importFile").addEventListener("change", async function(
                     return;
                 }
                 //2.574 头像 id 固定代表「这个位置」，备份里有就覆盖本机，其余媒体仍按 id 去重跳过
-                if(item.kind === MEDIA_KIND_AVATAR && mediaData[existIndex].data !== item.data){
-                    mediaData[existIndex] = item;
-                    mediaAdded++;
+                //2.63 背景图同样是固定 id（聊天背景 / 主页面壁纸），按位置覆盖
+                if(item.kind === MEDIA_KIND_AVATAR || item.kind === MEDIA_KIND_CHAT_BACKGROUND || item.kind === MEDIA_KIND_HOME_WALLPAPER){
+                    if(mediaData[existIndex].data !== item.data){
+                        mediaData[existIndex] = item;
+                        mediaAdded++;
+                    }
                 }
             });
             if(mediaAdded > 0){
@@ -147,6 +150,8 @@ document.getElementById("importFile").addEventListener("change", async function(
         //迁移只复制不删原数据，不导备份；这些文件里没有 media 时头像会回退 images
         await migrateAvatars();
         await loadAvatarUrls();//按 media id 重新取头像，media 里没有会退回 images 老键
+        await loadBackgroundUrls();//2.63 导入后重新取背景图；文件里没有 media（轻量）时回落为空
+        renderBackgrounds();//2.63 立刻刷新两层背景，缺图就还原默认底色
 
         renderMessages();                            // 统一重绘
         renderChatDetailForm();//详情页头像 / 称呼一起刷新

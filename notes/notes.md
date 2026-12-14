@@ -1,14 +1,16 @@
 # 聊天网站项目笔记
 
 ## 当前版本
-2.62 代码结构重构：把 `index.html` 里剩下的内联业务脚本全部搬进 `js/`（core / data / ui / pages / features / features/chat），index.html 只剩页面结构 + script 清单（509 行）；`style.css` 用未拆分版的 `<style>` 区整段覆盖（2169 行），补齐 2.58–2.61 那 242 行样式、去掉 2.56.1 时代 12 行过期引用框样式。加载方式仍是传统 `<script src>` 顺序加载（不用 ES module，file:// 也不会白屏），全局变量与函数继续共享、不收敛 namespace，每个 `const/let` 只在一处声明。
+2.631 背景图下的可读性：只动变量层，散落色值一律收进 `style.css` 顶部。引用框（`.msgQuote` + 输入栏上方的 `#quotePreview` 共用）底色 `--quote-bg` 由 `rgba(0,0,0,0.09)` 改 `rgba(128,128,128,0.8)`（80% 中灰）、新增 `--quote-border: 1px solid rgba(120,120,120,0.5)` 细灰描边并挂到两处、引用文字 `--quote-color` 由 `#4d4d4d` 改 `#2f2f2f`（深灰，中灰底上对比约 4.6:1）；取消按钮 `--quote-x-bg` / `--quote-x-color` 顺带改 `rgba(255,255,255,0.55)` / `#2f2f2f`，否则压在中灰上圆底和叉号都看不清。注释后显示的原文灰字新增变量 `--msg-original-color: rgba(0,0,0,0.8)`，`#messages .msgOriginal` 不再写死 `#999`。气泡内正文、注释气泡、塔罗卡、时间戳底衬未动。
+- 2.63 背景图：聊天背景 + 主页面壁纸。两张图进 `media` 仓库、固定 id `chat-background` / `home-wallpaper`（`kind` 分别是 `chatBackground` / `homeWallpaper`），初始化读到内存 `backgroundUrls`；压缩对齐聊天图片（长边 1600 / JPEG 0.82、不裁剪、保原比例），参数是 `BACKGROUND_MAX_EDGE` / `BACKGROUND_QUALITY`；聊天页与主页面各一层绝对定位背景（`z-index:0`，内容层统一 1），不跟滚动、不吃点击；时间戳与日期分隔加半透明白底；聊天详情页与设置通用页各一个入口，已有背景时弹「选择图片 / 恢复默认 / 取消」小窗；轻量恢复没有 media 时背景静默为空。
+- 2.62 代码结构重构：把 `index.html` 里剩下的内联业务脚本全部搬进 `js/`（core / data / ui / pages / features / features/chat），index.html 只剩页面结构 + script 清单（509 行）；`style.css` 用未拆分版的 `<style>` 区整段覆盖（2169 行），补齐 2.58–2.61 那 242 行样式、去掉 2.56.1 时代 12 行过期引用框样式。加载方式仍是传统 `<script src>` 顺序加载（不用 ES module，file:// 也不会白屏），全局变量与函数继续共享、不收敛 namespace，每个 `const/let` 只在一处声明。
 - 2.6 后台消息通知：页面在后台时 peer 回一批消息弹一条系统通知，一批只在第一条落地时通知一次；显示统一走新增的 `sw.js`（不加 fetch 缓存），设置 → 系统加「消息通知」行显示权限状态并在用户手势里申请权限；通知标题取 peer 备注（备注为空退回 peer 名字），正文固定「发来了消息」；iOS 必须把网页添加到主屏幕并从主屏启动才有权限；页面被系统冻结时不发通知属于系统限制，不做绕过。
 - 已发布：2.32（底栏、设置页、重复判断、按行新增）、2.33（单张移动分组 + 未分组刷新修复）、2.331（导入字卡 + 统计弹窗）、2.332（导出文件名带日期）、2.34（分组区改造 + 删除测试字卡）、2.35（查找、结果跳转高亮、字卡编辑、进聊天页滚到底）、2.36（多选批量删除与批量分组）、2.41（设置页三标签 + peer 回复节奏设置）、2.52（多行输入 + 微信式气泡 + 塔罗卡片 + 长按注释）、2.54（图标体系与界面外壳）、2.55（消息时间戳 + 视觉微调 + 查找聊天记录与月历）、2.56（引用功能：user 引用 + peer 随机引用）、2.57（信箱：寄信、每日来信、peer 回信与留言）。
 - 已完成：2.37（collections 全面带类型：去重、分组管理/排序/删除、导入导出都按类型；每个类型独立“未分组”；顶部类型切换条）、2.371（导入全部数据成功后的统计弹窗，预留其他类型/日记/图片的展示结构）。
 - 版本规则：目标功能全部完成且没有已知 bug，才算发布；多冒出来的功能记为更小一级（如 2.331）。没达标的版本只算“进行中”，不提交发布。
 
 ## 文件结构
-2.62 起按职责分目录。**加载顺序是硬约束**，index.html 里 26 个 `script` 就是这个顺序，不要调换：
+2.62 起按职责分目录。**加载顺序是硬约束**，index.html 里 27 个 `script` 就是这个顺序，不要调换：
 
 ```
 /
@@ -20,7 +22,8 @@
 │  ├─ core/
 │  │  ├─ state.js         全局状态：pages/barBtn、defaultSettings、appSettings、wordGroups、
 │  │  │                   messagesData、mediaData/mediaMap、avatarUrls/AVATAR_KEYS、
-│  │  │                   nameDialogWho、NAME_SETTING_KEYS、FLAG_SETTING_KEYS
+│  │  │                   backgroundUrls/BACKGROUND_KEYS、nameDialogWho、
+│  │  │                   NAME_SETTING_KEYS、FLAG_SETTING_KEYS
 │  │  ├─ utils.js         时间解析与格式化（parseMsgTime/formatMsgClock/formatMsgDay/msgDayKey）、
 │  │  │                   随机与延时（randomInt/randomSeconds/sleep）、getDateStamp
 │  │  ├─ db.js            IndexedDB 存取层（openDB / hasStore / saveData / loadData）
@@ -45,6 +48,8 @@
 │  └─ features/
 │     ├─ media.js         媒体仓库：rebuildMediaMap/mediaSrcOf/addMedia、头像读取 applyAvatarImage
 │     │                   与迁移、cropAvatarToDataURL/handleAvatarFile
+│     ├─ background.js    背景图：压缩 prepareBackgroundImage、固定 id 存取、backgroundUrls 读取、
+│     │                   renderBackgrounds、两处入口与「选择图片 / 恢复默认 / 取消」小窗
 │     ├─ keep-alive.js    后台静音保活（静音 WAV 生成、播放、开关回填）
 │     ├─ notification.js  后台通知：类型表、环境闸门、SW 注册、批次通知、点通知回聊天
 │     ├─ backup.js        备份白名单与自检、buildBackupPayload、导出全部/轻量化、备份提醒
@@ -59,7 +64,7 @@
 └─ notes/notes.md     本文件
 ```
 
-- 加载顺序：`core/state → core/utils → data/icons → ui/icons-runtime → core/db → data/tarot → core/settings → features/media → ui/navigation → pages/home → pages/collections → pages/chat-detail → pages/chat-history → pages/settings-page → chat/chat-render → chat/chat-notes → chat/chat-reply → chat/chat-compose → chat/chat-image → pages/mailbox → features/backup → features/import → features/keep-alive → features/notification → ui/composer → core/boot`
+- 加载顺序：`core/state → core/utils → data/icons → ui/icons-runtime → core/db → data/tarot → core/settings → features/media → features/background → ui/navigation → pages/home → pages/collections → pages/chat-detail → pages/chat-history → pages/settings-page → chat/chat-render → chat/chat-notes → chat/chat-reply → chat/chat-compose → chat/chat-image → pages/mailbox → features/backup → features/import → features/keep-alive → features/notification → ui/composer → core/boot`
 - 为什么是这个顺序：`pages/home.js` 的 renderHome 需要 state 与 icons-runtime 已就绪；`core/settings` 依赖 state 里的 defaultSettings；`ui/composer` 末尾会调 mailbox 的 `applyLetterWritePadding`；`core/boot` 里要调前面所有模块的函数，所以必须最后。
 - 传统脚本共享同一个全局词法环境：**同名 `const/let` 只能出现一次**，否则后加载的文件整体 SyntaxError。改名/搬家后搜一遍 `^\s*(const|let)\s+名字` 确认只有一处。
 - 函数声明不受顺序限制（调用都发生在页面加载完之后），但顶层**立即执行**的语句（home.js 的 renderHome、chat-reply.js 的 renderTypingState、composer.js 的 initComposerSheet、各文件顶部的 addEventListener）仍按 script 顺序执行。
@@ -67,7 +72,7 @@
 ## 数据存储
 - IndexedDB 数据库名：`chatAppDB`
 - 仓库：`messages`（聊天记录）、`collections`（字卡总库）、`settings`（peer 回复节奏）、`media`（图片 / 表情包 / 头像，2.58 新增）、`images`（老头像仓库，键 `avatar_user` / `avatar_peer`；2.574 起不再写入，旧数据原地保留）、`letters`（信件，2.57 新增）、`audios`（静音保活音频，2.59 新增）
-- media 结构：数组存在键 `all` 下，每条 `{ id, kind, mime, data, createdAt }`；`kind` 为 `image` / `sticker` / `avatar`
+- media 结构：数组存在键 `all` 下，每条 `{ id, kind, mime, data, createdAt }`；`kind` 为 `image` / `sticker` / `avatar` / `chatBackground` / `homeWallpaper`（后两个是 2.63 的背景图，id 固定为 `chat-background` / `home-wallpaper`，同一个位置只留一条）
 - audios 结构：固定 id `silent-keepalive`，值直接是 Blob（`audio/wav`，8000Hz / 8-bit / 单声道 / 600 秒，约 4.8MB），不存 base64；可再生，不进备份
 - IndexedDB 版本：7（2.59 加 audios 仓库；2.58 加 media 仓库；2.574 修复升到 6，让卡在 5 但缺 media 的老库补建；每次升版本只补建缺失仓库，老库升级不动原有数据）
 - 键都是 `all`
@@ -209,6 +214,17 @@
 - 2.6 设置行：系统页「后台静音保活」下面加 `.settingLinkRow`「消息通知」+ `#notificationState`，`renderNotificationRow()` 挂在 `renderSettingsForm()` 里；点整行在用户手势里 `Notification.requestPermission()`，授权成功立刻注册 SW 并刷新状态；已拒绝只提示去系统设置，环境不支持 / 非主屏幕模式各给对应提示，不反复弹系统框
 - 2.6 系统限制：页面被系统冻结（后台久置 / 锁屏挂起）后页面 JS 停止运行，这一批回复根本没跑到发通知那一步，所以不会弹——只有页面还活着（后台但未被冻结）才通知；这是系统行为，不做保活式绕过，真机验证时以后台刚切换走、几分钟内的回复为准
 
+- 2.63 背景图存储：`media` 里固定 id `chat-background`（kind `chatBackground`）与 `home-wallpaper`（kind `homeWallpaper`），写法与头像一致——先 filter 掉同 id 再 push，`saveData("media","all",mediaData)` 一次覆盖；初始化 `loadBackgroundUrls()` 按 `mediaMap` 取，取不到就是空串；`backgroundUrls = {chat, home}` 是内存缓存（定义在 state.js，和 `avatarUrls` 同一类）。
+- 2.63 压缩：`prepareBackgroundImage(file)` 复用 chat-image 的 `readImageFileAsDataUrl` / `decodeImageDataUrl`，长边上限 `BACKGROUND_MAX_EDGE = 1600`、`BACKGROUND_QUALITY = 0.82`，只缩不放、保持原比例、不裁剪；透明图先垫白底再转 JPEG。
+- 2.63 聊天背景层级：`#chatBackgroundLayer` 在 `#chatPage` 内、`#chatHeader` 之前，`position:absolute` 四边 0、`background-size:cover`、`background-position:center`、`pointer-events:none`、`z-index:0`；`#chatHeader` / `#typingBar` / `#chatArea` / `#inputArea` 统一 `position:relative; z-index:1`，顶栏与输入底栏的不透明底色不会被盖住，消息滚动时背景层不动。
+- 2.63 主页面壁纸：`#homeWallpaperLayer` 在 `#homePage` 内、`#homeWidget` 之前，同样绝对定位；`#homePager` / `#homeDots` 抬到 `z-index:1`，翻页轨道和圆点在壁纸之上、壁纸整页共用一张；底栏在 `#pageContainer` 外面，天然在壁纸之上。
+- 2.63 时间戳底衬：`.msgTime` / `.msgDay` 加 `--msg-chip-bg: rgba(255,255,255,0.85)` 白底、`--msg-chip-border: rgba(0,0,0,0.08)` 0.5px 描边、`--msg-chip-radius: 6px` 圆角、`padding: 1px 6px`；没有背景图时几乎看不出变化。
+- 2.63 入口：聊天详情页「查找聊天记录」下方新增 `.chatDetailEntry`「设置当前聊天背景」；设置 → 通用最上方 `.settingRow.settingLinkRow`「更改主页面壁纸」；两处右侧都是 `chevron-right`。
+- 2.63 交互：当前没有背景 → 直接触发隐藏 input 拉起选图；已有背景 → 弹 `#backgroundChoiceModal`（沿用 `.modalMask` + `.modalBox`，标题 + 三个整行按钮纵向排列），「选择图片」重新选、「恢复默认」删掉固定 id 记录 + 清 `backgroundUrls` + 立刻 `renderBackgrounds()` 还原、「取消」不动；点遮罩也关。两个隐藏 input 都是 `accept="image/*"`、不带 `multiple`，change 里先 `value = ""` 再处理，同一张能连续选。
+- 2.63 静默失败：非图片文件、解码失败、压缩异常、写库失败都直接 return，不弹窗、不留半截状态，原背景保持不变。
+- 2.63 备份口径不变：完整备份带整个 `media`（含两张背景），轻量化仍排除 `media`；轻量文件恢复到没有背景的环境时 `loadBackgroundUrls()` 得到空串、背景层透明，不报错。导入时背景与头像一样按固定 id 覆盖，导入 / 迁移后重新读缓存并重绘。
+- 2.63 验证：27 个 js 全部 `node --check` 通过；本地 http + 无头 Edge（390×844）实测无 console error、无 404、图标自检每次加载只输出一次；聊天页 / 主页面 / 设置页 / 聊天详情页正常；两张图保存后刷新仍在，恢复默认后记录与背景同时消失，清空 media 后刷新静默回落。
+
 ## 版本规划
 - 2.2 ✅ 已发布
 - 2.32 ✅ 已发布：底栏显示规则、导出全部数据移到设置页、修复重复判断、新增字卡按行输入
@@ -242,6 +258,7 @@
 - 2.59 ✅ 已完成（待提交）：后台静音保活 —— db.js v7 补建 `audios` 仓库，首次生成 10 分钟 8-bit/8000Hz 单声道静音 WAV（约 4.8MB）按固定 id 存 Blob；`<audio loop playsinline preload="auto">` 走 objectURL 循环播放（不 muted、不设 mediaSession），关闭时 pause + revoke；启动自动播、被拒挂一次性手势监听、`visibilitychange` 回前台自动重播；系统页第一行加纯 CSS 滑槽开关 + 开启/关闭文字，状态存 `settings.keepAliveEnabled`（老备份缺键回落 false）；`audios` 列入 `REGENERABLE_STORES`，不进备份也不算自检漏项
 - 2.6 ✅ 已完成（待提交）：后台消息通知 —— 新增 `sw.js`（无 fetch 缓存，只做显示通知 + 点通知回页面）、`NOTIFICATION_TYPES` 类型表、环境闸门与权限状态机、系统页「消息通知」行；`scheduleReplyBatch` 给每批发 id，`runReplyBatch` 在第一条落地时调 `notifyPeerBatchOnce()`，页面 hidden 且已授权才 `postMessage` 给 SW 显示，一批只一次、tag 用批次 id；标题取备注（空则退回 peer 名字）、正文「发来了消息」；iOS 需添加主屏幕并从中启动；页面被系统冻结时不发通知属系统限制
 - 2.62 ✅ 已完成（待提交）：代码结构重构 —— 剩余 2120 行内联 JS 按职责拆成 26 个文件放进 `js/`（core / data / ui / pages / features / features/chat），index.html 从 2748 行降到 509 行、只剩结构 + script 清单；`style.css` 用 `index（未拆分版）.html` 的 `<style>` 区整段覆盖（1941 → 2169 行），补齐 `#imageViewer` / `#composerPager` / `#composerDots` / `.composerItemSquare` / `#letterReminderWheel` / `.switch` / `.settingLinkRow` / `.letterDate.letterDue` 等 2.58–2.61 样式，去掉 2.56.1 时代「引用框在气泡上方」的 12 行过期样式；仍用传统 `<script src>` 顺序加载（不用 ES module）、全局共享不收敛 namespace；合并重复启动（resize→renderHome / renderHome / hydrateIcons / checkIcons 只留在 boot.js）、删除空文件 `lenormand.js` 与两段「原后台静音保活 / 通知功能处」占位注释；`checkIcons` 通过只播报一次，避免各重绘点刷屏
+- 2.63 ✅ 已完成（待提交）：背景图 —— 聊天背景与主页面壁纸存 `media` 固定 id（`chat-background` / `home-wallpaper`，kind `chatBackground` / `homeWallpaper`），压缩长边 1600 / JPEG 0.82 不裁剪，`backgroundUrls` 内存缓存；聊天页与主页面各一层绝对定位背景（z-index 0、内容层 1、cover 居中、不跟滚动、不吃点击）；时间戳与日期分隔加半透明白底 + 0.5px 淡描边；聊天详情页与设置通用页两个入口，已有背景时弹「选择图片 / 恢复默认 / 取消」小窗；恢复默认删记录 + 清缓存 + 立刻还原；轻量恢复缺 media 时背景静默为空；新增 `js/features/background.js`（27 个 script）
 - 2.62 保留的预留位（用户明确要求留着，别当垃圾删）：隐藏的 `#peerSend` 与 `peerSendOne()`、`#chatDetailActionsBlock` 占位按钮区、`#chatDetailNestedEntries`、`#exportSingleArea`、表情包与录音的 alert 入口
 - 2.58 聊天区图片：2.581 发送与显示 ✅ 已完成（待提交），2.582 点开看大图 ✅ 已完成（待提交），2.5821 图片宽度改为气泡最大宽度 × 3/4 ✅ 已完成（待提交），2.583 上拉栏翻页与圆点 ✅ 已完成（待提交）
 - 2.3x 必做项 ✅ 已完成（2.37）：字卡编辑界面要能容纳 collections 的多类型——字卡库→字卡、塔罗/雷诺曼卡片库→雷诺曼卡片、词典拼字库→词典拼字卡片，以及以后的表情包库等。当前不必全部实现，但界面和数据结构不能写死成只有字卡，要给后续加类型留余地、减少返工；各类型都遵从现有抽卡规则

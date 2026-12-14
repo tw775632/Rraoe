@@ -66,6 +66,8 @@ await migrateEmbeddedMedia();//幂等：没有老数据时什么都不做
 //2.574 头像从 images 复制进 media；幂等，搬过就什么都不做，不导备份
 await migrateAvatars();
 await loadAvatarUrls();//头像按 media id 取，媒体读完才取，消息里才能直接铺图
+await loadBackgroundUrls();//2.63 背景图同样按 media 固定 id 取；取不到是空串，背景层透明
+renderBackgrounds();//2.63 把背景铺到两层背景上（没有图就什么都不铺）
 renderMessages();
 handleNotificationLaunchParam();//2.6 从通知新开窗口进来时直接切到聊天页
 if(shouldShowBackupReminder()){//2.58 进站检查一次备份提醒

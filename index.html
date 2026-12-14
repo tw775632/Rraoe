@@ -14,6 +14,7 @@
         <div id="topSpacer"></div><!--全局顶部留白：10px + 安全区，底边一条分隔线-->
         <div id="pageContainer"><!--page now-->
         <div id="homePage"class="page active"><!--主页面：手机桌面式-->
+            <div id="homeWallpaperLayer" class="pageBackgroundLayer" aria-hidden="true"></div><!--2.63 主页面壁纸层：绝对定位铺满，翻页时不动-->
             <div id="homeWidget" class="homeWidget"></div><!--顶部小组件占位：固定不随翻页-->
             <div id="homeMiddleSpace"></div><!--中间留白：图标区从下半屏开始-->
             <div id="homePager" class="homePager"><!--横向翻页容器-->
@@ -22,6 +23,7 @@
             <div id="homeDots" class="homeDots"></div><!--页面圆点：有几页就几个-->
             </div>
         <div id = "chatPage"class="page">
+            <div id="chatBackgroundLayer" class="pageBackgroundLayer" aria-hidden="true"></div><!--2.63 聊天背景层：在消息区之前，不跟随消息滚动-->
             <div id="chatHeader"><!--顶栏：返回 + 标题 + 详情-->
                 <button id="backHomeBtn" aria-label="返回"><span class="btnIcon" data-icon="arrow-left"></span></button><!--返回主页面按钮-->
                 <div id="chatTitle">备注区</div><!--2.58 备注区：有备注显示备注，没有显示「备注区」占位；正在输入时临时显示提示-->
@@ -68,6 +70,10 @@
         </section>
         <button id="chatHistoryEntryBtn" class="chatDetailEntry" type="button"><!--2.552 查找聊天记录入口：整行可点-->
             <span>查找聊天记录</span>
+            <span class="btnIcon" data-icon="chevron-right"></span>
+        </button>
+        <button id="chatBackgroundEntryBtn" class="chatDetailEntry" type="button"><!--2.63 设置当前聊天背景入口-->
+            <span>设置当前聊天背景</span>
             <span class="btnIcon" data-icon="chevron-right"></span>
         </button>
         <section class="chatDetailBlock" id="chatDetailActionsBlock"><!--预留按钮区-->
@@ -181,6 +187,10 @@
             </div>
 
             <div class="settingPane active" id="settingGeneral" data-tab="general">
+                <div class="settingRow settingLinkRow" id="homeWallpaperEntryBtn"><!--2.63 更改主页面壁纸入口：整行可点-->
+                    <span class="settingLabel">更改主页面壁纸</span>
+                    <span class="btnIcon" data-icon="chevron-right"></span>
+                </div>
                 <div class="modalRow">
                     <button id="exportBtn" class="iconTextBtn"><span class="btnIcon" data-icon="archive-arrow-down"></span>导出全部数据</button>  <!--导出全部数据按钮-->
                 </div>
@@ -292,6 +302,8 @@
 <audio id="keepAliveAudio" loop playsinline preload="auto"></audio>
 <div id="composerSheet"></div><!--底部面板外壳：按钮由 COMPOSER_SHEET_ITEMS 生成-->
 <input id="chatImageFileInput" type="file" accept="image/*" style="display:none"><!--2.581 聊天发图：由「图片」功能键触发，不设 multiple-->
+<input id="chatBackgroundFileInput" type="file" accept="image/*" style="display:none"><!--2.63 聊天背景选图：不设 multiple，选完清 value-->
+<input id="homeWallpaperFileInput" type="file" accept="image/*" style="display:none"><!--2.63 主页面壁纸选图：不设 multiple，选完清 value-->
 <div id="imageViewer" aria-hidden="true"><img id="imageViewerImg" alt="图片预览"><div id="imageViewerHint">图片加载失败</div></div><!--2.582 大图预览覆盖层：点图片或点空白都关-->
 <div id="orientationHint">请竖屏使用</div><!--横屏兜底提示--> 
 <div id = "cardModal" class="modalMask">
@@ -430,6 +442,21 @@
     </div>
 </div>
 
+<div id="backgroundChoiceModal" class="modalMask"><!--2.63 已有背景时的小窗：选择图片 / 恢复默认 / 取消-->
+    <div class="modalBox">
+        <h3 id="backgroundChoiceTitle">当前聊天背景</h3>
+        <div class="modalRow">
+            <button id="backgroundChooseBtn" type="button">选择图片</button><!--重新拉起选图-->
+        </div>
+        <div class="modalRow">
+            <button id="backgroundResetBtn" type="button">恢复默认</button><!--删掉固定 id 记录并立刻还原-->
+        </div>
+        <div class="modalRow">
+            <button id="backgroundCancelBtn" type="button">取消</button><!--不改动-->
+        </div>
+    </div>
+</div>
+
 <div id="letterWriteModal" class="modalMask"><!--2.57.1 写信弹窗：信纸外观，输入框完全隐形-->
     <div class="letterPaper">
         <button id="letterWriteCloseBtn" class="iconOnlyBtn letterCloseBtn" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button><!--关闭：不寄出-->
@@ -472,6 +499,8 @@
 <script src="js/core/settings.js"></script>  <!--设置模块-->
 <!-- 媒体仓库 -->
 <script src="js/features/media.js"></script>
+<!-- 2.63 背景图：聊天背景 / 主页面壁纸（依赖 state 与媒体仓库，入口在详情页与设置页） -->
+<script src="js/features/background.js"></script>
 <!-- 页面导航：showPage 与返回 / 底栏 -->
 <script src="js/ui/navigation.js"></script>
 <!-- 主页面：加载即 renderHome，必须排在 icons-runtime 之后 -->

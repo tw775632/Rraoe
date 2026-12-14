@@ -27,6 +27,8 @@ let messagesData = [];//消息数据
 const MEDIA_KIND_IMAGE = "image";
 const MEDIA_KIND_STICKER = "sticker";
 const MEDIA_KIND_AVATAR = "avatar";//2.574 头像也走媒体仓库，单独一种 kind
+const MEDIA_KIND_CHAT_BACKGROUND = "chatBackground";//2.63 聊天背景
+const MEDIA_KIND_HOME_WALLPAPER = "homeWallpaper";//2.63 主页面壁纸
 let mediaData = [];//[{id, kind, mime, data, createdAt}]
 let mediaMap = {};//id → 媒体对象，渲染时按 mediaId 直接取
 let currentGroup = "未分组";//默认为未分组
@@ -36,6 +38,9 @@ let currentGroupByType = {wordCard:"未分组"};//每个类型各自记住自己
 const AVATAR_KEYS = {user:"avatar_user", peer:"avatar_peer"};
 let avatarUrls = {user:"", peer:""};
 let avatarPickWho = null;//点头像后等文件选择的目标
+//2.63 背景图：固定 id（同一条记录覆盖式保存），读取后放进内存缓存，取不到就是空串
+const BACKGROUND_KEYS = {chat:"chat-background", home:"home-wallpaper"};
+let backgroundUrls = {chat:"", home:""};
 let nameDialogWho = null;//称呼弹层当前改的是谁
 //文字类设置：单独校验，别被数字那套逻辑误伤
 const NAME_SETTING_KEYS = ["userName","peerName","peerRemark","lastBackupAt","backupReminderDismissedDate"];

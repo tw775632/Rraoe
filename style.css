@@ -25,15 +25,23 @@
                 --msg-time-color: #999;
                 --msg-time-size: 11px;
                 --msg-day-size: 12px;
+                /* 2.63 背景图：消息时间与日期分隔的半透明白底 + 极细描边，有背景图时也能读 */
+                --msg-chip-bg: rgba(255,255,255,0.85);   /* 白底透明度：约 0.85 */
+                --msg-chip-border: rgba(0,0,0,0.08);     /* 描边：很淡 */
+                --msg-chip-radius: 6px;                  /* 小圆角 */
+                /* 2.631 注释后显示的原文灰字：80% 黑，各种背景图上都发黑，仍比气泡正文浅 */
+                --msg-original-color: rgba(0,0,0,0.8);
                 /* 2.56.1 引用：字号取正文 0.75 倍、行高按比例、引用框与气泡间距 */
                 --quote-font-size: calc(15px * 0.75);  /* 正文 15px → 11.25px */
                 --quote-line-height: 1.5;
                 --quote-gap: 3px;                     /* 已发送引用框与气泡的间距 */
                 --quote-radius: 4px;                  /* 引用框圆角：预览与已发送保持一致，偏方一些 */
-                --quote-color: #4d4d4d;                /* 引用文字：比正文浅一档但可读 */
-                --quote-bg: rgba(0,0,0,0.09);          /* 引用框底色：加深一档 */
-                --quote-x-bg: rgba(0,0,0,0.14);        /* 取消按钮圆形底 */
-                --quote-x-color: #3f3f3f;              /* 取消按钮图标 */
+                /* 2.631 引用框：底色改 80% 中灰 + 细灰描边，文字加深一档，放在背景图上也能读 */
+                --quote-color: #2f2f2f;                /* 引用文字：深灰，在中灰底上对比约 4.6:1 */
+                --quote-bg: rgba(128,128,128,0.8);     /* 引用框底色：80% 不透明度中灰 */
+                --quote-border: 1px solid rgba(120,120,120,0.5);  /* 引用框描边：细灰 */
+                --quote-x-bg: rgba(255,255,255,0.55);   /* 2.631 取消按钮圆形底：改浅，压在中灰底上才看得出圆 */
+                --quote-x-color: #2f2f2f;              /* 2.631 取消按钮图标：跟引用文字同档深灰 */
                 /* 2.53 塔罗卡：配色/描边/圆角/宽高比集中在这里 */
                 --tarot-bg: #f4ecff;
                 --tarot-border: #a78bfa;
@@ -129,8 +137,23 @@
             .page.active {
                 display: block;
             }
+            /* 2.63 背景图层：绝对定位铺满页面，不跟随内容滚动、不吃点击；没有图时透明
+               层在 z-index:0，页面内容统一抬到 1，顶栏 / 输入底栏 / 翻页轨道都在它上面 */
+            .pageBackgroundLayer {
+                position: absolute;
+                left: 0;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 0;
+                background-size: cover;      /* 铺满、保持比例，超出部分裁掉 */
+                background-position: center; /* 居中 */
+                background-repeat: no-repeat;
+                pointer-events: none;        /* 不挡消息与手势 */
+            }
             /* 2.53-A 主页面：手机桌面式（小组件 + 下半屏图标 + 圆点翻页） */
             #homePage.active {
+                position: relative;  /* 2.63 壁纸层以主页面为定位参考 */
                 display: flex;
                 flex-direction: column;
                 overflow: hidden;
@@ -151,6 +174,8 @@
                 min-height: 0;
                 overflow: hidden;
                 margin: 0 var(--home-side);
+                position: relative;  /* 2.63 翻页轨道在壁纸层之上 */
+                z-index: 1;
             }
             #homePages {
                 display: flex;
@@ -212,6 +237,8 @@
                 justify-content: center;
                 gap: 6px;
                 margin: 4px 0 6px;
+                position: relative;  /* 2.63 圆点在壁纸层之上 */
+                z-index: 1;
             }
             .homeDot {
                 width: 6px;
@@ -405,6 +432,7 @@
             }
             #chatPage {
                 height: 100%;
+                position: relative;  /* 2.63 聊天背景层以聊天页为定位参考 */
             }
                #chatPage.active{
                 display: flex;
@@ -413,6 +441,8 @@
             /* 聊天页顶栏：返回只占最左，标题占其余 */
             #chatHeader {
                 flex-shrink: 0;
+                position: relative;  /* 2.63 顶栏在背景层之上（本身不透明底色） */
+                z-index: 1;
                 display: flex;
                 align-items: center;
                 gap: var(--ui-gap);
@@ -494,6 +524,25 @@
             /* 2.58 备份提醒：与备注弹窗同一套白底圆角，标题在上、按钮由配置数组生成 */
             #backupReminderModal {
                 padding: 24px;
+            }
+            /* 2.63 背景图小窗：三个按钮纵向排列、占满整行，外观沿用白底细描边 */
+            #backgroundChoiceModal .modalRow {
+                margin: 8px 0;
+            }
+            #backgroundChoiceModal .modalRow button {
+                width: 100%;
+                min-height: 40px;
+                padding: 0 12px;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                background: #fff;
+                font-size: 14px;
+                color: #333;
+                cursor: pointer;
+            }
+            #backgroundChoiceModal #backgroundResetBtn {
+                border-color: var(--icon-red);  /* 恢复默认会删掉当前背景：红色提示 */
+                color: var(--icon-red);
             }
             .backupReminderDialog {
                 position: relative;
@@ -837,6 +886,8 @@
             /* peer 正在输入提示条：默认隐藏，显示位置由 TYPING_POSITION 决定 */
             #typingBar {
                 flex-shrink: 0;
+                position: relative;  /* 2.63 提示条在背景层之上 */
+                z-index: 1;
                 padding: 6px 8px;
                 font-size: 13px;
                 color: #888;
@@ -846,9 +897,13 @@
                 flex: 1;
                 min-height: 0;
                 overflow-y: auto;
+                position: relative;  /* 2.63 消息内容在背景层之上 */
+                z-index: 1;
             }
             #inputArea {
                 flex-shrink: 0;
+                position: relative;  /* 2.63 输入底栏在背景层之上（本身不透明底色） */
+                z-index: 1;
                 display: flex;
                 align-items: flex-end;  /* 输入框长高时按钮保持底部对齐，尺寸不变 */
                 box-sizing: border-box;
@@ -874,6 +929,7 @@
                 box-sizing: border-box;
                 padding: 3px 3px 3px 8px;  /* 2.56.1 压薄：上下各 3px */
                 background: var(--quote-bg);  /* 半透明灰底，和已发送引用框一致 */
+                border: var(--quote-border);  /* 2.631 细灰描边，有背景图时框子边界清楚 */
                 border-radius: var(--quote-radius);
                 color: var(--quote-color);
                 font-size: var(--quote-font-size);
@@ -956,7 +1012,11 @@
                 font-size: var(--msg-time-size);
                 line-height: 1.4;
                 color: var(--msg-time-color);
-                padding: 0 4px;
+                padding: 1px 6px;  /* 2.63 留出内边距，底衬才不贴字 */
+                background: var(--msg-chip-bg);        /* 2.63 半透明白底：有背景图时也能读 */
+                border: 0.5px solid var(--msg-chip-border);  /* 极细描边 */
+                border-radius: var(--msg-chip-radius);
+                box-sizing: border-box;
                 user-select: none;  /* 不参与长按选中文字 */
             }
             #messages .msgDay {
@@ -965,6 +1025,11 @@
                 font-size: var(--msg-day-size);
                 line-height: 1.4;
                 color: var(--msg-time-color);
+                padding: 1px 6px;  /* 2.63 与时间戳同一套底衬 */
+                background: var(--msg-chip-bg);
+                border: 0.5px solid var(--msg-chip-border);
+                border-radius: var(--msg-chip-radius);
+                box-sizing: border-box;
                 user-select: none;
             }
             #messages .msgAvatar {
@@ -1071,7 +1136,7 @@
             /* 2.54 注释：原消息降级、塔罗注释气泡、选中压暗 */
             #messages .msgOriginal {
                 margin-bottom: 4px;  /* 2.61 灰字改到气泡上方：间距仍为 4px，只是换到下面一边 */
-                color: #999;
+                color: var(--msg-original-color);  /* 2.631 80% 黑：背景图上不发淡 */
                 font-size: 12px;
                 line-height: 1.3;
                 white-space: pre-wrap;
@@ -1097,6 +1162,7 @@
                 padding: 4px 6px;
                 box-sizing: border-box;
                 background: var(--quote-bg);
+                border: var(--quote-border);  /* 2.631 细灰描边 */
                 border-radius: var(--quote-radius);
                 color: var(--quote-color);
                 font-size: var(--quote-font-size);    /* 正文 0.6 倍：9px */
