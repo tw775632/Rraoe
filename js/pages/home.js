@@ -2,6 +2,7 @@ const HOME_APPS = [//2.53-A 主页面：手机桌面式排布
 //软件表：按添加顺序排列；位置固定，不做拖拽排序
     {name:"聊天", page:"chatPage", icon:"message-circle-more"},
     {name:"信箱", page:"mailboxPage", icon:"mail"},//2.57.1 信箱入口
+    {name:"时光碎片", page:"fragmentsPage", icon:"gift"},//时光碎片入口
 ];
 let homePageIndex = 0;//当前桌面页
 

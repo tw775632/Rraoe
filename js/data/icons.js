@@ -105,6 +105,22 @@ const ICONS = {
     <path d="M17.488 15H9"/>
     </svg>
     `,
+
+"gift":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="24" height="24" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M12 7v14"/>
+    <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/>
+    <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/>
+    <rect x="3" y="7" width="18" height="4" rx="1"/>
+    </svg>
+`,
 //字卡编辑页面
         //X
 "X": `
@@ -322,7 +338,20 @@ const ICONS = {
     <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
     <circle cx="9" cy="9" r="2"/>
     <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
-</svg>
+    </svg>
+`,
+"puzzle":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/>
+    </svg>
 `,
 //其他
     //语音条

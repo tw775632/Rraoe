@@ -107,7 +107,18 @@
                 --backup-action-border: var(--icon-red);
                 --backup-action-color: var(--icon-red);
                 --sticker-size: 96px;  /* 2.58 表情包在气泡里的显示尺寸 */
-            }
+                /*碎片填写弹窗样式*/
+                --fragments-dialog-bg: #fff;
+                --fragments-dialog-border: #e6e6e6;
+                --fragments-placeholder: #aaaaaa;
+                /*碎片卡片样式*/
+                --frag-card-bg: #fffdf5;   /* 卡片底色 */
+                --frag-card-border: #e6d5b8;       /* 卡片边框色 */
+                --frag-tag-bg: #f0e6d2;            /* 标签底色 */
+                --frag-tag-color: #8b7e66;         /* 标签文字颜色 */
+                --frag-tag-radius: 12px;           /* 标签圆角（胶囊状） */
+}
+
             /* 全局顶部留白 + 分隔线：所有页面共用一条，避免每页各写一份 */
             #topSpacer {
                 flex: 0 0 auto;
@@ -369,7 +380,7 @@
             #selectToggleBtn, #searchToggleBtn, #groupPanelBtn, #batchMoveBtn,
             #exportWordsBtn, #importWordsBtn, #exportConfirmBtn,
             #emojiBtn, #recordBtn, .stepper button, .groupMiniBtn,
-            .cardEdit, .cardMove, .cardX, #noteMenu button.noteIconBtn {
+            .cardEdit, .cardMove, .cardX, #noteMenu button.noteIconBtn, #fragmentsBackBtn {
                 background: transparent;
                 border: none;
                 box-shadow: none;
@@ -517,7 +528,7 @@
                 color: #333;
                 cursor: pointer;
             }
-            #remarkSaveBtn {
+            #remarkCancelBtn {
                 border-color: var(--icon-red);
                 color: var(--icon-red);
             }
@@ -2233,3 +2244,137 @@
                 border: none;
                 color: var(--letter-muted);
             }
+
+            #fragmentsPage {
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+                width: 100%;
+            }
+            #fragmentsHeader {
+                display:flex;
+                align-items: center;
+                box-sizing: border-box;
+                flex-shrink: 0;
+                min-height: 40px;
+                width: 100%;
+                gap: 8px;
+                padding: 10px;
+                border-bottom: 1px solid #ddd;
+            }
+            #fragmentsTitle {
+                flex: 1;
+                min-width: 0;
+                text-align: center;
+                font-size:var(--ui-font);
+                color:#333;
+                overflow: hidden;
+            }
+            #fragmentsBody{
+                flex:1;
+                overflow-y: auto;
+                padding: 10px;
+                box-sizing: border-box;
+                width: 100%;
+            }
+            #fragmentsModal {
+                align-items: center;
+                justify-content: center;
+                padding: 24px;
+            }
+            .fragmentsDialog {
+                 width: 100%;
+                max-width: 320px;
+                padding: 16px;
+                box-sizing: border-box;
+                border: 1px solid var(--frag-card-border);
+                border-radius: 12px;
+                background:#FBF6EF;
+            }
+             .fragmentsDialogTitle {
+                width: 100%;
+                margin-bottom: 12px;
+                font-size: 15px;
+                color: #333;
+             }
+              #fragmentsInput {
+                width: 100%;
+                height: 100px;
+                padding: 10px;
+                box-sizing: border-box;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                font-size: 14px;
+                font-family: var(--ui-font);
+                resize: none;
+                outline: none;
+                color: #333;
+                background: var(--frag-card-bg);
+                margin-bottom: 12px;
+            }
+             #fragmentsTagInput {
+                width: 100%;
+                padding: 10px;
+                box-sizing: border-box;
+                border: 1px solid var(--frag-card-border);
+                border-radius: 8px;
+                font-size: 14px;
+                color: #333;
+            }
+            #fragmentsTagInput::placeholder {
+                color: var(--fragments-placeholder);
+            }
+             .fragmentsDialogFoot {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+                margin-top: 12px;
+            }
+            .fragmentsDialogFoot button {
+                min-width: 64px;
+                min-height: 36px;
+                padding: 0 12px;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                background: #fff;
+                font-size: 14px;
+                color: #333;
+                cursor: pointer;
+            }
+            #fragmentsCancelBtn {
+                border-color: var(--icon-red);
+                color: var(--icon-red);
+            }
+            /* 碎片卡片外壳 */
+                .msgFragmentCard {
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: space-between;
+                    background-color: var(--frag-card-bg);
+                    border: 1px solid var(--frag-card-border);
+                    border-radius: 8px;
+                    padding: 12px;
+                    min-width: 270px;
+                    min-height: 360px;
+                    box-sizing: border-box;
+                    box-shadow: 0 2px 5px rgba(0,0,0,0.05); /* 一点点阴影 */
+                }
+            /* 卡片里的文字 */
+                .msgFragmentText {
+                    margin-top: 0;
+                    margin-bottom: 10px; /* 和下面的标签拉开距离 */ 
+                    font-size: 14px;
+                    color: #333;
+                    line-height: 1.5;
+                
+                }
+            /* 卡片里的标签 */
+                .msgFragmentTag {
+                    display: inline-block;
+                    font-size: 12px;
+                    color: var(--frag-tag-color);
+                    background-color: var(--frag-tag-bg);
+                    padding: 3px 8px;
+                    border-radius: var(--frag-tag-radius);
+                    margin-top: auto;  
+                }

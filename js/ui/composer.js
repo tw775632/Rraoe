@@ -5,6 +5,7 @@ const COMPOSER_PAGE_SIZE = COMPOSER_PAGE_COLS * COMPOSER_PAGE_ROWS;//一页八�
 //2.581 上拉栏功能键：本版只有「图片」，其余格位留空不放占位方块
 const COMPOSER_SHEET_ITEMS = [
     {label:"图片", icon:"image", action:"image"},
+    {label:"碎片", icon:"puzzle", action:"fragments"},
 ];
 
 //2.583 分页状态：当前页、手势起点与位移、是否已算作拖动
@@ -54,6 +55,9 @@ function buildComposerItem(item){
         }
         if(item.action === "image"){
             openChatImagePicker();//2.581 选图入口
+        }
+        if(item.action === "fragments"){
+            openFragmentsModal();//选碎片入口
         }
     });
     return btn;
@@ -218,16 +222,52 @@ window.addEventListener("resize", function(){ layoutComposerPages(); });
 
 //2.581 点「图片」：先收起上拉栏，再拉起系统选图（不设 multiple）
 function openChatImagePicker(){
-    closeComposerSheet();
     const fileInput = document.getElementById("chatImageFileInput");
     fileInput.value = "";//允许连续选同一张图
     fileInput.click();
+    closeComposerSheet();
 }
 document.getElementById("chatImageFileInput").addEventListener("change",function(){
     const file = this.files && this.files[0];
     this.value = "";//选完立刻清空，下一次照样能触发
     handleChatImageFile(file);
 });
+
+//点「碎片」：打开碎片填写页面
+function openFragmentsModal(){
+    const fileInput = document.getElementById("fragmentsModal");//抓取碎片填写弹窗
+    //step1：清空输入框
+    document.getElementById("fragmentsImgplaceholder").innerHTML = "";//清空图片框
+    document.getElementById("fragmentsInput").value = "";//清空输入框
+    document.getElementById("fragmentsTagInput").value = "#未分类";//默认标签为#未分类
+    //step2：打开弹窗
+    document.getElementById("fragmentsModal").classList.add("show");
+    closeComposerSheet();//顺手收起底栏
+}
+//点击插入图像
+document.getElementById("fragmentsImgBtn").addEventListener("click",function(){
+    document.getElementById("chatImageFileInput").click();
+});
+//取消按钮：关闭弹窗
+document.getElementById("fragmentsCancelBtn").addEventListener("click",function(){
+    document.getElementById("fragmentsModal").classList.remove("show");
+    document.getElementById("fragmentsInput").value = "";//清空输入框
+    document.getElementById("fragmentsTagInput").value = "";//清空标签框
+    document.getElementById("fragmentsImgplaceholder").innerHTML = "";//清空图片框
+});
+//发送按钮
+document.getElementById("fragmentsSaveBtn").addEventListener("click",function(){
+    //1.获取数据
+    const fragmentImg = document.getElementById("fragmentsImgplaceholder");
+    const fragmentText = document.getElementById("fragmentsInput").value;
+    const fragmentTag = document.getElementById("fragmentsTagInput").value;
+    //2.防止空值
+    saveNewFragment(fragmentText,fragmentTag);
+    //3.关弹窗，清空数据
+    document.getElementById("fragmentsModal").classList.remove("show");
+    document.getElementById("fragmentsInput").value = "";//清空输入框
+    document.getElementById("fragmentsTagInput").value = "";//清空标签框
+    });
 
 document.getElementById("composerPlusBtn").addEventListener("click",function(){
     if(isComposerSheetOpen()){

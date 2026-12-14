@@ -8,7 +8,7 @@ function showPage(pageId){
         btn.classList.toggle("active", btn.dataset.page === pageId);
     });
     const bottomBar = document.getElementById("bottomBar");
-    if(pageId === "chatPage" || pageId === "chatDetailPage" || pageId === "chatHistoryPage" || pageId === "mailboxPage"){//聊天页、详情页、查找聊天记录页、信箱都不显示底栏
+    if(pageId === "chatPage" || pageId === "chatDetailPage" || pageId === "chatHistoryPage" || pageId === "mailboxPage" || pageId === "fragmentsPage"){//聊天页、详情页、查找聊天记录页、信箱、时光碎片都不显示底栏
         bottomBar.style.display = "none";
         if(pageId === "chatPage"){
             const chatArea = document.getElementById("chatArea");

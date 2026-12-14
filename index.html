@@ -1,538 +1,641 @@
 <!DOCTYPE html>
 <html>
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-        <meta name="screen-orientation" content="portrait">
-        <meta name="x5-orientation" content="portrait">
-        <title>chat</title>
 
-        <link rel="stylesheet" href="style.css">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="screen-orientation" content="portrait">
+    <meta name="x5-orientation" content="portrait">
+    <title>chat</title>
+
+    <link rel="stylesheet" href="style.css">
 
 <body>
     <div id="app"><!--app container-->
         <div id="topSpacer"></div><!--全局顶部留白：10px + 安全区，底边一条分隔线-->
         <div id="pageContainer"><!--page now-->
-        <div id="homePage"class="page active"><!--主页面：手机桌面式-->
-            <div id="homeWallpaperLayer" class="pageBackgroundLayer" aria-hidden="true"></div><!--2.63 主页面壁纸层：绝对定位铺满，翻页时不动-->
-            <div id="homeWidget" class="homeWidget"></div><!--顶部小组件占位：固定不随翻页-->
-            <div id="homeMiddleSpace"></div><!--中间留白：图标区从下半屏开始-->
-            <div id="homePager" class="homePager"><!--横向翻页容器-->
-                <div id="homePages"></div><!--每页四列图标，由 HOME_APPS 生成-->
-            </div>
-            <div id="homeDots" class="homeDots"></div><!--页面圆点：有几页就几个-->
-            </div>
-        <div id = "chatPage"class="page">
-            <div id="chatBackgroundLayer" class="pageBackgroundLayer" aria-hidden="true"></div><!--2.63 聊天背景层：在消息区之前，不跟随消息滚动-->
-            <div id="chatHeader"><!--顶栏：返回 + 标题 + 详情-->
-                <button id="backHomeBtn" aria-label="返回"><span class="btnIcon" data-icon="arrow-left"></span></button><!--返回主页面按钮-->
-                <div id="chatTitle">备注区</div><!--2.58 备注区：有备注显示备注，没有显示「备注区」占位；正在输入时临时显示提示-->
-                <button id="chatMoreBtn" class="iconOnlyBtn" type="button" aria-label="聊天详情"><span class="btnIcon" data-icon="more-horizontal"></span></button><!--进入聊天详情-->
-            </div>
-            <div id = "chatArea">
-                <div id="messages"></div>
-    </div>
-            <div id="typingBar" style="display:none"></div><!--peer 正在输入提示条-->
-
-    <div id = "inputArea">
-        <button id="composerPlusBtn" class="iconOnlyBtn" type="button" aria-label="打开功能面板"><span class="btnIcon" data-icon="plus"></span></button><!--打开底部功能面板-->
-        <div id="inputColumn"><!--2.56.1 引用预览 + 输入框：同一列，宽度天然一致-->
-            <div id="quotePreview" style="display:none"><!--待发引用：单行省略，右侧 X 取消-->
-                <div id="quotePreviewText"></div>
-                <button id="quoteCancelBtn" class="iconOnlyBtn" type="button" aria-label="取消引用" title="取消引用"><span class="btnIcon" data-icon="X"></span></button>
-            </div>
-            <textarea id="input" rows="1" placeholder="talking something"></textarea><!--消息输入区：随内容长高，最多 4 行，回车发送-->
-        </div>
-        <button id="emojiBtn" class="inputMiniBtn" type="button"><span data-icon="face-slightly-smiling"></span></button><!--表情包入口：占位，未实现-->
-        <button id="recordBtn" class="inputMiniBtn" type="button"><span data-icon="mic"></span></button><!--语音条预留入口：占位，未实现-->
-        <button id="peerSend" style="display:none">peerSend</button><!--peer回复按钮：暂时隐藏，以后接到聊天详情页-->
-    </div>
-</div>
-
-<div id="chatDetailPage" class="page"><!--聊天详情页：不是底栏页签，底栏保持隐藏-->
-    <div id="chatDetailHeader"><!--顶栏：返回 + 标题-->
-        <button id="chatDetailBackBtn" class="iconOnlyBtn" type="button" aria-label="返回聊天"><span class="btnIcon" data-icon="arrow-left"></span></button><!--返回聊天页-->
-        <div id="chatDetailTitle">聊天详情</div>
-    </div>
-    <div id="chatDetailBody">
-        <section class="chatDetailBlock" id="chatDetailProfileBlock"><!--头像与称呼：点头像换图，点称呼弹层改名-->
-            <div class="chatProfileRow">
-                <div class="chatProfileItem">
-                    <button id="userAvatarBtn" class="chatProfileAvatar" type="button" aria-label="更换我的头像"></button><!--user 头像-->
-                    <button id="userNameBtn" class="chatProfileName" type="button" aria-label="修改我的称呼"></button><!--user 称呼-->
+            <div id="homePage" class="page active"><!--主页面：手机桌面式-->
+                <div id="homeWallpaperLayer" class="pageBackgroundLayer" aria-hidden="true"></div>
+                <!--2.63 主页面壁纸层：绝对定位铺满，翻页时不动-->
+                <div id="homeWidget" class="homeWidget"></div><!--顶部小组件占位：固定不随翻页-->
+                <div id="homeMiddleSpace"></div><!--中间留白：图标区从下半屏开始-->
+                <div id="homePager" class="homePager"><!--横向翻页容器-->
+                    <div id="homePages"></div><!--每页四列图标，由 HOME_APPS 生成-->
                 </div>
-                <div class="chatProfileItem">
-                    <button id="peerAvatarBtn" class="chatProfileAvatar" type="button" aria-label="更换对方头像"></button><!--peer 头像-->
-                    <button id="peerNameBtn" class="chatProfileName" type="button" aria-label="修改对方称呼"></button><!--peer 称呼-->
+                <div id="homeDots" class="homeDots"></div><!--页面圆点：有几页就几个-->
+            </div>
+            <div id="chatPage" class="page">
+                <div id="chatBackgroundLayer" class="pageBackgroundLayer" aria-hidden="true"></div>
+                <!--2.63 聊天背景层：在消息区之前，不跟随消息滚动-->
+                <div id="chatHeader"><!--顶栏：返回 + 标题 + 详情-->
+                    <button id="backHomeBtn" aria-label="返回"><span class="btnIcon"
+                            data-icon="arrow-left"></span></button><!--返回主页面按钮-->
+                    <div id="chatTitle">备注区</div><!--2.58 备注区：有备注显示备注，没有显示「备注区」占位；正在输入时临时显示提示-->
+                    <button id="chatMoreBtn" class="iconOnlyBtn" type="button" aria-label="聊天详情"><span class="btnIcon"
+                            data-icon="more-horizontal"></span></button><!--进入聊天详情-->
+                </div>
+                <div id="chatArea">
+                    <div id="messages"></div>
+                </div>
+                <div id="typingBar" style="display:none"></div><!--peer 正在输入提示条-->
+
+                <div id="inputArea">
+                    <button id="composerPlusBtn" class="iconOnlyBtn" type="button" aria-label="打开功能面板"><span
+                            class="btnIcon" data-icon="plus"></span></button><!--打开底部功能面板-->
+                    <div id="inputColumn"><!--2.56.1 引用预览 + 输入框：同一列，宽度天然一致-->
+                        <div id="quotePreview" style="display:none"><!--待发引用：单行省略，右侧 X 取消-->
+                            <div id="quotePreviewText"></div>
+                            <button id="quoteCancelBtn" class="iconOnlyBtn" type="button" aria-label="取消引用"
+                                title="取消引用"><span class="btnIcon" data-icon="X"></span></button>
+                        </div>
+                        <textarea id="input" rows="1"
+                            placeholder="talking something"></textarea><!--消息输入区：随内容长高，最多 4 行，回车发送-->
+                    </div>
+                    <button id="emojiBtn" class="inputMiniBtn" type="button"><span
+                            data-icon="face-slightly-smiling"></span></button><!--表情包入口：占位，未实现-->
+                    <button id="recordBtn" class="inputMiniBtn" type="button"><span
+                            data-icon="mic"></span></button><!--语音条预留入口：占位，未实现-->
+                    <button id="peerSend" style="display:none">peerSend</button><!--peer回复按钮：暂时隐藏，以后接到聊天详情页-->
                 </div>
             </div>
-            <input id="avatarFileInput" type="file" accept="image/*" style="display:none"><!--选本地图片：由头像按钮触发-->
-        </section>
-        <button id="chatHistoryEntryBtn" class="chatDetailEntry" type="button"><!--2.552 查找聊天记录入口：整行可点-->
-            <span>查找聊天记录</span>
-            <span class="btnIcon" data-icon="chevron-right"></span>
-        </button>
-        <button id="chatBackgroundEntryBtn" class="chatDetailEntry" type="button"><!--2.63 设置当前聊天背景入口-->
-            <span>设置当前聊天背景</span>
-            <span class="btnIcon" data-icon="chevron-right"></span>
-        </button>
-        <section class="chatDetailBlock" id="chatDetailActionsBlock"><!--预留按钮区-->
-            <h3 class="chatDetailHeading">更多操作</h3>
-            <div class="chatDetailActions">
-                <button class="chatDetailPlaceholderBtn" type="button">占位一</button><!--点击无动作-->
-                <button class="chatDetailPlaceholderBtn" type="button">占位二</button><!--点击无动作-->
+
+            <div id="chatDetailPage" class="page"><!--聊天详情页：不是底栏页签，底栏保持隐藏-->
+                <div id="chatDetailHeader"><!--顶栏：返回 + 标题-->
+                    <button id="chatDetailBackBtn" class="iconOnlyBtn" type="button" aria-label="返回聊天"><span
+                            class="btnIcon" data-icon="arrow-left"></span></button><!--返回聊天页-->
+                    <div id="chatDetailTitle">聊天详情</div>
+                </div>
+                <div id="chatDetailBody">
+                    <section class="chatDetailBlock" id="chatDetailProfileBlock"><!--头像与称呼：点头像换图，点称呼弹层改名-->
+                        <div class="chatProfileRow">
+                            <div class="chatProfileItem">
+                                <button id="userAvatarBtn" class="chatProfileAvatar" type="button"
+                                    aria-label="更换我的头像"></button><!--user 头像-->
+                                <button id="userNameBtn" class="chatProfileName" type="button"
+                                    aria-label="修改我的称呼"></button><!--user 称呼-->
+                            </div>
+                            <div class="chatProfileItem">
+                                <button id="peerAvatarBtn" class="chatProfileAvatar" type="button"
+                                    aria-label="更换对方头像"></button><!--peer 头像-->
+                                <button id="peerNameBtn" class="chatProfileName" type="button"
+                                    aria-label="修改对方称呼"></button><!--peer 称呼-->
+                            </div>
+                        </div>
+                        <input id="avatarFileInput" type="file" accept="image/*"
+                            style="display:none"><!--选本地图片：由头像按钮触发-->
+                    </section>
+                    <button id="chatHistoryEntryBtn" class="chatDetailEntry" type="button"><!--2.552 查找聊天记录入口：整行可点-->
+                        <span>查找聊天记录</span>
+                        <span class="btnIcon" data-icon="chevron-right"></span>
+                    </button>
+                    <button id="chatBackgroundEntryBtn" class="chatDetailEntry" type="button"><!--2.63 设置当前聊天背景入口-->
+                        <span>设置当前聊天背景</span>
+                        <span class="btnIcon" data-icon="chevron-right"></span>
+                    </button>
+                    <section class="chatDetailBlock" id="chatDetailActionsBlock"><!--预留按钮区-->
+                        <h3 class="chatDetailHeading">更多操作</h3>
+                        <div class="chatDetailActions">
+                            <button class="chatDetailPlaceholderBtn" type="button">占位一</button><!--点击无动作-->
+                            <button class="chatDetailPlaceholderBtn" type="button">占位二</button><!--点击无动作-->
+                        </div>
+                    </section>
+                    <section class="chatDetailBlock" id="chatDetailNestedBlock"><!--预留嵌套入口区：以后放二级页面入口-->
+                        <h3 class="chatDetailHeading">更多入口</h3>
+                        <div id="chatDetailNestedEntries"></div>
+                    </section>
+                </div>
             </div>
-        </section>
-        <section class="chatDetailBlock" id="chatDetailNestedBlock"><!--预留嵌套入口区：以后放二级页面入口-->
-            <h3 class="chatDetailHeading">更多入口</h3>
-            <div id="chatDetailNestedEntries"></div>
-        </section>
-    </div>
-</div>
 
-<div id="chatHistoryPage" class="page"><!--2.552 查找聊天记录：顶栏与周表固定，只有月历列表滚动-->
-    <div id="chatHistoryHeader">
-        <button id="chatHistoryBackBtn" class="iconOnlyBtn" type="button" aria-label="返回聊天详情"><span class="btnIcon" data-icon="arrow-left"></span></button>
-        <div id="chatHistoryTitle">查找聊天记录</div>
-        <span aria-hidden="true"></span><!--右侧占位：标题在整栏居中-->
-    </div>
-    <div id="chatHistoryToolbar">
-        <button id="chatHistoryMonthBtn" type="button" aria-label="选择月份" aria-expanded="false"><span id="chatHistoryMonthText"></span><span class="btnIcon" data-icon="chevron-down"></span></button>
-    </div>
-    <div id="chatHistoryMonthPopover"></div><!--月份下拉列表：由 JS 填充-->
-    <div id="chatWeekRow"><!--周表：与下面的日期网格同一套列宽-->
-        <span class="chatWeekCell">日</span>
-        <span class="chatWeekCell">一</span>
-        <span class="chatWeekCell">二</span>
-        <span class="chatWeekCell">三</span>
-        <span class="chatWeekCell">四</span>
-        <span class="chatWeekCell">五</span>
-        <span class="chatWeekCell">六</span>
-    </div>
-    <div id="chatCalendarList"></div><!--月历列表：由 renderChatHistory 生成-->
-</div>
+            <div id="chatHistoryPage" class="page"><!--2.552 查找聊天记录：顶栏与周表固定，只有月历列表滚动-->
+                <div id="chatHistoryHeader">
+                    <button id="chatHistoryBackBtn" class="iconOnlyBtn" type="button" aria-label="返回聊天详情"><span
+                            class="btnIcon" data-icon="arrow-left"></span></button>
+                    <div id="chatHistoryTitle">查找聊天记录</div>
+                    <span aria-hidden="true"></span><!--右侧占位：标题在整栏居中-->
+                </div>
+                <div id="chatHistoryToolbar">
+                    <button id="chatHistoryMonthBtn" type="button" aria-label="选择月份" aria-expanded="false"><span
+                            id="chatHistoryMonthText"></span><span class="btnIcon"
+                            data-icon="chevron-down"></span></button>
+                </div>
+                <div id="chatHistoryMonthPopover"></div><!--月份下拉列表：由 JS 填充-->
+                <div id="chatWeekRow"><!--周表：与下面的日期网格同一套列宽-->
+                    <span class="chatWeekCell">日</span>
+                    <span class="chatWeekCell">一</span>
+                    <span class="chatWeekCell">二</span>
+                    <span class="chatWeekCell">三</span>
+                    <span class="chatWeekCell">四</span>
+                    <span class="chatWeekCell">五</span>
+                    <span class="chatWeekCell">六</span>
+                </div>
+                <div id="chatCalendarList"></div><!--月历列表：由 renderChatHistory 生成-->
+            </div>
 
-<div id="remarkModal" class="modalMask"><!--2.58 更改备注：点顶栏标题弹出-->
-    <div class="remarkDialog">
-        <div class="remarkDialogTitle">更改备注</div>
-        <input id="remarkInput" type="text" placeholder="写点备注，留空就显示「备注区」">
-        <div class="remarkDialogFoot">
-            <button id="remarkCancelBtn" type="button">取消</button>
-            <button id="remarkSaveBtn" type="button">保存</button>
-        </div>
-    </div>
-</div>
+            <div id="remarkModal" class="modalMask"><!--2.58 更改备注：点顶栏标题弹出-->
+                <div class="remarkDialog">
+                    <div class="remarkDialogTitle">更改备注</div>
+                    <input id="remarkInput" type="text" placeholder="写点备注，留空就显示「备注区」">
+                    <div class="remarkDialogFoot">
+                        <button id="remarkSaveBtn" type="button">保存</button>
+                        <button id="remarkCancelBtn" type="button">取消</button>
+                    </div>
+                </div>
+            </div>
 
-<div id="backupReminderModal" class="modalMask"><!--2.58 备份提醒：进站检查一次，当天备份或关过就不再弹-->
-    <div class="backupReminderDialog">
-        <button id="backupReminderCloseBtn" class="iconOnlyBtn" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button><!--关闭：记下当天，今天不再弹-->
-        <div id="backupReminderTitle" class="backupReminderTitle"></div><!--标题：距上次备份 X 天 / 还没备份过-->
-        <div id="backupReminderActions"></div><!--按钮区：由 BACKUP_REMINDER_ACTIONS 生成-->
-    </div>
-</div>
+            <div id="backupReminderModal" class="modalMask"><!--2.58 备份提醒：进站检查一次，当天备份或关过就不再弹-->
+                <div class="backupReminderDialog">
+                    <button id="backupReminderCloseBtn" class="iconOnlyBtn" type="button" aria-label="关闭"><span
+                            class="btnIcon" data-icon="X"></span></button><!--关闭：记下当天，今天不再弹-->
+                    <div id="backupReminderTitle" class="backupReminderTitle"></div><!--标题：距上次备份 X 天 / 还没备份过-->
+                    <div id="backupReminderActions"></div><!--按钮区：由 BACKUP_REMINDER_ACTIONS 生成-->
+                </div>
+            </div>
+            <!--fragments填写页面-->
+            <div id="fragmentsModal" class="modalMask">
+                <div class="fragmentsDialog">
+                    <div class="fragmentsDialogTitle">记录时光碎片</div>
+                    <div id="fragmentsImgplaceholder">点击添加图片</div>
+                        <button id="fragmentsImgBtn" type="button"><span class="btnIcon" data-icon="image"></span></button>
+                    <textarea id="fragmentsInput" type="text" placeholder="记录此刻的时光"></textarea>
+                    <div class="modalRow">
+                        <label>标签：
+                            <select id="fragmentsTagInput">
+                                <option value="#未分类">#未分类</option>
+                                <option value="#分类1">#占位分类1</option>
+                                <option value="#分类2">#占位分类2</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="fragmentsDialogFoot">
+                        <button id="fragmentsSaveBtn" type="button">发送</button>
+                        <button id="fragmentsCancelBtn" type="button">取消</button>
+                    </div>
+                </div>
+            </div>
 
-<div id="mailboxPage" class="page"><!--2.57.1 信箱：寄出/收到两个页签 + 按月分组的信封列表-->
-    <div id="mailboxHeader">
-        <button id="mailboxBackBtn" class="iconOnlyBtn" type="button" aria-label="返回主页面"><span class="btnIcon" data-icon="arrow-left"></span></button><!--返回主页面-->
-        <div id="mailboxTabs">
-            <button class="mailboxTab active" data-side="sent" type="button">寄出的信</button><!--默认页签-->
-            <button class="mailboxTab" data-side="received" type="button">收到的信</button>
-        </div>
-    </div>
-    <div id="mailboxStatus"></div><!--状态行：寄出侧今天已寄出才显示；收到侧按状态显示-->
-    <div id="mailboxList"></div><!--信封卡片：由 renderMailboxList 生成，按月分组-->
-</div>
 
-        <div id="collectionsPage"class="page">
-    <div id="typeBar"></div>
-    <div id="topBar">
-        <button id="newGroupBtn" class="iconOnlyBtn" aria-label="新增分组"><span class="btnIcon" data-icon="tag-plus"></span></button><!--新增分组按钮-->
-        <button id="newCardBtn" class="iconOnlyBtn" aria-label="新增字卡"><span class="btnIcon" data-icon="square-pen"></span></button><!--新增字卡按钮-->
-        <button id="selectToggleBtn" class="iconOnlyBtn" aria-label="多选"><span class="btnIcon" data-icon="circle-dashed"></span></button><!--多选按钮-->
-        <button id="searchToggleBtn" class="iconOnlyBtn" type="button" aria-label="搜索字卡" title="搜索字卡"><span class="btnIcon" data-icon="search"></span></button><!--2.58 搜索按钮：点开显示搜索框并原地变成 search-x，再点收起-->
-    </div>
+            <div id="mailboxPage" class="page"><!--2.57.1 信箱：寄出/收到两个页签 + 按月分组的信封列表-->
+                <div id="mailboxHeader">
+                    <button id="mailboxBackBtn" class="iconOnlyBtn" type="button" aria-label="返回主页面"><span
+                            class="btnIcon" data-icon="arrow-left"></span></button><!--返回主页面-->
+                    <div id="mailboxTabs">
+                        <button class="mailboxTab active" data-side="sent" type="button">寄出的信</button><!--默认页签-->
+                        <button class="mailboxTab" data-side="received" type="button">收到的信</button>
+                    </div>
+                </div>
+                <div id="mailboxStatus"></div><!--状态行：寄出侧今天已寄出才显示；收到侧按状态显示-->
+                <div id="mailboxList"></div><!--信封卡片：由 renderMailboxList 生成，按月分组-->
+            </div>
+
+            <div id="collectionsPage" class="page">
+                <div id="typeBar"></div>
+                <div id="topBar">
+                    <button id="newGroupBtn" class="iconOnlyBtn" aria-label="新增分组"><span class="btnIcon"
+                            data-icon="tag-plus"></span></button><!--新增分组按钮-->
+                    <button id="newCardBtn" class="iconOnlyBtn" aria-label="新增字卡"><span class="btnIcon"
+                            data-icon="square-pen"></span></button><!--新增字卡按钮-->
+                    <button id="selectToggleBtn" class="iconOnlyBtn" aria-label="多选"><span class="btnIcon"
+                            data-icon="circle-dashed"></span></button><!--多选按钮-->
+                    <button id="searchToggleBtn" class="iconOnlyBtn" type="button" aria-label="搜索字卡" title="搜索字卡"><span
+                            class="btnIcon"
+                            data-icon="search"></span></button><!--2.58 搜索按钮：点开显示搜索框并原地变成 search-x，再点收起-->
+                </div>
                 <div id="groupBarWrap">
-            <div id="groupBar"></div><!--横向滑动槽-->
-            <button id="groupPanelBtn" class="iconOnlyBtn" title="分组管理"><span class="btnIcon" data-icon="chevron-down"></span></button><!--最右边的展开键-->
-        </div>
-
-<div id="searchArea"><!--2.58 默认收起，不占位置；点搜索按钮才展开-->
-    <input id="searchInput" type="text" placeholder="搜索字卡,查找它属于哪个分组">
-    </div>
-    <div id="searchResult"></div><!--搜索结果-->
-
-<div id = "selectTools"><!--多选工具-->
-    <button id="selectAllBtn"> 全选</button><!--全选按钮-->
-    <button id="batchMoveBtn" class="iconOnlyBtn" aria-label="批量分组"><span class="btnIcon" data-icon="tag"></span></button><!--批量分组按钮-->
-    <button id="batchDeleteBtn"> 批量删除</button><!--批量删除按钮-->
-    <span id="selectedCount"></span><!--已选字卡数-->
-</div>
-
-<div id="cardList"></div><!--分组列表-->
-
- <div id = "wordTools">
-
-        <button id="exportWordsBtn" class="iconOnlyBtn" aria-label="导出字卡"><span class="btnIcon" data-icon="square-arrow-down-enter"></span></button><!--导出字卡按钮-->
-        <button id="importWordsBtn" class="iconOnlyBtn" aria-label="导入字卡"><span class="btnIcon" data-icon="square-arrow-up-enter"></span></button><!--导入字卡按钮-->
-        <input type="file" id="importWordsFile" accept=".json" style="display: none;"><!--导入文件-->
-        </div>
-    </div>
-
-
-        <div id="settingPage" class="page">
-            <div id="settingTabs">
-                <button class="settingTab active" data-tab="general" type="button">通用</button>
-                <button class="settingTab" data-tab="chat" type="button">聊天</button>
-                <button class="settingTab" data-tab="system" type="button">系统</button>
-            </div>
-
-            <div class="settingPane active" id="settingGeneral" data-tab="general">
-                <div class="settingRow settingLinkRow" id="homeWallpaperEntryBtn"><!--2.63 更改主页面壁纸入口：整行可点-->
-                    <span class="settingLabel">更改主页面壁纸</span>
-                    <span class="btnIcon" data-icon="chevron-right"></span>
+                    <div id="groupBar"></div><!--横向滑动槽-->
+                    <button id="groupPanelBtn" class="iconOnlyBtn" title="分组管理"><span class="btnIcon"
+                            data-icon="chevron-down"></span></button><!--最右边的展开键-->
                 </div>
-                <div class="modalRow">
-                    <button id="exportBtn" class="iconTextBtn"><span class="btnIcon" data-icon="archive-arrow-down"></span>导出全部数据</button>  <!--导出全部数据按钮-->
+
+                <div id="searchArea"><!--2.58 默认收起，不占位置；点搜索按钮才展开-->
+                    <input id="searchInput" type="text" placeholder="搜索字卡,查找它属于哪个分组">
                 </div>
-                <div class="modalRow">
-                    <button id="exportLiteBtn" class="iconTextBtn"><span class="btnIcon" data-icon="square-arrow-down-enter"></span>轻量化导出</button>  <!--2.58 轻量化导出：不含媒体仓库-->
+                <div id="searchResult"></div><!--搜索结果-->
+
+                <div id="selectTools"><!--多选工具-->
+                    <button id="selectAllBtn"> 全选</button><!--全选按钮-->
+                    <button id="batchMoveBtn" class="iconOnlyBtn" aria-label="批量分组"><span class="btnIcon"
+                            data-icon="tag"></span></button><!--批量分组按钮-->
+                    <button id="batchDeleteBtn"> 批量删除</button><!--批量删除按钮-->
+                    <span id="selectedCount"></span><!--已选字卡数-->
                 </div>
-                <p class="settingHint">轻量化导出不含图片、表情包与头像，恢复后这些位置显示灰底占位；其余数据与完整备份一致。</p><!--2.575 轻量化范围说明-->
-                <div class="modalRow">
-                    <button id="importBtn" class="iconTextBtn"><span class="btnIcon" data-icon="archive-arrow-up"></span>导入全部数据</button>  <!--导入全部数据按钮-->
-                    <input type="file" id="importFile" accept=".json" style="display:none"><!--导入文件输入：隐藏，由「导入全部数据」按钮触发-->
+
+                <div id="cardList"></div><!--分组列表-->
+
+                <div id="wordTools">
+
+                    <button id="exportWordsBtn" class="iconOnlyBtn" aria-label="导出字卡"><span class="btnIcon"
+                            data-icon="square-arrow-down-enter"></span></button><!--导出字卡按钮-->
+                    <button id="importWordsBtn" class="iconOnlyBtn" aria-label="导入字卡"><span class="btnIcon"
+                            data-icon="square-arrow-up-enter"></span></button><!--导入字卡按钮-->
+                    <input type="file" id="importWordsFile" accept=".json" style="display: none;"><!--导入文件-->
                 </div>
             </div>
 
-            <div class="settingPane" id="settingChat" data-tab="chat">
-                <h3 class="settingTitle">回复速度</h3>
-                <div class="settingRow">
-                    <span class="settingLabel">回复最短速度</span>
-                    <div class="stepper">
-                        <button class="stepBtn" data-key="minDelay" data-delta="-0.5" type="button" aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
-                        <input class="stepInput" id="minDelayInput" type="text" inputmode="decimal" value="1">
-                        <button class="stepBtn" data-key="minDelay" data-delta="0.5" type="button" aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
-                    </div>
-                    <span class="settingUnit">秒</span>
-                </div>
-                <div class="settingRow">
-                    <span class="settingLabel">回复最长速度</span>
-                    <div class="stepper">
-                        <button class="stepBtn" data-key="maxDelay" data-delta="-0.5" type="button" aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
-                        <input class="stepInput" id="maxDelayInput" type="text" inputmode="decimal" value="4">
-                        <button class="stepBtn" data-key="maxDelay" data-delta="0.5" type="button" aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
-                    </div>
-                    <span class="settingUnit">秒</span>
-                </div>
-                <h3 class="settingTitle">回复条数</h3>
-                <div class="settingRow">
-                    <span class="settingLabel">最少回复条数</span>
-                    <div class="stepper">
-                        <button class="stepBtn" data-key="minCount" data-delta="-1" type="button" aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
-                        <span class="stepValue" id="minCountValue">1</span>
-                        <button class="stepBtn" data-key="minCount" data-delta="1" type="button" aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
-                    </div>
-                    <span class="settingUnit">条</span>
-                </div>
-                <div class="settingRow">
-                    <span class="settingLabel">最多回复条数</span>
-                    <div class="stepper">
-                        <button class="stepBtn" data-key="maxCount" data-delta="-1" type="button" aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
-                        <span class="stepValue" id="maxCountValue">3</span>
-                        <button class="stepBtn" data-key="maxCount" data-delta="1" type="button" aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
-                    </div>
-                    <span class="settingUnit">条</span>
+
+            <div id="settingPage" class="page">
+                <div id="settingTabs">
+                    <button class="settingTab active" data-tab="general" type="button">通用</button>
+                    <button class="settingTab" data-tab="chat" type="button">聊天</button>
+                    <button class="settingTab" data-tab="system" type="button">系统</button>
                 </div>
 
-                <h3 class="settingTitle" id="waitSettingLabel">听 user 说完</h3>
-                <div class="settingRow">
-                    <span class="settingLabel">等待秒数</span>
-                    <div class="stepper">
-                        <button class="stepBtn" data-key="waitSeconds" data-delta="-0.5" type="button" aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
-                        <span class="stepValue" id="waitValue">1</span>
-                        <button class="stepBtn" data-key="waitSeconds" data-delta="0.5" type="button" aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
+                <div class="settingPane active" id="settingGeneral" data-tab="general">
+                    <div class="settingRow settingLinkRow" id="homeWallpaperEntryBtn"><!--2.63 更改主页面壁纸入口：整行可点-->
+                        <span class="settingLabel">更改主页面壁纸</span>
+                        <span class="btnIcon" data-icon="chevron-right"></span>
                     </div>
-                    <span class="settingUnit">秒</span>
+                    <div class="modalRow">
+                        <button id="exportBtn" class="iconTextBtn"><span class="btnIcon"
+                                data-icon="archive-arrow-down"></span>导出全部数据</button> <!--导出全部数据按钮-->
+                    </div>
+                    <div class="modalRow">
+                        <button id="exportLiteBtn" class="iconTextBtn"><span class="btnIcon"
+                                data-icon="square-arrow-down-enter"></span>轻量化导出</button> <!--2.58 轻量化导出：不含媒体仓库-->
+                    </div>
+                    <p class="settingHint">轻量化导出不含图片、表情包与头像，恢复后这些位置显示灰底占位；其余数据与完整备份一致。</p><!--2.575 轻量化范围说明-->
+                    <div class="modalRow">
+                        <button id="importBtn" class="iconTextBtn"><span class="btnIcon"
+                                data-icon="archive-arrow-up"></span>导入全部数据</button> <!--导入全部数据按钮-->
+                        <input type="file" id="importFile" accept=".json"
+                            style="display:none"><!--导入文件输入：隐藏，由「导入全部数据」按钮触发-->
+                    </div>
                 </div>
 
-                <h3 class="settingTitle">信箱</h3>
-                <div class="settingRow settingLinkRow" id="letterReminderRow">
-                    <span class="settingLabel">提醒寄信</span>
-                    <span class="settingUnit" id="letterReminderState">12:00</span><!--到点后进「寄出的信」才自动打开信纸-->
+                <div class="settingPane" id="settingChat" data-tab="chat">
+                    <h3 class="settingTitle">回复速度</h3>
+                    <div class="settingRow">
+                        <span class="settingLabel">回复最短速度</span>
+                        <div class="stepper">
+                            <button class="stepBtn" data-key="minDelay" data-delta="-0.5" type="button"
+                                aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
+                            <input class="stepInput" id="minDelayInput" type="text" inputmode="decimal" value="1">
+                            <button class="stepBtn" data-key="minDelay" data-delta="0.5" type="button"
+                                aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
+                        </div>
+                        <span class="settingUnit">秒</span>
+                    </div>
+                    <div class="settingRow">
+                        <span class="settingLabel">回复最长速度</span>
+                        <div class="stepper">
+                            <button class="stepBtn" data-key="maxDelay" data-delta="-0.5" type="button"
+                                aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
+                            <input class="stepInput" id="maxDelayInput" type="text" inputmode="decimal" value="4">
+                            <button class="stepBtn" data-key="maxDelay" data-delta="0.5" type="button"
+                                aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
+                        </div>
+                        <span class="settingUnit">秒</span>
+                    </div>
+                    <h3 class="settingTitle">回复条数</h3>
+                    <div class="settingRow">
+                        <span class="settingLabel">最少回复条数</span>
+                        <div class="stepper">
+                            <button class="stepBtn" data-key="minCount" data-delta="-1" type="button"
+                                aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
+                            <span class="stepValue" id="minCountValue">1</span>
+                            <button class="stepBtn" data-key="minCount" data-delta="1" type="button"
+                                aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
+                        </div>
+                        <span class="settingUnit">条</span>
+                    </div>
+                    <div class="settingRow">
+                        <span class="settingLabel">最多回复条数</span>
+                        <div class="stepper">
+                            <button class="stepBtn" data-key="maxCount" data-delta="-1" type="button"
+                                aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
+                            <span class="stepValue" id="maxCountValue">3</span>
+                            <button class="stepBtn" data-key="maxCount" data-delta="1" type="button"
+                                aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
+                        </div>
+                        <span class="settingUnit">条</span>
+                    </div>
+
+                    <h3 class="settingTitle" id="waitSettingLabel">听 user 说完</h3>
+                    <div class="settingRow">
+                        <span class="settingLabel">等待秒数</span>
+                        <div class="stepper">
+                            <button class="stepBtn" data-key="waitSeconds" data-delta="-0.5" type="button"
+                                aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
+                            <span class="stepValue" id="waitValue">1</span>
+                            <button class="stepBtn" data-key="waitSeconds" data-delta="0.5" type="button"
+                                aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
+                        </div>
+                        <span class="settingUnit">秒</span>
+                    </div>
+
+                    <h3 class="settingTitle">信箱</h3>
+                    <div class="settingRow settingLinkRow" id="letterReminderRow">
+                        <span class="settingLabel">提醒寄信</span>
+                        <span class="settingUnit" id="letterReminderState">12:00</span><!--到点后进「寄出的信」才自动打开信纸-->
+                    </div>
+
+                    <p class="settingHint">这一步只保存设置，暂不影响发送（发送仍是一条、立即）。</p>
                 </div>
 
-                <p class="settingHint">这一步只保存设置，暂不影响发送（发送仍是一条、立即）。</p>
+                <div class="settingPane" id="settingSystem" data-tab="system">
+                    <!--2.59 系统页：一行一个设置项，以后加项直接往下补 .settingSwitchRow / .settingRow-->
+                    <div class="settingRow settingSwitchRow">
+                        <span class="settingLabel">后台静音保活</span><!--设置项名称-->
+                        <!--滑槽开关：role=switch + aria-checked 表达开/关，状态文字在旁边-->
+                        <button id="keepAliveSwitch" class="switch" type="button" role="switch" aria-checked="false"
+                            aria-label="后台静音保活"><span class="switchKnob"></span></button>
+                        <span class="settingUnit" id="keepAliveState">关闭</span><!--开启 / 关闭-->
+                    </div>
+                    <p class="settingHint">开启后循环播放一段听不见的静音音频，让页面退到后台也不容易被系统挂起。</p>
+
+                    <!--2.6 消息通知：点整行在用户手势里申请权限，右侧显示当前状态-->
+                    <div class="settingRow settingLinkRow" id="notificationRow">
+                        <span class="settingLabel">消息通知</span>
+                        <span class="settingUnit"
+                            id="notificationState">未开启</span><!--未开启 / 已开启 / 未授权 / 当前环境不支持 / 请先添加到主屏幕-->
+                    </div>
+                    <p class="settingHint">页面退到后台时，peer 发来消息会弹一条系统通知；iPhone 需要先从主屏幕图标进入才能用。</p>
+                </div>
+
+
+
+                <div id="exportSingleArea">
+                    <!--以后加-->
+                </div>
+            </div>
+            <div id="fragmentsPage" class="page">
+                <div id="fragmentsHeader">
+                    <button id="fragmentsBackBtn" class="iconOnlyBtn" type="button" aria-label="返回">
+                        <span class="btnIcon" data-icon="arrow-left"></span>
+                    </button>
+                    <div id="fragmentsTitle">时光碎片</div>
+                </div>
+                <div id="fragmentsBody">
+                    <!--时光碎片内容-->
+                </div>
+            </div>
+        </div>
+
+        <div id="bottomBar">
+            <button class="barBtn" data-page="homePage"><span class="barIcon" data-icon="house-heart"></span></button>
+            <button class="barBtn" data-page="collectionsPage"><span class="barIcon"
+                    data-icon="file-text-sparkles"></span></button>
+            <button class="barBtn" data-page="settingPage"><span class="barIcon" data-icon="bolt"></span></button>
+
+        </div>
+    </div><!-- app 结束 -->
+
+    <div id="composerMask"></div><!--底部面板遮罩：点它收起-->
+    <!--2.59 后台静音保活用的播放器：src 由静音音频 Blob 的 objectURL 填入，关闭时移除 src 并释放 URL-->
+    <!--注意不设 muted：音频本身全零静音，设 muted 有些系统不算「正在播放音频」，起不到保活作用-->
+    <audio id="keepAliveAudio" loop playsinline preload="auto"></audio>
+    <div id="composerSheet"></div><!--底部面板外壳：按钮由 COMPOSER_SHEET_ITEMS 生成-->
+    <input id="chatImageFileInput" type="file" accept="image/*"
+        style="display:none"><!--2.581 聊天发图：由「图片」功能键触发，不设 multiple-->
+    <input id="chatBackgroundFileInput" type="file" accept="image/*"
+        style="display:none"><!--2.63 聊天背景选图：不设 multiple，选完清 value-->
+    <input id="homeWallpaperFileInput" type="file" accept="image/*"
+        style="display:none"><!--2.63 主页面壁纸选图：不设 multiple，选完清 value-->
+
+    <div id="imageViewer" aria-hidden="true"><img id="imageViewerImg" alt="图片预览">
+        <div id="imageViewerHint">图片加载失败</div>
+    </div><!--2.582 大图预览覆盖层：点图片或点空白都关-->
+    <div id="orientationHint">请竖屏使用</div><!--横屏兜底提示-->
+    <div id="cardModal" class="modalMask">
+        <div class="modalBox">
+            <h3 id="cardModalTitle">新增字卡</h3>
+            <textarea id="cardTitleInput" placeholder="每行一条字卡，回车换行"></textarea>
+            <div class="modalRow">
+                <label>分组：
+                    <select id="cardGroupSelect"></select>
+                </label>
             </div>
 
-            <div class="settingPane" id="settingSystem" data-tab="system">
-                <!--2.59 系统页：一行一个设置项，以后加项直接往下补 .settingSwitchRow / .settingRow-->
-                <div class="settingRow settingSwitchRow">
-                    <span class="settingLabel">后台静音保活</span><!--设置项名称-->
-                    <!--滑槽开关：role=switch + aria-checked 表达开/关，状态文字在旁边-->
-                    <button id="keepAliveSwitch" class="switch" type="button" role="switch" aria-checked="false" aria-label="后台静音保活"><span class="switchKnob"></span></button>
-                    <span class="settingUnit" id="keepAliveState">关闭</span><!--开启 / 关闭-->
-                </div>
-                <p class="settingHint">开启后循环播放一段听不见的静音音频，让页面退到后台也不容易被系统挂起。</p>
-
-                <!--2.6 消息通知：点整行在用户手势里申请权限，右侧显示当前状态-->
-                <div class="settingRow settingLinkRow" id="notificationRow">
-                    <span class="settingLabel">消息通知</span>
-                    <span class="settingUnit" id="notificationState">未开启</span><!--未开启 / 已开启 / 未授权 / 当前环境不支持 / 请先添加到主屏幕-->
-                </div>
-                <p class="settingHint">页面退到后台时，peer 发来消息会弹一条系统通知；iPhone 需要先从主屏幕图标进入才能用。</p>
-            </div>
-
-            <div id="exportSingleArea">
-                <!--以后加-->
+            <div class="modalRow">
+                <button id="modalCancelBtn"> 取消</button><!--取消按钮-->
+                <button id="modalSaveBtn"> 保存</button><!--保存按钮-->
             </div>
         </div>
     </div>
-
-    <div id="bottomBar">
-        <button class="barBtn" data-page="homePage"><span class="barIcon" data-icon="house-heart"></span></button>
-        <button class="barBtn" data-page="collectionsPage"><span class="barIcon" data-icon="file-text-sparkles"></span></button>
-        <button class="barBtn" data-page="settingPage"><span class="barIcon" data-icon="bolt"></span></button>
-
-    </div>
-</div><!-- app 结束 -->
-
-<div id="composerMask"></div><!--底部面板遮罩：点它收起-->
-<!--2.59 后台静音保活用的播放器：src 由静音音频 Blob 的 objectURL 填入，关闭时移除 src 并释放 URL-->
-<!--注意不设 muted：音频本身全零静音，设 muted 有些系统不算「正在播放音频」，起不到保活作用-->
-<audio id="keepAliveAudio" loop playsinline preload="auto"></audio>
-<div id="composerSheet"></div><!--底部面板外壳：按钮由 COMPOSER_SHEET_ITEMS 生成-->
-<input id="chatImageFileInput" type="file" accept="image/*" style="display:none"><!--2.581 聊天发图：由「图片」功能键触发，不设 multiple-->
-<input id="chatBackgroundFileInput" type="file" accept="image/*" style="display:none"><!--2.63 聊天背景选图：不设 multiple，选完清 value-->
-<input id="homeWallpaperFileInput" type="file" accept="image/*" style="display:none"><!--2.63 主页面壁纸选图：不设 multiple，选完清 value-->
-<div id="imageViewer" aria-hidden="true"><img id="imageViewerImg" alt="图片预览"><div id="imageViewerHint">图片加载失败</div></div><!--2.582 大图预览覆盖层：点图片或点空白都关-->
-<div id="orientationHint">请竖屏使用</div><!--横屏兜底提示--> 
-<div id = "cardModal" class="modalMask">
-    <div class="modalBox">
-        <h3 id="cardModalTitle">新增字卡</h3>
-        <textarea id="cardTitleInput" placeholder="每行一条字卡，回车换行"></textarea>
-        <div class="modalRow">
-            <label>分组：
-                <select id="cardGroupSelect"></select>
-            </label>
-        </div>
-
-        <div class="modalRow">
-            <button id="modalCancelBtn"> 取消</button><!--取消按钮-->
-            <button id="modalSaveBtn"> 保存</button><!--保存按钮-->
-        </div>
-    </div>
-</div>
-<div id = "moveModal" class="modalMask">
-    <div class="modalBox">
-        <h3 id="moveModalTitle">分组字卡</h3>
-        <p id="moveCardName"></p>
-        <div class="modalRow">
-            <label>移到分组：
-                <select id="moveGroupSelect"></select>
-            </label>
-        </div>
-        <div class="modalRow">
-            <input id = "newGroupNameInput" type="text" placeholder="新分组名称">
+    <div id="moveModal" class="modalMask">
+        <div class="modalBox">
+            <h3 id="moveModalTitle">分组字卡</h3>
+            <p id="moveCardName"></p>
+            <div class="modalRow">
+                <label>移到分组：
+                    <select id="moveGroupSelect"></select>
+                </label>
+            </div>
+            <div class="modalRow">
+                <input id="newGroupNameInput" type="text" placeholder="新分组名称">
             </div>
             <div class="modalRow">
                 <button id="moveConfirmBtn"> 确认</button><!--确认按钮-->
                 <button id="moveCancelBtn"> 取消</button><!--取消按钮-->
+            </div>
         </div>
     </div>
-</div>
 
-<div id="exportModal" class="modalMask">
-    <div class="modalBox">
-        <h3>导出全部数据</h3>
-        <p>这次导出会包括</p>
-        <ul id="exportItemsList"></ul>
-        <p class="modalHint">轻量化导出不含图片、表情包与头像</p>
-        <div class="modalRow">
-            <button id="exportConfirmBtn" class="iconOnlyBtn" aria-label="导出"><span class="btnIcon" data-icon="archive-arrow-down"></span></button><!--导出按钮-->
-            <button id="exportCancelBtn"> 取消</button><!--取消按钮-->
+    <div id="exportModal" class="modalMask">
+        <div class="modalBox">
+            <h3>导出全部数据</h3>
+            <p>这次导出会包括</p>
+            <ul id="exportItemsList"></ul>
+            <p class="modalHint">轻量化导出不含图片、表情包与头像</p>
+            <div class="modalRow">
+                <button id="exportConfirmBtn" class="iconOnlyBtn" aria-label="导出"><span class="btnIcon"
+                        data-icon="archive-arrow-down"></span></button><!--导出按钮-->
+                <button id="exportCancelBtn"> 取消</button><!--取消按钮-->
+            </div>
         </div>
     </div>
-</div>
 
-<div id="importStatModal" class="modalMask">
-    <div class="modalBox">
-        <h3>导入完成</h3>
-        <p id="importStatWords"></p>
-        <p id="importStatGroups"></p>
-        <div class="modalRow">
-            <button id="importStatCloseBtn">确认</button>
+    <div id="importStatModal" class="modalMask">
+        <div class="modalBox">
+            <h3>导入完成</h3>
+            <p id="importStatWords"></p>
+            <p id="importStatGroups"></p>
+            <div class="modalRow">
+                <button id="importStatCloseBtn">确认</button>
+            </div>
         </div>
     </div>
-</div>
 
-<div id="importAllStatModal" class="modalMask">
-    <div class="modalBox">
-        <h3>导入成功</h3>
-        <div id="importAllStatText"></div>
-        <div class="modalRow">
-            <button id="importAllStatCloseBtn">确认</button>
+    <div id="importAllStatModal" class="modalMask">
+        <div class="modalBox">
+            <h3>导入成功</h3>
+            <div id="importAllStatText"></div>
+            <div class="modalRow">
+                <button id="importAllStatCloseBtn">确认</button>
+            </div>
         </div>
     </div>
-</div>
 
-<div id = "groupPanelModal" class="modalMask">
-    <div class="modalBox">
-        <h3>分组管理</h3>
-        <p class = "modalHint">点分组名切换：↑↓调整顺序</p>
-        <div id = "groupPanelRows"></div>
-        <div class="modalRow">
-            <button id="groupPanelCloseBtn"> 关闭</button><!--关闭按钮-->
+    <div id="groupPanelModal" class="modalMask">
+        <div class="modalBox">
+            <h3>分组管理</h3>
+            <p class="modalHint">点分组名切换：↑↓调整顺序</p>
+            <div id="groupPanelRows"></div>
+            <div class="modalRow">
+                <button id="groupPanelCloseBtn"> 关闭</button><!--关闭按钮-->
+            </div>
         </div>
     </div>
-</div>
 
-<div id = "deleteGroupModal" class = "modalMask">
-    <div class = "modalBox">
-        <h3>删除分组</h3>
-        <p id = "deleteGroupText"></p>
-        <p class = "modalHint" id="deleteGroupHint">组内还有字卡，请选择如何处理</p>
-        <div class="modalRow">
-            <button id="deleteGroupAllBtn"> 删除分组及组内所有字卡</button><!--删除分组及组内所有字卡按钮-->
-        </div>
-        <div class="modalRow">
-            <button id="deleteGroupKeepBtn"> 只删除分组、字卡并入未分组</button><!--只删除分组、字卡并入未分组按钮-->
-        </div>
-        <div class="modalRow">
-            <button id="deleteGroupCancelBtn"> 取消</button><!--取消按钮-->
+    <div id="deleteGroupModal" class="modalMask">
+        <div class="modalBox">
+            <h3>删除分组</h3>
+            <p id="deleteGroupText"></p>
+            <p class="modalHint" id="deleteGroupHint">组内还有字卡，请选择如何处理</p>
+            <div class="modalRow">
+                <button id="deleteGroupAllBtn"> 删除分组及组内所有字卡</button><!--删除分组及组内所有字卡按钮-->
+            </div>
+            <div class="modalRow">
+                <button id="deleteGroupKeepBtn"> 只删除分组、字卡并入未分组</button><!--只删除分组、字卡并入未分组按钮-->
+            </div>
+            <div class="modalRow">
+                <button id="deleteGroupCancelBtn"> 取消</button><!--取消按钮-->
+            </div>
         </div>
     </div>
-</div>
 
-<div id="noteMenu"></div><!--长按注释操作框：按钮按状态动态生成-->
+    <div id="noteMenu"></div><!--长按注释操作框：按钮按状态动态生成-->
 
-<div id="letterReminderModal" class="modalMask"><!--2.61 提醒寄信：0–23 点滚轮，中间高亮带就是当前选中项-->
-    <div class="modalBox">
-        <h3>提醒寄信</h3>
-        <p class="modalHint">选一个整点：过了这个点再进「寄出的信」，会自动打开信纸</p>
-        <div id="letterReminderWheel" class="wheel"><!--滚轮容器：高 5 行，上下各留 2 行，首尾也能停到中间-->
-            <div class="wheelBand"></div><!--中间高亮带：固定不动，只做视觉，不吃点击-->
-            <div id="letterReminderTrack" class="wheelTrack"></div><!--24 项由 JS 填充-->
-        </div>
-        <div class="noteModalActions">
-            <button id="letterReminderCancelBtn" type="button">取消</button><!--取消：不改动-->
-            <button id="letterReminderSaveBtn" type="button">确定</button><!--确定：写入设置并刷新设置行-->
+    <div id="letterReminderModal" class="modalMask"><!--2.61 提醒寄信：0–23 点滚轮，中间高亮带就是当前选中项-->
+        <div class="modalBox">
+            <h3>提醒寄信</h3>
+            <p class="modalHint">选一个整点：过了这个点再进「寄出的信」，会自动打开信纸</p>
+            <div id="letterReminderWheel" class="wheel"><!--滚轮容器：高 5 行，上下各留 2 行，首尾也能停到中间-->
+                <div class="wheelBand"></div><!--中间高亮带：固定不动，只做视觉，不吃点击-->
+                <div id="letterReminderTrack" class="wheelTrack"></div><!--24 项由 JS 填充-->
+            </div>
+            <div class="noteModalActions">
+                <button id="letterReminderCancelBtn" type="button">取消</button><!--取消：不改动-->
+                <button id="letterReminderSaveBtn" type="button">确定</button><!--确定：写入设置并刷新设置行-->
+            </div>
         </div>
     </div>
-</div>
 
-<div id="noteModal" class="modalMask">
-    <div class="modalBox">
-        <h3>请输入注释</h3>
-        <textarea id="noteInput" rows="4"></textarea>
-        <div class="noteModalActions">
-            <button id="noteCancelBtn">取消</button><!--取消：不改动-->
-            <button id="noteConfirmBtn">确认</button><!--确认：写入/更新；空内容=删除-->
+    <div id="noteModal" class="modalMask">
+        <div class="modalBox">
+            <h3>请输入注释</h3>
+            <textarea id="noteInput" rows="4"></textarea>
+            <div class="noteModalActions">
+                <button id="noteCancelBtn">取消</button><!--取消：不改动-->
+                <button id="noteConfirmBtn">确认</button><!--确认：写入/更新；空内容=删除-->
+            </div>
         </div>
     </div>
-</div>
 
-<div id="nameModal" class="modalMask">
-    <div class="modalBox">
-        <h3 id="nameModalTitle">修改称呼</h3>
-        <input id="nameModalInput" type="text" maxlength="8" placeholder="1–8 个字符">
-        <div class="noteModalActions">
-            <button id="nameModalCancelBtn">取消</button><!--取消：不改动-->
-            <button id="nameModalConfirmBtn">确认</button><!--确认：走 setDisplayNames 保存并同步各处-->
+    <div id="nameModal" class="modalMask">
+        <div class="modalBox">
+            <h3 id="nameModalTitle">修改称呼</h3>
+            <input id="nameModalInput" type="text" maxlength="8" placeholder="1–8 个字符">
+            <div class="noteModalActions">
+                <button id="nameModalCancelBtn">取消</button><!--取消：不改动-->
+                <button id="nameModalConfirmBtn">确认</button><!--确认：走 setDisplayNames 保存并同步各处-->
+            </div>
         </div>
     </div>
-</div>
 
-<div id="backgroundChoiceModal" class="modalMask"><!--2.63 已有背景时的小窗：选择图片 / 恢复默认 / 取消-->
-    <div class="modalBox">
-        <h3 id="backgroundChoiceTitle">当前聊天背景</h3>
-        <div class="modalRow">
-            <button id="backgroundChooseBtn" type="button">选择图片</button><!--重新拉起选图-->
-        </div>
-        <div class="modalRow">
-            <button id="backgroundResetBtn" type="button">恢复默认</button><!--删掉固定 id 记录并立刻还原-->
-        </div>
-        <div class="modalRow">
-            <button id="backgroundCancelBtn" type="button">取消</button><!--不改动-->
+    <div id="backgroundChoiceModal" class="modalMask"><!--2.63 已有背景时的小窗：选择图片 / 恢复默认 / 取消-->
+        <div class="modalBox">
+            <h3 id="backgroundChoiceTitle">当前聊天背景</h3>
+            <div class="modalRow">
+                <button id="backgroundChooseBtn" type="button">选择图片</button><!--重新拉起选图-->
+            </div>
+            <div class="modalRow">
+                <button id="backgroundResetBtn" type="button">恢复默认</button><!--删掉固定 id 记录并立刻还原-->
+            </div>
+            <div class="modalRow">
+                <button id="backgroundCancelBtn" type="button">取消</button><!--不改动-->
+            </div>
         </div>
     </div>
-</div>
 
-<div id="letterWriteModal" class="modalMask"><!--2.57.1 写信弹窗：信纸外观，输入框完全隐形-->
-    <div class="letterPaper">
-        <button id="letterWriteCloseBtn" class="iconOnlyBtn letterCloseBtn" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button><!--关闭：不寄出-->
-        <div id="letterWriteHead" class="letterPaperHead"></div><!--抬头：致 {peer 名}：-->
-        <div id="letterWriteQuote" class="letterWriteQuote"><!--2.57.3 回信时显示 peer 这封来信；寄信时隐藏-->
-            <div id="letterWriteQuoteTitle" class="letterWriteQuoteTitle"></div><!--标题：peer 的来信-->
-            <div id="letterWriteQuoteBody" class="letterWriteQuoteBody"></div><!--来信正文：字号略小、内部滚动-->
-        </div>
-        <textarea id="letterWriteBody" class="letterWriteBody" placeholder="写点什么……"></textarea><!--正文：与信纸同色、无边框，内容多了自己滚-->
-        <div class="letterPaperFoot">
-            <div id="letterWriteSignature" class="letterSignature"></div><!--落款：user 名 + 日期-->
-            <button id="letterSendBtn" class="iconOnlyBtn letterFeatherBtn" type="button" aria-label="寄出"><span class="btnIcon" data-icon="feather"></span></button><!--寄出-->
-        </div>
-    </div>
-</div>
-
-<div id="letterReadModal" class="modalMask"><!--2.57.1 读信弹窗：抬头 / 正文 / 落款与日期-->
-    <div class="letterPaper">
-        <button id="letterReadCloseBtn" class="iconOnlyBtn letterCloseBtn" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
-        <div id="letterReadHead" class="letterPaperHead"></div>
-        <div id="letterReadBody" class="letterReadBody"></div>
-        <div class="letterPaperFoot">
-            <button id="letterReplyBtn" class="iconOnlyBtn letterFeatherBtn" type="button" aria-label="回信"><span class="btnIcon" data-icon="feather"></span></button><!--2.57.3 回信：只在收到的信、且还没回过时显示-->
-            <div id="letterReadSignature" class="letterSignature"></div>
+    <div id="letterWriteModal" class="modalMask"><!--2.57.1 写信弹窗：信纸外观，输入框完全隐形-->
+        <div class="letterPaper">
+            <button id="letterWriteCloseBtn" class="iconOnlyBtn letterCloseBtn" type="button" aria-label="关闭"><span
+                    class="btnIcon" data-icon="X"></span></button><!--关闭：不寄出-->
+            <div id="letterWriteHead" class="letterPaperHead"></div><!--抬头：致 {peer 名}：-->
+            <div id="letterWriteQuote" class="letterWriteQuote"><!--2.57.3 回信时显示 peer 这封来信；寄信时隐藏-->
+                <div id="letterWriteQuoteTitle" class="letterWriteQuoteTitle"></div><!--标题：peer 的来信-->
+                <div id="letterWriteQuoteBody" class="letterWriteQuoteBody"></div><!--来信正文：字号略小、内部滚动-->
+            </div>
+            <textarea id="letterWriteBody" class="letterWriteBody"
+                placeholder="写点什么……"></textarea><!--正文：与信纸同色、无边框，内容多了自己滚-->
+            <div class="letterPaperFoot">
+                <div id="letterWriteSignature" class="letterSignature"></div><!--落款：user 名 + 日期-->
+                <button id="letterSendBtn" class="iconOnlyBtn letterFeatherBtn" type="button" aria-label="寄出"><span
+                        class="btnIcon" data-icon="feather"></span></button><!--寄出-->
+            </div>
         </div>
     </div>
-</div>
+
+    <div id="letterReadModal" class="modalMask"><!--2.57.1 读信弹窗：抬头 / 正文 / 落款与日期-->
+        <div class="letterPaper">
+            <button id="letterReadCloseBtn" class="iconOnlyBtn letterCloseBtn" type="button" aria-label="关闭"><span
+                    class="btnIcon" data-icon="X"></span></button>
+            <div id="letterReadHead" class="letterPaperHead"></div>
+            <div id="letterReadBody" class="letterReadBody"></div>
+            <div class="letterPaperFoot">
+                <button id="letterReplyBtn" class="iconOnlyBtn letterFeatherBtn" type="button" aria-label="回信"><span
+                        class="btnIcon" data-icon="feather"></span></button><!--2.57.3 回信：只在收到的信、且还没回过时显示-->
+                <div id="letterReadSignature" class="letterSignature"></div>
+            </div>
+        </div>
+    </div>
 
 
-<!-- 脚本加载顺序固定，不要调换：state 提供全局状态，icons-runtime 提供图标，home 加载即渲染 -->
-<!-- 基础：全局状态与工具 -->
-<script src="js/core/state.js"></script>
-<script src="js/core/utils.js"></script>
-<!-- 图标库与图标运行时 -->
-<script src="js/data/icons.js"></script>  <!--图标常量表 ICONS[name]-->
-<script src="js/ui/icons-runtime.js"></script>  <!--hydrateIcons / checkIcons-->
-<!-- 数据库、塔罗牌库、设置 -->
-<script src="js/core/db.js"></script>
-<script src="js/data/tarot.js"></script>  <!--塔罗牌库-->
-<script src="js/core/settings.js"></script>  <!--设置模块-->
-<!-- 媒体仓库 -->
-<script src="js/features/media.js"></script>
-<!-- 2.63 背景图：聊天背景 / 主页面壁纸（依赖 state 与媒体仓库，入口在详情页与设置页） -->
-<script src="js/features/background.js"></script>
-<!-- 页面导航：showPage 与返回 / 底栏 -->
-<script src="js/ui/navigation.js"></script>
-<!-- 主页面：加载即 renderHome，必须排在 icons-runtime 之后 -->
-<script src="js/pages/home.js"></script>
-<!-- 字卡模块 -->
-<script src="js/pages/collections.js"></script>
-<!-- 聊天详情页：头像 / 称呼 / 备注 -->
-<script src="js/pages/chat-detail.js"></script>
-<!-- 查找聊天记录 -->
-<script src="js/pages/chat-history.js"></script>
-<!-- 设置页：表单 / 步进器 / 三标签 / 提醒寄信滚轮 -->
-<script src="js/pages/settings-page.js"></script>
-<!-- 聊天：渲染 / 注释 / 回复 / 输入与引用 / 图片 -->
-<script src="js/features/chat/chat-render.js"></script>
-<script src="js/features/chat/chat-notes.js"></script>
-<script src="js/features/chat/chat-reply.js"></script>
-<script src="js/features/chat/chat-compose.js"></script>
-<script src="js/features/chat/chat-image.js"></script>
-<!-- 信箱功能 -->
-<script src="js/pages/mailbox.js"></script>
-<!-- 备份：导出全部 / 轻量化 / 备份提醒 -->
-<script src="js/features/backup.js"></script>
-<!-- 导入：导入全部数据 / 导入字卡 -->
-<script src="js/features/import.js"></script>
-<!-- 后台静音保活功能 -->
-<script src="js/features/keep-alive.js"></script>
-<!-- 后台通知功能 -->
-<script src="js/features/notification.js"></script>
-<!-- 上拉栏、分页手势、选图、视口高度：依赖前面所有模块，加载即初始化面板 -->
-<script src="js/ui/composer.js"></script>
-<!-- 启动：必须最后加载，内部按 openDB → 备份自检 → 读库 → 渲染 → 通知 → 备份提醒 顺序执行 -->
-<script src="js/core/boot.js"></script>
+    <!-- 脚本加载顺序固定，不要调换：state 提供全局状态，icons-runtime 提供图标，home 加载即渲染 -->
+    <!-- 基础：全局状态与工具 -->
+    <script src="js/core/state.js"></script>
+    <script src="js/core/utils.js"></script>
+    <!-- 图标库与图标运行时 -->
+    <script src="js/data/icons.js"></script> <!--图标常量表 ICONS[name]-->
+    <script src="js/ui/icons-runtime.js"></script> <!--hydrateIcons / checkIcons-->
+    <!-- 数据库、塔罗牌库、设置 -->
+    <script src="js/core/db.js"></script>
+    <script src="js/data/tarot.js"></script> <!--塔罗牌库-->
+    <script src="js/core/settings.js"></script> <!--设置模块-->
+    <!-- 媒体仓库 -->
+    <script src="js/features/media.js"></script>
+    <!-- 2.63 背景图：聊天背景 / 主页面壁纸（依赖 state 与媒体仓库，入口在详情页与设置页） -->
+    <script src="js/features/background.js"></script>
+    <!-- 页面导航：showPage 与返回 / 底栏 -->
+    <script src="js/ui/navigation.js"></script>
+    <!-- 主页面：加载即 renderHome，必须排在 icons-runtime 之后 -->
+    <script src="js/pages/home.js"></script>
+    <!-- 字卡模块 -->
+    <script src="js/pages/collections.js"></script>
+    <!-- 聊天详情页：头像 / 称呼 / 备注 -->
+    <script src="js/pages/chat-detail.js"></script>
+    <!-- 查找聊天记录 -->
+    <script src="js/pages/chat-history.js"></script>
+    <!-- 设置页：表单 / 步进器 / 三标签 / 提醒寄信滚轮 -->
+    <script src="js/pages/settings-page.js"></script>
+    <!-- 聊天：渲染 / 注释 / 回复 / 输入与引用 / 图片 -->
+    <script src="js/features/chat/chat-render.js"></script>
+    <script src="js/features/chat/chat-notes.js"></script>
+    <script src="js/features/chat/chat-reply.js"></script>
+    <script src="js/features/chat/chat-compose.js"></script>
+    <script src="js/features/chat/chat-image.js"></script>
+    <!-- 信箱功能 -->
+    <script src="js/pages/mailbox.js"></script>
+    <!-- 时光碎片功能 -->
+    <script src="js/pages/fragments.js"></script>
+    <!-- 时光碎片存储 -->
+    <script src="js/features/fragsment-manager.js"></script>
+    <!-- 备份：导出全部 / 轻量化 / 备份提醒 -->
+    <script src="js/features/backup.js"></script>
+    <!-- 导入：导入全部数据 / 导入字卡 -->
+    <script src="js/features/import.js"></script>
+    <!-- 后台静音保活功能 -->
+    <script src="js/features/keep-alive.js"></script>
+    <!-- 后台通知功能 -->
+    <script src="js/features/notification.js"></script>
+    <!-- 上拉栏、分页手势、选图、视口高度：依赖前面所有模块，加载即初始化面板 -->
+    <script src="js/ui/composer.js"></script>
+
+
+    <!-- 启动：必须最后加载，内部按 openDB → 备份自检 → 读库 → 渲染 → 通知 → 备份提醒 顺序执行 -->
+    <script src="js/core/boot.js"></script>
 
 </body>
+
 </html>

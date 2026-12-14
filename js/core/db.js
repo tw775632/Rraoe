@@ -8,7 +8,8 @@ function openDB() {
         //（老库若在缓存到旧 db.js 时升到了 5，之后一直按 5 打开就不会再走升级，media 永远缺失，
         // 媒体写入静默失败，迁移每次启动重跑并反复导备份）
         //2.59 版本升到 7：补建 audios 仓库（后台静音保活的静音音频）
-        const request = indexedDB.open("chatAppDB",7);
+        //8：添加了fragments仓库
+        const request = indexedDB.open("chatAppDB",8);
 
         request.onupgradeneeded = function(event){
             const db = event.target.result;
@@ -39,6 +40,10 @@ function openDB() {
             //2.59 音频仓库：后台静音保活的静音音频（可再生，不进备份）
             if(!db.objectStoreNames.contains("audios")){
                 db.createObjectStore("audios");//object store:audios
+            }
+            //8：添加了fragments仓库
+            if(!db.objectStoreNames.contains("fragments")){
+                db.createObjectStore("fragments");//object store:fragments
             }
         };
         request.onsuccess = function(event){

@@ -7,6 +7,7 @@ const BACKUP_STORES = [
     {store:"settings",    key:"settings"},
     {store:"letters",     key:"letters"},
     {store:"media",       key:"media", lite:false},
+    {store:"fragments",   key:"fragments"},
 ];
 
 //2.59 可再生、不备份的仓库：静音音频随时能重新生成，备份里不带它，自检也不算漏项
