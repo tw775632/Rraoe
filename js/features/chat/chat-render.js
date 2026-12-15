@@ -22,7 +22,7 @@ function renderMessages() {
             dayLine.textContent = formatMsgDay(msgDate);
             item.appendChild(dayLine);
         }
-        if (showTime) {
+        if (showTime && msg.type !== "question") {//2.751 提问卡片不显示时间戳
             const timeLine = document.createElement("div");
             timeLine.className = "msgTime";
             timeLine.textContent = clock;
@@ -242,6 +242,8 @@ function renderMessages() {
 
         if (msg.type === "fragmentGone") {
             item.appendChild(contentEl);//墓碑：不带头像、居中
+        } else if (msg.type === "question") {
+            item.appendChild(contentEl);//2.751 提问卡片：不带头像、不套 row，靠 CSS 居中
         } else if (isUser) {
             row.appendChild(stack);
             row.appendChild(avatar);

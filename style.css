@@ -3664,13 +3664,15 @@
 
             /* ===== 2.75 提问功能 ===== */
 
-            /* 聊天里的提问卡片：整条气泡宽，高度固定 6 行（1 行题目 + 5 行状态区） */
+            /* 聊天里的提问卡片：2.751 宽度固定为气泡最大宽的 0.75（--msg-image-max-width 就是那个算法），
+               不套 row，直接挂在消息项里靠 align-self 水平居中，高 4 行 */
             .msgQuestionCard {
                 display: flex;
                 flex-direction: column;
                 box-sizing: border-box;
-                width: 100%;
-                height: calc(6 * 1.4em + 16px);
+                align-self: center;
+                width: var(--msg-image-max-width);
+                height: calc(4 * 1.4em + 16px);
                 padding: 8px;
                 background: var(--frag-card-bg);
                 border: 1px solid var(--frag-card-border);
@@ -3703,6 +3705,7 @@
                 font-size: 12px;
                 line-height: 1.4;
                 color: var(--question-reply);
+                text-align: center;   /* 2.751 peer 的文字居中 */
                 word-break: break-word;
             }
 
