@@ -89,6 +89,10 @@
                         <span>查找聊天记录</span>
                         <span class="btnIcon" data-icon="chevron-right"></span>
                     </button>
+                    <button id="questionFinderEntryBtn" class="chatDetailEntry" type="button"><!--2.76 查找问题卡片入口-->
+                        <span>查找问题卡片</span>
+                        <span class="btnIcon" data-icon="chevron-right"></span>
+                    </button>
                     <button id="chatBackgroundEntryBtn" class="chatDetailEntry" type="button"><!--2.63 设置当前聊天背景入口-->
                         <span>设置当前聊天背景</span>
                         <span class="btnIcon" data-icon="chevron-right"></span>
@@ -130,6 +134,22 @@
                     <span class="chatWeekCell">六</span>
                 </div>
                 <div id="chatCalendarList"></div><!--月历列表：由 renderChatHistory 生成-->
+            </div>
+
+            <div id="questionFinderPage" class="page"><!--2.76 查找问题卡片：顶栏固定，列表自己滚-->
+                <div id="questionFinderHeader">
+                    <button id="questionFinderBackBtn" class="iconOnlyBtn" type="button" aria-label="返回聊天详情"><span
+                            class="btnIcon" data-icon="arrow-left"></span></button>
+                    <div id="questionFinderTitle">查找问题卡片</div>
+                    <button id="questionFinderSearchBtn" class="iconOnlyBtn" type="button" aria-label="搜索问题"
+                        title="搜索问题"><span class="btnIcon" data-icon="search"></span></button>
+                </div>
+                <div id="questionFinderSearchArea"><!--2.76 默认收起：点搜索键才展开-->
+                    <input id="questionFinderSearchInput" type="text" placeholder="搜索问题文本">
+                </div>
+                <div id="questionFinderList"><!--由 renderQuestionFinder 生成-->
+                    <div id="questionFinderEmpty" class="fragEmpty">还没有提过问题</div>
+                </div>
             </div>
 
             <div id="remarkModal" class="modalMask"><!--2.58 更改备注：点顶栏标题弹出-->
@@ -700,6 +720,8 @@
     <script src="js/pages/chat-detail.js"></script>
     <!-- 查找聊天记录 -->
     <script src="js/pages/chat-history.js"></script>
+    <!-- 查找问题卡片（2.76） -->
+    <script src="js/pages/question-finder.js"></script>
     <!-- 设置页：表单 / 步进器 / 三标签 / 提醒寄信滚轮 -->
     <script src="js/pages/settings-page.js"></script>
     <!-- 聊天：渲染 / 注释 / 回复 / 输入与引用 / 图片 -->

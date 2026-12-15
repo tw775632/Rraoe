@@ -190,27 +190,7 @@ function renderMessages() {
             questionText.textContent = msg.questionText || "";
             contentEl.appendChild(questionText);
 
-            const questionBody = document.createElement("div");
-            questionBody.className = "msgQuestionBody";
-            const questionResult = msg.questionResult;
-            if (!questionResult) {
-                const hint = document.createElement("div");
-                hint.className = "msgQuestionHint";
-                hint.textContent = "peer正在思考……";
-                questionBody.appendChild(hint);
-            } else if (msg.questionMode === QUESTION_MODE_SCORE) {
-                const line = document.createElement("div");
-                line.className = "msgQuestionAnswer";
-                line.textContent = displayNameOf("peer") + "：" + questionResult.score + "分";
-                questionBody.appendChild(line);
-                questionBody.appendChild(buildQuestionScoreRow(questionResult.score));//选中的那个反色
-            } else {
-                const line = document.createElement("div");
-                line.className = "msgQuestionAnswer";
-                const picked = Array.isArray(questionResult.picked) ? questionResult.picked : [];
-                line.textContent = displayNameOf("peer") + "：" + picked.join("、");
-                questionBody.appendChild(line);
-            }
+            const questionBody = buildQuestionStatusBody(msg);//2.76 与「查找问题卡片」页共用
             contentEl.appendChild(questionBody);
             stack.appendChild(contentEl);
         } else {

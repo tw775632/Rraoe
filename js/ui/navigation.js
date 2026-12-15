@@ -8,7 +8,7 @@ function showPage(pageId){
         btn.classList.toggle("active", btn.dataset.page === pageId);
     });
     const bottomBar = document.getElementById("bottomBar");
-    if(pageId === "chatPage" || pageId === "chatDetailPage" || pageId === "chatHistoryPage" || pageId === "mailboxPage" || pageId === "fragmentsPage"){//聊天页、详情页、查找聊天记录页、信箱、时光碎片都不显示底栏
+    if(pageId === "chatPage" || pageId === "chatDetailPage" || pageId === "chatHistoryPage" || pageId === "questionFinderPage" || pageId === "mailboxPage" || pageId === "fragmentsPage"){//聊天页、详情页、查找聊天记录页、查找问题卡片页、信箱、时光碎片都不显示底栏
         bottomBar.style.display = "none";
         if(pageId === "chatPage"){
             const chatArea = document.getElementById("chatArea");
@@ -30,6 +30,9 @@ function showPage(pageId){
     }
     if(pageId === "chatHistoryPage"){//每次进查找页都重算月历，并滚到当前月份
         renderChatHistory();
+    }
+    if(pageId === "questionFinderPage"){//2.76 每次进查找问题页：清空搜索状态并重画列表
+        resetQuestionFinder();
     }
     if(pageId === "homePage"){//回到桌面时按当前高度重算分页
         renderHome();

@@ -34,6 +34,32 @@ function buildQuestionScoreRow(selected){
     return row;
 }
 
+//2.76 提问卡片的正文：等待文案 / 选择题结果 / 打分题结果 + 方块行；聊天与查找页共用同一套
+function buildQuestionStatusBody(msg){
+    const body = document.createElement("div");
+    body.className = "msgQuestionBody";
+    const result = msg.questionResult;
+    if(!result){
+        const hint = document.createElement("div");
+        hint.className = "msgQuestionHint";
+        hint.textContent = "peer正在思考……";
+        body.appendChild(hint);
+    }else if(msg.questionMode === QUESTION_MODE_SCORE){
+        const line = document.createElement("div");
+        line.className = "msgQuestionAnswer";
+        line.textContent = displayNameOf("peer") + "：" + result.score + "分";
+        body.appendChild(line);
+        body.appendChild(buildQuestionScoreRow(result.score));//选中的那个反色
+    }else{
+        const line = document.createElement("div");
+        line.className = "msgQuestionAnswer";
+        const picked = Array.isArray(result.picked) ? result.picked : [];
+        line.textContent = displayNameOf("peer") + "：" + picked.join("、");
+        body.appendChild(line);
+    }
+    return body;
+}
+
 /* ---------- 弹窗 ---------- */
 
 //X 永远夹在 1..选项条数 之间：选项变少时 X 自动跟着降，不从根上留「少于 X」的情况

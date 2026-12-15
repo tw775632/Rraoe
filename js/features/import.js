@@ -40,6 +40,7 @@ document.getElementById("importFile").addEventListener("change", async function 
             collections: typeStats,
             chat: { imported: false, days: 0, count: 0 },
             fragments: { imported: false, count: 0 },
+            letters: { imported: false, count: 0 },//2.576 信件：导入了几封
             settings: false,
         };
 
@@ -192,6 +193,48 @@ if(Array.isArray(data.fragments) && data.fragments.length > 0){
                 });
                 fragmentAdded++;
             });
+            //2.576 导入的碎片必须落库，否则刷新后全丢
+            if (fragmentAdded > 0) {
+                await saveFragments();//fragments 仓库的 "fragments" 键，和碎片模块用同一个写法
+                importSummary.fragments.imported = true;
+                importSummary.fragments.count = fragmentAdded;
+            }
+        }
+        //2.576 导入信件：备份里 letters 是数组且非空才处理
+        //按 id 去重合并进内存 lettersData，再整份落库（letters 仓库的 "all" 键，与信箱 saveLetters 一致）
+        //内存和库必须一起更新：lettersLoaded 启动就是 true，loadLettersOnce 不会再回读，只写库等于白写
+        if (Array.isArray(data.letters) && data.letters.length > 0) {
+            await loadLettersOnce();//启动时已读过，这里只兜底
+            let letterAdded = 0;
+            data.letters.forEach(function (item) {
+                if (!item || typeof item !== "object") {
+                    return;
+                }
+                const exist = lettersData.some(function (old) {
+                    if (!old) {
+                        return false;
+                    }
+                    if (item.id && old.id) {
+                        return old.id === item.id;//有 id 只认 id：每日来信 id 是 R+日期，同 id 就是同一封
+                    }
+                    return old.direction === item.direction && old.date === item.date && old.body === item.body;//没 id 才比内容
+                });
+                if (exist) {
+                    return;
+                }
+                lettersData.push(item);
+                letterAdded++;
+            });
+            if (letterAdded > 0) {
+                await saveLetters();
+                importSummary.letters.imported = true;
+                importSummary.letters.count = letterAdded;
+                //正停在信箱页就立刻重绘，不用等下次进页
+                const mailboxPage = document.getElementById("mailboxPage");
+                if (mailboxPage && mailboxPage.classList.contains("active")) {
+                    await renderMailbox();
+                }
+            }
         }
         //2.574 导入后同样走一次头像迁移：旧备份里头像只在 images 里，复制进 media 才能按 id 取
         //迁移只复制不删原数据，不导备份；这些文件里没有 media 时头像会回退 images
@@ -375,6 +418,18 @@ function renderImportAllStat(summary) {
     if (summary.chat.imported) {
         const line = document.createElement("p");
         line.textContent = "聊天记录：共 " + summary.chat.days + " 天，导入 " + summary.chat.count + " 条";
+        box.appendChild(line);
+    }
+
+    if (summary.letters && summary.letters.imported) {//2.576 信件：不要再静默跳过
+        const line = document.createElement("p");
+        line.textContent = "信件：导入 " + summary.letters.count + " 封";
+        box.appendChild(line);
+    }
+
+    if (summary.fragments && summary.fragments.imported) {//2.576 时光碎片：和落库一起补上统计行
+        const line = document.createElement("p");
+        line.textContent = "时光碎片：导入 " + summary.fragments.count + " 条";
         box.appendChild(line);
     }
 
