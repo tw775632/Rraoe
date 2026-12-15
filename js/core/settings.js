@@ -83,6 +83,7 @@ function normalizeSettings(saved){
         result.maxCount = result.minCount;
     }
     result.waitSeconds = Math.min(10, Math.max(0, result.waitSeconds));//等待上限 10 秒，和界面一致
+    result.questionWaitSeconds = Math.min(60, Math.max(3, Math.round(result.questionWaitSeconds || defaultSettings.questionWaitSeconds)));//2.75 提问等待夹在 3–60 的整秒
     result.minDelay = Math.min(60, Math.max(0, result.minDelay));//最快 0–60 秒
     result.maxDelay = Math.min(60, Math.max(result.minDelay, result.maxDelay));//最慢不小于最快，且不超过 60
     result.letterReminderHour = Math.min(23, Math.max(0, Math.round(result.letterReminderHour)));//2.61 提醒寄信夹在 0–23 的整点

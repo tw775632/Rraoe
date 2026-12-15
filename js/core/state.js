@@ -16,6 +16,7 @@ const defaultSettings = {
     keepAliveEnabled:false,//2.59 后台静音保活开关：布尔值，不走数字那套校验
     letterReminderHour:12,//2.61 提醒寄信：0–23 的整点，到点后进「寄出的信」才自动开信纸
     fragmentTags:["#未分类","#收藏"],//2.67 时光碎片标签库：#未分类 必须始终存在且排第一
+    questionWaitSeconds:10,//2.75 提问卡片从提问到出结果的等待秒数（3–60 取整）
 };
 let appSettings = Object.assign({},defaultSettings);
 //词库

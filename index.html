@@ -216,6 +216,37 @@
                 </div>
             </div>
 
+            <!--2.75 提问弹窗：选择题 / 打分题-->
+            <div id="questionModal" class="modalMask">
+                <div class="modalBox" id="questionDialog">
+                    <h3 class="questionTitle">peer 想要为你解答：</h3>
+                    <div class="modalRow">
+                        <textarea id="questionTextInput" rows="2" placeholder="写下你的问题"></textarea>
+                    </div>
+                    <div class="questionModeRow">
+                        <button id="questionChoiceBtn" type="button" class="questionModeBtn active">选择题</button>
+                        <button id="questionScoreBtn" type="button" class="questionModeBtn">打分题</button>
+                    </div>
+                    <div id="questionChoicePanel">
+                        <textarea id="questionOptionsInput" rows="4" placeholder="一行一个选项，空行忽略"></textarea>
+                        <div class="questionMaxPickRow">
+                            <span>最多选择</span>
+                            <button id="questionMaxPickMinus" type="button" class="questionPickBtn" aria-label="减少">−</button>
+                            <span id="questionMaxPickValue">1</span>
+                            <button id="questionMaxPickPlus" type="button" class="questionPickBtn" aria-label="增加">+</button>
+                            <span>条选项</span>
+                        </div>
+                    </div>
+                    <div id="questionScorePanel" style="display:none">
+                        <div class="questionScoreGrid" id="questionScoreGrid"></div><!--1~10 方块：纯装饰-->
+                    </div>
+                    <div class="modalRow">
+                        <button id="questionSendBtn" type="button">发送</button>
+                        <button id="questionCancelBtn" type="button">取消</button>
+                    </div>
+                </div>
+            </div>
+
 
             <div id="mailboxPage" class="page"><!--2.57.1 信箱：寄出/收到两个页签 + 按月分组的信封列表-->
                 <div id="mailboxHeader">
@@ -360,6 +391,18 @@
                                 aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
                             <span class="stepValue" id="waitValue">1</span>
                             <button class="stepBtn" data-key="waitSeconds" data-delta="0.5" type="button"
+                                aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
+                        </div>
+                        <span class="settingUnit">秒</span>
+                    </div>
+
+                    <div class="settingRow" id="questionWaitRow">
+                        <span class="settingLabel">提问等待时间</span>
+                        <div class="stepper">
+                            <button class="stepBtn" data-key="questionWaitSeconds" data-delta="-1" type="button"
+                                aria-label="减少"><span class="btnIcon" data-icon="minus"></span></button>
+                            <span class="stepValue" id="questionWaitValue">10</span>
+                            <button class="stepBtn" data-key="questionWaitSeconds" data-delta="1" type="button"
                                 aria-label="增加"><span class="btnIcon" data-icon="plus"></span></button>
                         </div>
                         <span class="settingUnit">秒</span>
@@ -672,6 +715,8 @@
     <script src="js/pages/fragments.js"></script>
     <!-- 时光碎片存储 -->
     <script src="js/features/fragsment-manager.js"></script>
+    <!-- 提问功能（2.75） -->
+    <script src="js/features/question.js"></script>
     <!-- 备份：导出全部 / 轻量化 / 备份提醒 -->
     <script src="js/features/backup.js"></script>
     <!-- 导入：导入全部数据 / 导入字卡 -->

@@ -162,6 +162,7 @@
                 --frag-tag-color: #8b7e66;
                 /* 标签文字颜色 */
                 --frag-tag-radius: 12px;
+                --question-reply: #2f5d4a;   /* 2.75 提问卡片里 peer 的回复色：柔和深绿，方便日后微调 */
                 /* 标签圆角（胶囊状） */
                 --frag-card-min-width: 200px;
                 /* 320 屏可用约 212，不能再大 */
@@ -3659,4 +3660,172 @@
                 overflow: hidden;
                 white-space: nowrap;
                 text-overflow: ellipsis;
+            }
+
+            /* ===== 2.75 提问功能 ===== */
+
+            /* 聊天里的提问卡片：整条气泡宽，高度固定 6 行（1 行题目 + 5 行状态区） */
+            .msgQuestionCard {
+                display: flex;
+                flex-direction: column;
+                box-sizing: border-box;
+                width: 100%;
+                height: calc(6 * 1.4em + 16px);
+                padding: 8px;
+                background: var(--frag-card-bg);
+                border: 1px solid var(--frag-card-border);
+                border-radius: 8px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            }
+
+            /* 题目：只显示一行，超出加省略号 */
+            .msgQuestionText {
+                flex: 0 0 auto;
+                height: 1.4em;
+                overflow: hidden;
+                font-size: 13px;
+                line-height: 1.4;
+                color: #333;
+                text-align: center;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+
+            .msgQuestionBody {
+                flex: 1;
+                min-height: 0;
+                margin-top: 4px;
+                overflow: hidden;
+            }
+
+            .msgQuestionHint,
+            .msgQuestionAnswer {
+                font-size: 12px;
+                line-height: 1.4;
+                color: var(--question-reply);
+                word-break: break-word;
+            }
+
+            /* 选项结果太长就按行裁，最多 3 行 */
+            .msgQuestionAnswer {
+                display: -webkit-box;
+                -webkit-box-orient: vertical;
+                -webkit-line-clamp: 3;
+                overflow: hidden;
+            }
+
+            /* 1~10 方块：普通态浅底深字，选中态底色与字色互换 */
+            .questionScoreInline,
+            .questionScoreGrid {
+                display: flex;
+                gap: 4px;
+            }
+
+            .questionScoreGrid {
+                margin-top: 8px;
+            }
+
+            .questionScoreInline {
+                margin-top: 6px;
+            }
+
+            .questionScoreSquare {
+                flex: 1;
+                min-width: 0;
+                height: 20px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 4px;
+                background: #f3efe6;
+                color: var(--question-reply);
+                font-size: 10px;
+                line-height: 1;
+            }
+
+            .questionScoreSquare.selected {
+                background: var(--question-reply);
+                color: #fff;
+            }
+
+            /* 提问弹窗 */
+            #questionDialog {
+                width: 100%;
+                max-width: 320px;
+                padding: 16px;
+                box-sizing: border-box;
+            }
+
+            .questionTitle {
+                margin: 0 0 10px;
+                font-size: 14px;
+                color: #333;
+            }
+
+            #questionTextInput,
+            #questionOptionsInput {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 6px 8px;
+                border: 1px solid var(--frag-card-border);
+                border-radius: 6px;
+                background: #fff;
+                font-size: 13px;
+                line-height: 1.4;
+                color: #333;
+                resize: none;
+                overflow-y: auto;
+            }
+
+            #questionTextInput {
+                max-height: 56px;
+            }
+
+            .questionModeRow {
+                display: flex;
+                gap: 8px;
+                margin: 10px 0;
+            }
+
+            .questionModeBtn {
+                flex: 1;
+                padding: 6px 0;
+                border: 1px solid var(--frag-card-border);
+                border-radius: var(--frag-tag-radius);
+                background: transparent;
+                color: var(--frag-tag-color);
+                font-size: 12px;
+                cursor: pointer;
+            }
+
+            .questionModeBtn.active {
+                background: var(--letter-btn-bg);
+                border-color: var(--frag-card-border);
+                color: var(--letter-btn-icon);
+            }
+
+            .questionMaxPickRow {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                margin-top: 8px;
+                font-size: 12px;
+                color: var(--frag-tag-color);
+            }
+
+            .questionMaxPickRow .questionPickBtn {
+                width: 24px;
+                height: 24px;
+                border: 1px solid var(--frag-card-border);
+                border-radius: 50%;
+                background: transparent;
+                color: var(--frag-tag-color);
+                font-size: 14px;
+                line-height: 1;
+                cursor: pointer;
+            }
+
+            .questionMaxPickRow .questionPickBtn:disabled {
+                opacity: 0.45;
+                cursor: default;
             }

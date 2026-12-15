@@ -6,6 +6,7 @@ const COMPOSER_PAGE_SIZE = COMPOSER_PAGE_COLS * COMPOSER_PAGE_ROWS;//一页八�
 const COMPOSER_SHEET_ITEMS = [
     {label:"图片", icon:"image", action:"image"},
     {label:"碎片", icon:"puzzle", action:"fragments"},
+    {label:"提问", icon:"message-circle-question-mark", action:"question"},
 ];
 
 //2.583 分页状态：当前页、手势起点与位移、是否已算作拖动
@@ -58,6 +59,9 @@ function buildComposerItem(item){
         }
         if(item.action === "fragments"){
             openFragmentsModal();//选碎片入口
+        }
+        if(item.action === "question"){
+            openQuestionModal();//2.75 提问入口
         }
     });
     return btn;
@@ -235,85 +239,13 @@ document.getElementById("chatImageFileInput").addEventListener("change",function
 
 //点「碎片」：打开碎片填写页面
 function openFragmentsModal(){
-    //step1：清空输入与已选图片
+    //step1：清空输入框
     document.getElementById("fragmentsInput").value = "";//清空输入框
-    //2.67 标签下拉按标签库重建，默认选中 #未分类
-    const tagSelect = document.getElementById("fragmentsTagInput");
-    tagSelect.innerHTML = "";
-    (appSettings.fragmentTags || ["#未分类"]).forEach(function(tagName){
-        const option = document.createElement("option");
-        option.value = tagName;
-        option.textContent = tagName;
-        tagSelect.appendChild(option);
-    });
-    tagSelect.value = "#未分类";
-    clearFragmentsPickedImage();//2.66 每次打开都从「点击添加图片」开始
+    document.getElementById("fragmentsTagInput").value = "#未分类";//默认标签为#未分类
     //step2：打开弹窗
     document.getElementById("fragmentsModal").classList.add("show");
     closeComposerSheet();//顺手收起底栏
 }
-
-//2.66 碎片配图：待发送图片的 id（已经存进 images 仓库的键）
-let fragmentsPickedImageId = "";
-let fragmentsImageBusy = false;//读图 / 压缩期间防连点
-
-//按当前状态重画弹窗图片区：有图显示缩略图，没图显示提示文字
-function renderFragmentsPickedImage(){
-    const box = document.getElementById("fragmentsImgplaceholder");
-    const src = fragmentsPickedImageId ? (chatImageMap[fragmentsPickedImageId] || "") : "";
-    box.innerHTML = "";
-    if(src){
-        box.classList.add("hasImage");
-        const img = document.createElement("img");
-        img.src = src;
-        img.alt = "碎片图片";
-        box.appendChild(img);
-        return;
-    }
-    box.classList.remove("hasImage");
-    box.textContent = "点击添加图片";//没图时的提示，也是可点区域
-}
-
-//拉起系统选图：只认碎片专用的 input，绝不复用聊天选图
-function openFragmentsImagePicker(){
-    const picker = document.getElementById("fragmentsImageFileInput");
-    picker.value = "";//允许连续选同一张
-    picker.click();
-}
-
-//选完图：复用聊天图片的压缩，再存进 images 仓库，弹窗里立刻出缩略图
-async function handleFragmentsImageFile(file){
-    if(!file || !/^image\//.test(file.type)){
-        return;
-    }
-    if(fragmentsImageBusy){
-        return;
-    }
-    fragmentsImageBusy = true;
-    try{
-        const prepared = await prepareChatImage(file);
-        fragmentsPickedImageId = await addChatImage(prepared.dataUrl);
-        renderFragmentsPickedImage();
-    }catch(error){
-        alert("图片读取失败，换一张试试");
-    }finally{
-        fragmentsImageBusy = false;
-    }
-}
-
-//清空已选图片：只清状态，不删 images 里那张（本版不做图片删除）
-function clearFragmentsPickedImage(){
-    fragmentsPickedImageId = "";
-    renderFragmentsPickedImage();
-}
-
-document.getElementById("fragmentsImgBtn").addEventListener("click", openFragmentsImagePicker);
-document.getElementById("fragmentsImgplaceholder").addEventListener("click", openFragmentsImagePicker);
-document.getElementById("fragmentsImageFileInput").addEventListener("change", function(){
-    const file = this.files && this.files[0];
-    this.value = "";//选完立刻清空，下一次照样能触发
-    handleFragmentsImageFile(file);
-});
 
 
 

@@ -3,6 +3,7 @@ const settingSteps = {
     minCount:    {step:1,   min:1,  max:10},
     maxCount:    {step:1,   min:1,  max:10},
     waitSeconds: {step:0.5, min:0,  max:10},
+    questionWaitSeconds: {step:1, min:3, max:60},//2.75 提问等待：3–60 秒，步长 1 秒
     minDelay:    {step:0.5, min:0,  max:60},
     maxDelay:    {step:0.5, min:0,  max:60},
 };
@@ -14,6 +15,7 @@ function renderSettingsForm(){
     document.getElementById("maxCountValue").textContent = appSettings.maxCount;
     document.getElementById("minCountValue").textContent = appSettings.minCount;
     document.getElementById("waitValue").textContent = appSettings.waitSeconds;
+    document.getElementById("questionWaitValue").textContent = appSettings.questionWaitSeconds;//2.75 提问等待时间
     renderDisplayCopy();//设置页与按钮上的显示名
     renderTypingState();//顶栏与提示条上的显示名
     renderKeepAliveSwitch();//2.59 系统页开关跟着设置回填（刷新 / 导入后一致）
@@ -24,6 +26,9 @@ function renderSettingsForm(){
 //点一次加减：算新值 -> normalizeSettings 校正（最少≤最多、最快≤最慢）-> 回填 -> 立刻存
 async function changeSetting(key,delta){
     const rule = settingSteps[key];
+    if(!rule){//2.75 防御：没有配置步长的键直接忽略，别让误绑的 .stepBtn 报 TypeError
+        return;
+    }
     //如果用户正在改的这项是速度框，以框里的当前值作为基数，避免加减和输入互相覆盖
     const liveValue = key === "minDelay" || key === "maxDelay"
         ? document.getElementById(key + "Input").value
