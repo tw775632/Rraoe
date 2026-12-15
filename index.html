@@ -18,7 +18,13 @@
             <div id="homePage" class="page active"><!--主页面：手机桌面式-->
                 <div id="homeWallpaperLayer" class="pageBackgroundLayer" aria-hidden="true"></div>
                 <!--2.63 主页面壁纸层：绝对定位铺满，翻页时不动-->
-                <div id="homeWidget" class="homeWidget"></div><!--顶部小组件占位：固定不随翻页-->
+                <div id="homeWidget"><!--2.8 主页面小组件：上 2/3 图片 + 下 1/3 纪念日-->
+                    <button id="homeWidgetImageBtn" type="button" aria-label="更换小组件图片"></button><!--上 2/3：没图浅灰占位，点一下选图；已有图先弹小窗-->
+                    <button id="homeWidgetAnniversaryBtn" type="button"><!--下 1/3：整条可点，打开纪念日弹窗-->
+                        <span id="homeWidgetDays" class="homeWidgetDays"></span><!--较大字体的天数：过去显示天数，今天显示「今天」，未来显示「还有 N 天」-->
+                        <span id="homeWidgetMeta" class="homeWidgetMeta"></span><!--日期 · 自定义文本；未设定时是引导字-->
+                    </button>
+                </div>
                 <div id="homeMiddleSpace"></div><!--中间留白：图标区从下半屏开始-->
                 <div id="homePager" class="homePager"><!--横向翻页容器-->
                     <div id="homePages"></div><!--每页四列图标，由 HOME_APPS 生成-->
@@ -504,6 +510,8 @@
         style="display:none"><!--2.66 碎片配图选图：独立 input，绝不复用 chatImageFileInput-->
     <input id="fragmentDetailImageInput" type="file" accept="image/*"
         style="display:none"><!--2.68 详情页改图：同样是独立 input-->
+    <input id="homeWidgetImageFileInput" type="file" accept="image/*"
+        style="display:none"><!--2.8 小组件图片选图：独立 input，不设 multiple，选完清 value-->
 
     <div id="imageViewer" aria-hidden="true"><img id="imageViewerImg" alt="图片预览">
         <div id="imageViewerHint">图片加载失败</div>
@@ -661,6 +669,58 @@
         </div>
     </div>
 
+    <!--2.8 纪念日弹窗：自定义文本 + 手搓年/月/日三列滚轮-->
+    <div id="anniversaryModal" class="modalMask">
+        <div class="modalBox">
+            <h3>设定纪念日</h3>
+            <div id="anniversaryTextRow">
+                <input id="anniversaryTextInput" type="text" maxlength="10" placeholder="写一句纪念的话，10 字以内">
+                <button id="anniversaryPickBtn" class="iconTextBtn" type="button"><span class="btnIcon"
+                        data-icon="calendar-heart"></span>设定纪念日</button><!--点它才展开下面的日期滚轮-->
+            </div>
+            <div id="anniversaryWheelArea"><!--三列各自吸附滚动：年 / 月 / 日-->
+                <div class="anniversaryWheelWrap">
+                    <div id="anniversaryYearWheel" class="anniversaryWheel">
+                        <div id="anniversaryYearTrack" class="wheelTrack"></div>
+                    </div>
+                    <div class="wheelBand"></div><!--中间高亮带：在滚动容器外面，不跟着滚走-->
+                </div>
+                <div class="anniversaryWheelWrap">
+                    <div id="anniversaryMonthWheel" class="anniversaryWheel">
+                        <div id="anniversaryMonthTrack" class="wheelTrack"></div>
+                    </div>
+                    <div class="wheelBand"></div>
+                </div>
+                <div class="anniversaryWheelWrap">
+                    <div id="anniversaryDayWheel" class="anniversaryWheel">
+                        <div id="anniversaryDayTrack" class="wheelTrack"></div>
+                    </div>
+                    <div class="wheelBand"></div>
+                </div>
+            </div>
+            <div class="noteModalActions">
+                <button id="anniversaryCancelBtn" type="button">取消</button><!--不改动-->
+                <button id="anniversaryConfirmBtn" type="button">确认</button><!--写入设置并重绘小组件-->
+            </div>
+        </div>
+    </div>
+
+    <!--2.8 已有小组件图片时的小窗：更换图片 / 恢复默认 / 取消-->
+    <div id="homeWidgetChoiceModal" class="modalMask">
+        <div class="modalBox">
+            <h3>小组件图片</h3>
+            <div class="modalRow">
+                <button id="homeWidgetChooseBtn" type="button">更换图片</button><!--重新拉起选图-->
+            </div>
+            <div class="modalRow">
+                <button id="homeWidgetResetBtn" type="button">恢复默认</button><!--删掉固定 id 记录并立刻还原浅灰占位-->
+            </div>
+            <div class="modalRow">
+                <button id="homeWidgetCancelBtn" type="button">取消</button><!--不改动-->
+            </div>
+        </div>
+    </div>
+
     <div id="letterWriteModal" class="modalMask"><!--2.57.1 写信弹窗：信纸外观，输入框完全隐形-->
         <div class="letterPaper">
             <button id="letterWriteCloseBtn" class="iconOnlyBtn letterCloseBtn" type="button" aria-label="关闭"><span
@@ -710,6 +770,8 @@
     <script src="js/features/media.js"></script>
     <!-- 2.63 背景图：聊天背景 / 主页面壁纸（依赖 state 与媒体仓库，入口在详情页与设置页） -->
     <script src="js/features/background.js"></script>
+    <!-- 2.8 主页面小组件：图片 + 纪念日（依赖 state / 设置 / 媒体仓库，复用 background.js 的压缩链路） -->
+    <script src="js/features/home-widget.js"></script>
     <!-- 页面导航：showPage 与返回 / 底栏 -->
     <script src="js/ui/navigation.js"></script>
     <!-- 主页面：加载即 renderHome，必须排在 icons-runtime 之后 -->

@@ -17,6 +17,8 @@ const defaultSettings = {
     letterReminderHour:12,//2.61 提醒寄信：0–23 的整点，到点后进「寄出的信」才自动开信纸
     fragmentTags:["#未分类","#收藏"],//2.67 时光碎片标签库：#未分类 必须始终存在且排第一
     questionWaitSeconds:10,//2.75 提问卡片从提问到出结果的等待秒数（3–60 取整）
+    anniversaryDate:"",//2.8 纪念日日期 YYYY-MM-DD，空表示还没设定
+    anniversaryText:"",//2.8 纪念日自定义文本，最多 10 个字符
 };
 let appSettings = Object.assign({},defaultSettings);
 //词库
@@ -31,6 +33,7 @@ const MEDIA_KIND_STICKER = "sticker";
 const MEDIA_KIND_AVATAR = "avatar";//2.574 头像也走媒体仓库，单独一种 kind
 const MEDIA_KIND_CHAT_BACKGROUND = "chatBackground";//2.63 聊天背景
 const MEDIA_KIND_HOME_WALLPAPER = "homeWallpaper";//2.63 主页面壁纸
+const MEDIA_KIND_HOME_WIDGET = "homeWidget";//2.8 主页面小组件图片
 let mediaData = [];//[{id, kind, mime, data, createdAt}]
 let mediaMap = {};//id → 媒体对象，渲染时按 mediaId 直接取
 //2.64 聊天图片是一次性内容，单独放 images 仓库：一条一个键（键就是图片 id），值直接是 dataURL 字符串
@@ -49,7 +52,8 @@ const BACKGROUND_KEYS = {chat:"chat-background", home:"home-wallpaper"};
 let backgroundUrls = {chat:"", home:""};
 let nameDialogWho = null;//称呼弹层当前改的是谁
 //文字类设置：单独校验，别被数字那套逻辑误伤
-const NAME_SETTING_KEYS = ["userName","peerName","peerRemark","lastBackupAt","backupReminderDismissedDate"];
+//2.8 纪念日两项也是文字类：日期按格式校验、文本按字数截断，都走下面的单项规整
+const NAME_SETTING_KEYS = ["userName","peerName","peerRemark","lastBackupAt","backupReminderDismissedDate","anniversaryDate","anniversaryText"];
 
 //2.59 布尔类设置：Number(true)=1 会被存成数字，所以跳过数字那一套，单独按 true 判定
 const FLAG_SETTING_KEYS = ["keepAliveEnabled"];

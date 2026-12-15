@@ -50,6 +50,46 @@ function normalizeFragmentTags(raw){
     return result;
 }
 
+//2.8 纪念日日期：解析成 {year,month,day}；格式不对或日期不存在（如 2 月 30 号）都返回 null
+function parseAnniversaryDate(raw){
+    if(typeof raw !== "string"){
+        return null;
+    }
+    const trimmed = raw.trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)){
+        return null;
+    }
+    const parts = trimmed.split("-");
+    const year = Number(parts[0]);
+    const month = Number(parts[1]);
+    const day = Number(parts[2]);
+    if(year < 1000 || month < 1 || month > 12 || day < 1){
+        return null;
+    }
+    const lastDay = new Date(year, month, 0).getDate();//该年月实际天数：闰年 2 月自动是 29
+    if(day > lastDay){
+        return null;
+    }
+    return {year:year, month:month, day:day};
+}
+
+//2.8 纪念日日期规整：只留真实存在的 YYYY-MM-DD，坏值一律回落空（没设定）
+function normalizeAnniversaryDate(raw){
+    const parsed = parseAnniversaryDate(raw);
+    if(!parsed){
+        return "";
+    }
+    return parsed.year + "-" + String(parsed.month).padStart(2, "0") + "-" + String(parsed.day).padStart(2, "0");
+}
+
+//2.8 纪念日文本：单行，trim 后最多 10 个字符（按字符数算，不按字节）
+function normalizeAnniversaryText(raw){
+    if(typeof raw !== "string"){
+        return "";
+    }
+    return Array.from(raw.trim()).slice(0, 10).join("");
+}
+
 //读到的设置和默认值合并：缺项补默认，越界拉回范围，保证最多不少于最少
 function normalizeSettings(saved){
     const result = Object.assign({},defaultSettings);
@@ -76,6 +116,9 @@ function normalizeSettings(saved){
         result.backupReminderDismissedDate = normalizeDateKey(saved.backupReminderDismissedDate);
         //2.59 老备份里没有这个键时回落关闭：只有明确 true 才算开
         result.keepAliveEnabled = saved.keepAliveEnabled === true;
+        //2.8 老备份没有这两项时 normalize 收到 undefined，回落成空（= 未设定）
+        result.anniversaryDate = normalizeAnniversaryDate(saved.anniversaryDate);
+        result.anniversaryText = normalizeAnniversaryText(saved.anniversaryText);
     }
     result.minCount = Math.min(10, Math.max(1, Math.round(result.minCount)));
     result.maxCount = Math.min(10, Math.max(1, Math.round(result.maxCount)));

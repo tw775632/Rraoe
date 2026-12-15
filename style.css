@@ -231,13 +231,82 @@
                 overflow: hidden;
             }
 
+            /* 2.8 主页面小组件：离屏幕左右各 10px，上 2/3 图片 + 下 1/3 纪念日
+               层级：在壁纸层之上（z-index 1），底栏在页面容器外、天然在它下面；
+               只在小组件自己的矩形里吃点击，不挡桌面图标 */
             #homeWidget {
                 flex: 0 0 auto;
                 height: 33.333%;
-                /* 顶部小组件占位：约占屏高三分之一 */
-                margin: 0 var(--home-side);
-                background: transparent;
+                margin: 0 10px;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                border-radius: 18px;
+                background: #fff;
                 box-sizing: border-box;
+                position: relative;
+                z-index: 1;
+            }
+
+            /* 上 2/3：可点击导入图片，没图时浅灰底占位 */
+            #homeWidgetImageBtn {
+                flex: 2 1 0;
+                min-height: 0;
+                width: 100%;
+                padding: 0;
+                border: none;
+                background-color: #e8e8e8;
+                background-size: cover;
+                background-position: center;
+                background-repeat: no-repeat;
+                cursor: pointer;
+            }
+
+            /* 下 1/3：白底，右边一行「日期 · 自定义文本」 */
+            #homeWidgetAnniversaryBtn {
+                flex: 1 1 0;
+                min-height: 0;
+                width: 100%;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 0 14px;
+                border: none;
+                border-top: 1px solid var(--ui-border);
+                background: #fff;
+                text-align: left;
+                overflow: hidden;
+                box-sizing: border-box;
+                cursor: pointer;
+            }
+
+            .homeWidgetDays {
+                flex: 0 0 auto;
+                font-size: 30px;
+                line-height: 1;
+                font-weight: 600;
+                color: #111;
+            }
+
+            /* 显示「今天 / 还有 N 天」时字号收一档，避免占满整条 */
+            .homeWidgetDays.isWide {
+                font-size: 18px;
+            }
+
+            .homeWidgetMeta {
+                flex: 1 1 auto;
+                min-width: 0;
+                font-size: 12px;
+                line-height: 1.3;
+                color: var(--ui-muted);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            /* 未设定纪念日时的引导字 */
+            .homeWidgetMeta.isGuide {
+                color: #aaa;
             }
 
             #homeMiddleSpace {
@@ -2159,6 +2228,99 @@
             }
 
             #letterReminderWheel .wheelBand {
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 88px;
+                /* 与上下各 2 行留白对齐：正好罩住中间一行 */
+                height: 44px;
+                border-top: 1px solid var(--ui-border);
+                border-bottom: 1px solid var(--ui-border);
+                background: rgba(0, 0, 0, 0.03);
+                border-radius: 6px;
+                pointer-events: none;
+                /* 只是高亮，不挡滚动与点击 */
+            }
+
+            /* 2.8 纪念日弹窗：文本框 + 设定按钮同一行 */
+            #anniversaryTextRow {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin: 10px 0 4px;
+            }
+
+            #anniversaryTextInput {
+                flex: 1 1 auto;
+                min-width: 0;
+                height: 40px;
+                padding: 0 10px;
+                box-sizing: border-box;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius);
+                font-family: inherit;
+                font-size: var(--ui-font);
+            }
+
+            #anniversaryPickBtn {
+                flex: 0 0 auto;
+                min-width: 0;
+                padding: 8px 10px;
+                font-size: 13px;
+                white-space: nowrap;
+            }
+
+            /* 三列滚轮：默认收起，点「设定纪念日」才展开；骨架与提醒寄信那套一致 */
+            #anniversaryWheelArea {
+                display: none;
+                gap: 6px;
+                margin-top: 8px;
+            }
+
+            #anniversaryWheelArea.open {
+                display: flex;
+            }
+
+            .anniversaryWheelWrap {
+                position: relative;
+                flex: 1 1 0;
+                min-width: 0;
+            }
+
+            .anniversaryWheel {
+                height: 220px;
+                /* 5 × 44：中间那一行就是选中项 */
+                overflow-y: auto;
+                overflow-x: hidden;
+                scroll-snap-type: y mandatory;
+                /* 松手自动吸附到整行 */
+                -webkit-overflow-scrolling: touch;
+                border-radius: var(--ui-radius);
+                background: #fff;
+            }
+
+            .anniversaryWheel .wheelTrack {
+                padding: 88px 0;
+                /* 上下各 2 行 × 44：第一项与最后一项也能停在中间 */
+            }
+
+            .anniversaryWheel .wheelItem {
+                height: 44px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 15px;
+                color: #aaa;
+                scroll-snap-align: center;
+            }
+
+            .anniversaryWheel .wheelItem.active {
+                color: #111;
+                /* 中间那项加深，跟高亮带一起表示选中 */
+                font-weight: 600;
+            }
+
+            .anniversaryWheelWrap .wheelBand {
                 position: absolute;
                 left: 0;
                 right: 0;

@@ -73,6 +73,8 @@ await migrateAvatars();
 await loadAvatarUrls();//头像按 media id 取，媒体读完才取，消息里才能直接铺图
 await loadBackgroundUrls();//2.63 背景图同样按 media 固定 id 取；取不到是空串，背景层透明
 renderBackgrounds();//2.63 把背景铺到两层背景上（没有图就什么都不铺）
+await loadHomeWidgetImage();//2.8 小组件图片同样按 media 固定 id 取；轻量恢复后没有 media，回落浅灰占位
+renderHomeWidget();//2.8 小组件：图片 + 纪念日天数（设置已在上面读过）
 renderMessages();
 restoreQuestionResultsOnBoot();//2.75 提问卡片：过期的补算，没到点的接着等（基准是提问时间）
 handleNotificationLaunchParam();//2.6 从通知新开窗口进来时直接切到聊天页

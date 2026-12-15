@@ -124,7 +124,8 @@ const ICONS = {
 `,
 "piggy-bank":`
     <svg xmlns="http://www.w3.org/2000/svg" 
-    width="24" height="24" 
+    width="1em" 
+    height="1em" 
     viewBox="0 0 24 24" 
     fill="none" stroke="currentColor" 
     stroke-width="2" stroke-linecap="round" 
@@ -132,6 +133,40 @@ const ICONS = {
     <path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"/>
     <path d="M16 10h.01"/>
     <path d="M2 8v1a2 2 0 0 0 2 2h1"/>
+    </svg>
+`,
+"calendar-heart":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M12.127 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5.125"/>
+    <path d="M14.62 17.8A2.25 2.25 0 1 1 18 14.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z"/><path d="M16 2v3"/>
+    <path d="M3 9h18"/>
+    <path d="M8 2v3"/>
+    </svg>
+`,
+"calendar-plus":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M16 18h6"/>
+    <path d="M16 2v3"/>
+    <path d="M19 15v6"/>
+    <path d="M21 11.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.3"/>
+    <path d="M3 9h18"/>
+    <path d="M8 2v3"/>
     </svg>
 `,
 //字卡编辑页面
@@ -552,6 +587,19 @@ const ICONS = {
     stroke-linecap="round" 
     stroke-linejoin="round" >
     <path d="m9 18 6-6-6-6"/>
+    </svg>
+`,
+"chevron-left":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="m15 18-6-6 6-6"/>
     </svg>
 `,
 "quote":`
