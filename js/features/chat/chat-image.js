@@ -49,6 +49,50 @@ async function prepareChatImage(file){
     return { dataUrl:canvas.toDataURL("image/jpeg", CHAT_IMAGE_QUALITY), width:targetWidth, height:targetHeight };
 }
 
+//2.64 聊天图片仓库：images 里一条一个键，键 = 图片 id（img_ 开头），值 = dataURL 字符串
+//和早期的 avatar_user / avatar_peer 老头像数据放在同一个仓库，只是键前缀不同，结构完全兼容
+//启动时把整仓读进 chatImageMap，渲染时同步取，不用每条消息都等异步
+async function loadChatImages(){
+    chatImageMap = await loadAllRecords("images");
+    return chatImageMap;
+}
+
+//写一张聊天图片：id 用「时间戳 + 随机」保证唯一，写库成功后同步进内存缓存
+async function addChatImage(dataUrl){
+    const id = CHAT_IMAGE_KEY_PREFIX + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,8);
+    await saveData("images", id, dataUrl);//值是 dataURL 本身，和老头像数据同一种存法
+    chatImageMap[id] = dataUrl;
+    return id;
+}
+
+//2.68 删掉一张聊天图片：先从库里删，再从内存缓存删；供「改图 / 删碎片」清理旧图
+async function removeChatImage(imageId){
+    if(!imageId){
+        return;
+    }
+    await deleteData("images", imageId);
+    delete chatImageMap[imageId];
+}
+
+//渲染用：只认消息上的 imageId；取不到返回空串，由调用方显示「不在本机」占位
+function chatImageSrcOf(msg){
+    if(!msg || !msg.imageId){
+        return "";
+    }
+    return chatImageMap[msg.imageId] || "";
+}
+
+//2.64 备份用：只导出聊天图片（img_ 前缀），images 里剩下的老头像不重复带
+function chatImageBackupMap(){
+    const result = {};
+    Object.keys(chatImageMap).forEach(function(id){
+        if(id.indexOf(CHAT_IMAGE_KEY_PREFIX) === 0){
+            result[id] = chatImageMap[id];
+        }
+    });
+    return result;
+}
+
 //2.581 选完图：非图片直接忽略；读图/压缩失败只提示一句，不发坏消息
 async function handleChatImageFile(file){
     if(!file || !/^image\//.test(file.type)){
@@ -61,11 +105,11 @@ async function handleChatImageFile(file){
         alert("图片读取失败，换一张试试");
         return;
     }
-    const mediaId = await addMedia(prepared.dataUrl, MEDIA_KIND_IMAGE);//图片进 media 仓库
+    const imageId = await addChatImage(prepared.dataUrl);//2.64 图片进 images 仓库
     const newMsg = {
         who:"user",
         type:"image",//和塔罗一样走「非文字消息」的同一套渲染分支
-        mediaId:mediaId,//消息里只记 id，不写 dataURL
+        imageId:imageId,//2.64 消息里只记图片 id，不写 dataURL
         width:prepared.width,
         height:prepared.height,
         time:new Date().toLocaleString()//有 time 才进时间戳、日期分隔与日历定位

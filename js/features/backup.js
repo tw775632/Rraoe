@@ -5,6 +5,7 @@ const BACKUP_STORES = [
     {store:"collections", key:"wordGroups"},
     {store:"messages",    key:"messagesData"},
     {store:"settings",    key:"settings"},
+    {store:"images",      key:"images"},
     {store:"letters",     key:"letters"},
     {store:"media",       key:"media", lite:false},
     {store:"fragments",   key:"fragments"},
@@ -46,12 +47,14 @@ function buildBackupPayload(options){
         wordGroups:wordGroups,
         messagesData:messagesData,
         settings:appSettings,
-        letters:lettersData,//2.58 信件也一起备份
+        letters:lettersData,
+        fragments:fragmentsData,//2.65 碎片内容源
     };
     if(opts.lite){
         payload.lite = true;//标记：这份文件不含媒体，导入后缺图显示占位
     }else{
         payload.media = mediaData;//完整备份才带图片/表情包（2.574 起头像也在 media 里，一并带走）
+        payload.images = chatImageBackupMap();//2.64 聊天图片（images 仓库里 img_ 开头的记录，id → dataURL）
     }
     return payload;
 }
@@ -86,16 +89,19 @@ function downloadMigrationBackup(){
 //不补读就会出现「完整备份里 letters 是空的」。loadLettersOnce 带 once 标记，读过直接返回、不重复读
 async function exportAllData() {
     await loadLettersOnce();
+    await loadFragmentsOnce();//2.65 先读碎片再拼包
     downloadBackupJson(buildBackupPayload(),"backup" + getDateStamp() + ".json");
-    markBackupDone();//2.58 任何一次「导出全部数据」都算今天备份过
+    markBackupDone();
 }
 
 //2.58 轻量化导出：不含媒体仓库，体积小，适合频繁备份
 async function exportAllDataLite(){
     await loadLettersOnce();//2.575 同上：信件先读出来再拼包
+    await loadFragmentsOnce();//2.65 先读碎片再拼包
     downloadBackupJson(buildBackupPayload({lite:true}),"backup-lite" + getDateStamp() + ".json");
     markBackupDone();//轻量备份也算备份过
 }
+
 
 //点「轻量化导出」：直接下载，不再走确认弹窗
 document.getElementById("exportLiteBtn").addEventListener("click",async function(){
@@ -108,6 +114,7 @@ const exportContentList = [
     "设置与称呼备注",
     "信箱信件",
     "图片、表情包与头像",
+    "时光碎片",//2.65
 ];
 function renderExportList() {
     const list = document.getElementById("exportItemsList");

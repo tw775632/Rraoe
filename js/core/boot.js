@@ -12,6 +12,7 @@ checkIcons();//初始化后自检一次：图标键是否齐全、按钮是否�
 await openDB();
 checkBackupCoverage();//2.575 启动自检：库里实际仓库 vs 备份白名单，漏项在控制台点名
 await loadLettersOnce();//2.575 启动就补读信件，之后导出 / 迁移备份都不会拿到空信件
+await loadFragmentsOnce();//2.575 启动就补读时光碎片，之后导出 / 迁移备份都不会拿到空碎片
 //read messages
     const saveMessages = await loadData("messages","all");
         if(saveMessages !== null && saveMessages !== undefined){
@@ -62,7 +63,11 @@ if(!Array.isArray(mediaData)){
     mediaData = [];
 }
 rebuildMediaMap();
-await migrateEmbeddedMedia();//幂等：没有老数据时什么都不做
+//2.64 聊天图片从 images 仓库整仓读进内存（键 img_ 开头；同仓库里的老头像键不参与聊天渲染）
+await loadChatImages();
+//2.64 内嵌 dataURL → media 的老迁移已停用：聊天图片改存 images，迁出来的 mediaId 没人解析了
+//（media 里已有的老 kind:"image" 记录不读、不删，留在库里不管）
+// await migrateEmbeddedMedia();
 //2.574 头像从 images 复制进 media；幂等，搬过就什么都不做，不导备份
 await migrateAvatars();
 await loadAvatarUrls();//头像按 media id 取，媒体读完才取，消息里才能直接铺图

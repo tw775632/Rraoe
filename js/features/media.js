@@ -34,11 +34,12 @@ function rebuildMediaMap(){
     }
 
     //渲染用：优先按 mediaId 取；取不到再退回老的内嵌字段；都没有返回空串
+    //2.64 起 media 里 kind:"image" 的旧聊天图片记录不再读取（聊天图片已改存 images 仓库），这条函数现在只服务表情包
     function mediaSrcOf(msg){
         if(!msg){
             return "";
         }
-        if(msg.mediaId && mediaMap[msg.mediaId]){
+        if(msg.mediaId && mediaMap[msg.mediaId] && mediaMap[msg.mediaId].kind !== MEDIA_KIND_IMAGE){
             return mediaMap[msg.mediaId].data || "";
         }
         const legacy = msg.image || msg.imageData || msg.sticker || msg.stickerData;
@@ -55,6 +56,8 @@ function rebuildMediaMap(){
 
     //2.58 一次性迁移：把老消息里的内嵌 dataURL 抽到媒体仓库，消息原位换成 mediaId
     //幂等：迁移完老字段已删除，再跑一次找不到 legacy 会直接返回 false
+    //2.64 已停用（boot.js 不再调用）：聊天图片改存 images 仓库后，这条迁移抽出来的 mediaId 已经没人解析，
+    //再跑只会往 media 里堆一批读不到的 kind:"image" 记录。老数据抛弃是明确的取舍，media 里的老记录也不删。
     async function migrateEmbeddedMedia(){
         if(!hasStore("media")){
             return false;//media 仓库不可用：不导备份、不删内嵌数据，等仓库补建后再迁

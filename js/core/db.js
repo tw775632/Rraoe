@@ -81,6 +81,51 @@ function saveData(storeName,key,value){
         }   
     });
 }
+//2.68 删一条记录：images 这种一次性内容用；仓库不存在或出错都静默完成，风格与 saveData 一致
+function deleteData(storeName,key){
+    return new Promise(function(resolve){
+        if(!hasStore(storeName)){
+            resolve();
+            return;
+        }
+        try{
+            const tx = dbInstance.transaction(storeName,"readwrite");
+            const req = tx.objectStore(storeName).delete(key);
+            req.onsuccess = function(){ resolve(); };
+            req.onerror = function(){ resolve(); };
+        }catch(error){
+            resolve();
+        }
+    });
+}
+
+//2.64 读出一个仓库里的全部记录，返回「键 → 值」对象
+//给 images 这种一条一个键的仓库用（media 存的是 all 下的数组，不需要这个）
+function loadAllRecords(storeName){
+    return new Promise(function(resolve){
+        const result = {};
+        if(!dbInstance || !dbInstance.objectStoreNames.contains(storeName)){
+            resolve(result);
+            return;
+        }
+        try{
+            const tx = dbInstance.transaction(storeName,"readonly");
+            const req = tx.objectStore(storeName).openCursor();
+            req.onsuccess = function(event){
+                const cursor = event.target.result;
+                if(cursor){
+                    result[String(cursor.key)] = cursor.value;//images 里存的就是 dataURL 字符串
+                    cursor.continue();
+                    return;
+                }
+                resolve(result);
+            };
+            req.onerror = function(){ resolve(result); };//读失败当空，不让首屏卡住
+        }catch(error){
+            resolve(result);
+        }
+    });
+}
 //read :object store\key\return Promise
 function loadData(storeName,key){
     return new Promise(function(resolve,reject){

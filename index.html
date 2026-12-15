@@ -160,16 +160,58 @@
                     <textarea id="fragmentsInput" type="text" placeholder="记录此刻的时光"></textarea>
                     <div class="modalRow">
                         <label>标签：
-                            <select id="fragmentsTagInput">
-                                <option value="#未分类">#未分类</option>
-                                <option value="#分类1">#占位分类1</option>
-                                <option value="#分类2">#占位分类2</option>
-                            </select>
+                            <select id="fragmentsTagInput"></select><!--2.67 选项由 appSettings.fragmentTags 动态重建-->
                         </label>
                     </div>
                     <div class="fragmentsDialogFoot">
                         <button id="fragmentsSaveBtn" type="button">发送</button>
                         <button id="fragmentsCancelBtn" type="button">取消</button>
+                    </div>
+                </div>
+            </div>
+
+            <!--2.67 标签管理：改名 / 删除（#未分类 不允许改名与删除）-->
+            <div id="fragmentTagModal" class="modalMask">
+                <div class="modalBox">
+                    <h3>编辑标签</h3>
+                    <div class="modalRow">
+                        <label>标签：
+                            <select id="fragmentTagSelect"></select>
+                        </label>
+                    </div>
+                    <div class="modalRow">
+                        <input id="fragmentTagNameInput" type="text" placeholder="新标签名称，留空则只改名外的操作">
+                    </div>
+                    <div class="modalRow">
+                        <button id="fragmentTagConfirmBtn" type="button">确认</button>
+                        <button id="fragmentTagDeleteBtn" type="button">删除</button>
+                        <button id="fragmentTagCancelBtn" type="button">取消</button>
+                    </div>
+                </div>
+            </div>
+
+            <!--2.68 时光碎片放大详情页：单击碎片卡片打开-->
+            <div id="fragmentDetailModal" class="modalMask" aria-hidden="true">
+                <div id="fragmentDetailWrap"><!--2.69 叉号挂在这层，卡片内部滚动时它不动-->
+                    <button id="fragmentDetailCloseBtn" type="button" aria-label="关闭">
+                        <span class="btnIcon" data-icon="X"></span>
+                    </button>
+                    <div id="fragmentDetailCard">
+                        <div id="fragmentDetailImage"></div><!--1:1 方形图-->
+                        <div id="fragmentDetailText"></div><!--user：文字-->
+                        <div id="fragmentDetailPeer"></div><!--peer：回复，本版无内容-->
+                        <div id="fragmentDetailFoot">
+                            <span id="fragmentDetailTag"></span>
+                            <div id="fragmentDetailActions"><!--米色编辑栏：改图 / 改文 / 注释(禁用) / 标签 / 删除-->
+                                <button id="fragmentDetailImageBtn" type="button" data-icon="image" aria-label="更改图片"></button>
+                                <button id="fragmentDetailTextBtn" type="button" data-icon="square-pen" aria-label="更改文字"></button>
+                                <button id="fragmentDetailNoteBtn" type="button" data-icon="pencil" aria-label="注释 peer 消息" disabled></button>
+                                <button id="fragmentDetailTagBtn" type="button" data-icon="tag" aria-label="更改标签"></button>
+                                <button id="fragmentDetailDeleteBtn" type="button" data-icon="X" aria-label="删除" class="fragActionDanger"></button>
+                            </div>
+                        </div>
+                        <!--2.70 标签浮层：点标签键在弹出的米色小面板里直接换标签-->
+                        <div id="fragmentDetailTagPopover"></div>
                     </div>
                 </div>
             </div>
@@ -251,9 +293,9 @@
                     </div>
                     <div class="modalRow">
                         <button id="exportLiteBtn" class="iconTextBtn"><span class="btnIcon"
-                                data-icon="square-arrow-down-enter"></span>轻量化导出</button> <!--2.58 轻量化导出：不含媒体仓库-->
+                                data-icon="square-arrow-down-enter"></span>轻量化导出</button> <!--2.58 轻量化导出：media 与 images 仓库都不带-->
                     </div>
-                    <p class="settingHint">轻量化导出不含图片、表情包与头像，恢复后这些位置显示灰底占位；其余数据与完整备份一致。</p><!--2.575 轻量化范围说明-->
+                    <p class="settingHint">轻量化导出不含聊天图片、表情包、头像与背景图，恢复后这些位置显示灰底占位或「不在本机」提示；其余数据与完整备份一致。</p><!--2.64 轻量化范围说明-->
                     <div class="modalRow">
                         <button id="importBtn" class="iconTextBtn"><span class="btnIcon"
                                 data-icon="archive-arrow-up"></span>导入全部数据</button> <!--导入全部数据按钮-->
@@ -364,6 +406,11 @@
                         <span class="btnIcon" data-icon="arrow-left"></span>
                     </button>
                     <div id="fragmentsTitle">时光碎片</div>
+                    <!--2.69 视图切换：图标库没有 calendar / grid，用文字键-->
+                    <div id="fragmentsViewSwitch">
+                        <button id="fragmentsCalendarBtn" class="fragViewBtn active" type="button">月历</button>
+                        <button id="fragmentsWaterfallBtn" class="fragViewBtn" type="button">瀑布流</button>
+                    </div>
                 </div>
                 <div id="fragmentsBody">
                     <!--时光碎片内容-->
@@ -391,6 +438,10 @@
         style="display:none"><!--2.63 聊天背景选图：不设 multiple，选完清 value-->
     <input id="homeWallpaperFileInput" type="file" accept="image/*"
         style="display:none"><!--2.63 主页面壁纸选图：不设 multiple，选完清 value-->
+    <input id="fragmentsImageFileInput" type="file" accept="image/*"
+        style="display:none"><!--2.66 碎片配图选图：独立 input，绝不复用 chatImageFileInput-->
+    <input id="fragmentDetailImageInput" type="file" accept="image/*"
+        style="display:none"><!--2.68 详情页改图：同样是独立 input-->
 
     <div id="imageViewer" aria-hidden="true"><img id="imageViewerImg" alt="图片预览">
         <div id="imageViewerHint">图片加载失败</div>
@@ -436,7 +487,7 @@
             <h3>导出全部数据</h3>
             <p>这次导出会包括</p>
             <ul id="exportItemsList"></ul>
-            <p class="modalHint">轻量化导出不含图片、表情包与头像</p>
+            <p class="modalHint">轻量化导出不含聊天图片、表情包、头像与背景图</p>
             <div class="modalRow">
                 <button id="exportConfirmBtn" class="iconOnlyBtn" aria-label="导出"><span class="btnIcon"
                         data-icon="archive-arrow-down"></span></button><!--导出按钮-->

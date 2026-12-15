@@ -59,6 +59,8 @@ const PEER_QUOTE_LOOKBACK = 20;  //只在最近 15 条里找可引用的消息
 
 //引用快照文本：普通消息取正文，塔罗消息取「牌名 · 正/逆位」，取不到返回空串
 function msgQuoteText(msg){
+    if(msg.type === "fragmentGone"){
+        return ""; }
     if(msg.type === "image"){
         return "[图片]";//2.581 图片消息的引用文本
     }
@@ -92,8 +94,14 @@ function buildPeerQuote(){
 //回复队列：所有批次排成一条队，后发的等前一批走完，顺序不会打乱
 let replyChain = Promise.resolve();
 
+//2.70 peer 回复消息的独立 id：碎片回复要能被单独定位（注释 / 反查）
+function newPeerMessageId(){
+    return "msg_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,8);
+}
+
 //一批回复真正落地：第一条先等 min–max 随机延时，后续每条间隔 0.5–1.5 秒
 //2.6 batch = { id, notified }：这条批次的标识与「通知过没有」
+//2.70 batch.fragmentId 有值表示「这批是某块碎片的回复」：写 replyFragId、不生成引用
 async function runReplyBatch(items, batch){
     if(items.length === 0){
         return;
@@ -101,12 +109,17 @@ async function runReplyBatch(items, batch){
     await sleep(randomSeconds(appSettings.minDelay, appSettings.maxDelay) * 1000);
     for(let i = 0; i < items.length; i++){
         if(items[i].kind === "tarotCard"){
-            await drawTarotCard(items[i].value);//正逆位仍由它自己 50% 决定
+            await drawTarotCard(items[i].value, batch.fragmentId);//正逆位仍由它自己 50% 决定
         }else{
             const peerMsg = { who:"peer",text:items[i].value, time:new Date().toLocaleString() };
-            const quote = buildPeerQuote();//2.56.2 统一在这里挂引用，批量与单条都走这条路径
-            if(quote){
-                peerMsg.quote = quote;
+            if(batch.fragmentId){
+                peerMsg.replyFragId = batch.fragmentId;//2.70 挂到碎片上
+                peerMsg.id = newPeerMessageId();//能单独定位，便于注释
+            }else{
+                const quote = buildPeerQuote();//2.56.2 统一在这里挂引用，批量与单条都走这条路径
+                if(quote){
+                    peerMsg.quote = quote;
+                }
             }
             messagesData.push(peerMsg);
             await saveData("messages","all",messagesData);
@@ -122,11 +135,12 @@ async function runReplyBatch(items, batch){
 }
 
 //把一批回复接到队尾；出错也只记日志，不让后面的批次卡死
-function scheduleReplyBatch(items){
+//2.70 fragmentId 可选：有值表示这是某块碎片的回复批次
+function scheduleReplyBatch(items, fragmentId){
     if(items.length === 0){//空批次不提示，也不占队
         return replyChain;
     }
-    const batch = { id:nextPeerBatchId(), notified:false };//2.6 每批一个 id，tag 用它区分不同批
+    const batch = { id:nextPeerBatchId(), notified:false, fragmentId:fragmentId || "" };//2.6 每批一个 id，tag 用它区分不同批
     showTyping();//这一批开始排队就显示提示
     replyChain = replyChain.then(function(){
         return runReplyBatch(items, batch);
@@ -136,6 +150,19 @@ function scheduleReplyBatch(items){
         hideTyping();//这一批最后一条落地（或出错）后收掉计数
     });
     return replyChain;
+}
+
+//2.70 碎片回复：发完碎片立刻排一批，条数与延时沿用设置，但**不参与**「听 user 说完」的合并
+function scheduleFragmentReplyBatch(fragmentId){
+    if(!fragmentId){
+        return;
+    }
+    const count = randomInt(appSettings.minCount, appSettings.maxCount);
+    const items = pickReplies(count);
+    if(items.length === 0){//池子空就不回，也不弹提示
+        return;
+    }
+    scheduleReplyBatch(items, fragmentId);
 }
 
 //听 user 说完：等待窗口里的这一批，两个定时器都挂在这里，换批次先清旧的
@@ -212,10 +239,11 @@ document.getElementById("peerSend").addEventListener("click",function() {
     peerSendOne();
 });
 //抽塔罗牌
-async function drawTarotCard(card) {
+//2.70 fragmentId 可选：碎片的回复批次里抽到塔罗，也要挂到那块碎片上且不生成引用
+async function drawTarotCard(card,fragmentId) {
     const picked = card||tarotDeck[Math.floor(Math.random()*tarotDeck.length)];
     const position = Math.random()<0.5 ? "正位":"逆位";
-    const quote = buildPeerQuote();//2.56.2 塔罗回复同样可能带引用
+    const quote = fragmentId ? null : buildPeerQuote();//2.56.2 塔罗回复同样可能带引用
     const tarotMsg = { 
         who:"peer",
         type:"tarotCard",
@@ -224,6 +252,10 @@ async function drawTarotCard(card) {
         note:"",
         time:new Date().toLocaleString()
     };
+    if(fragmentId){
+        tarotMsg.replyFragId = fragmentId;
+        tarotMsg.id = newPeerMessageId();
+    }
     if(quote){
         tarotMsg.quote = quote;
     }

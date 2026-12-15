@@ -26,6 +26,30 @@ function normalizeDisplayName(raw,fallback){
     }
     return Array.from(trimmed).slice(0,8).join("");
 }
+//2.67 标签库规整：只留字符串、trim、去重、去空；#未分类 强制存在并排第一
+//老备份里没有这个字段（raw 不是数组）时整体回落到默认值
+function normalizeFragmentTags(raw){
+    const source = Array.isArray(raw) ? raw : defaultSettings.fragmentTags;
+    const list = [];
+    source.forEach(function(tag){
+        if(typeof tag !== "string"){
+            return;
+        }
+        const trimmed = tag.trim();
+        if(trimmed === "" || list.indexOf(trimmed) !== -1){
+            return;
+        }
+        list.push(trimmed);
+    });
+    const result = ["#未分类"];//第一位固定
+    list.forEach(function(tag){
+        if(tag !== "#未分类"){
+            result.push(tag);
+        }
+    });
+    return result;
+}
+
 //读到的设置和默认值合并：缺项补默认，越界拉回范围，保证最多不少于最少
 function normalizeSettings(saved){
     const result = Object.assign({},defaultSettings);
@@ -36,6 +60,9 @@ function normalizeSettings(saved){
             }
             if(FLAG_SETTING_KEYS.indexOf(key) !== -1){
                 return;//2.59 布尔项在下面单独处理
+            }
+            if(LIST_SETTING_KEYS.indexOf(key) !== -1){
+                return;//2.67 数组项在下面单独处理
             }
             const value = Number(saved[key]);
             if(!isNaN(value)){
@@ -59,6 +86,7 @@ function normalizeSettings(saved){
     result.minDelay = Math.min(60, Math.max(0, result.minDelay));//最快 0–60 秒
     result.maxDelay = Math.min(60, Math.max(result.minDelay, result.maxDelay));//最慢不小于最快，且不超过 60
     result.letterReminderHour = Math.min(23, Math.max(0, Math.round(result.letterReminderHour)));//2.61 提醒寄信夹在 0–23 的整点
+    result.fragmentTags = normalizeFragmentTags(saved && typeof saved === "object" ? saved.fragmentTags : null);//2.67 标签库
     return result;
 }
 //数据里 who 仍是 "user"/"peer"，界面显示统一走这里；改名只影响显示

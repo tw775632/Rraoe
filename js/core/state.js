@@ -15,6 +15,7 @@ const defaultSettings = {
     backupReminderDismissedDate:"",//2.58 备份提醒被关掉的本地日期，当天不再弹
     keepAliveEnabled:false,//2.59 后台静音保活开关：布尔值，不走数字那套校验
     letterReminderHour:12,//2.61 提醒寄信：0–23 的整点，到点后进「寄出的信」才自动开信纸
+    fragmentTags:["#未分类","#收藏"],//2.67 时光碎片标签库：#未分类 必须始终存在且排第一
 };
 let appSettings = Object.assign({},defaultSettings);
 //词库
@@ -31,6 +32,10 @@ const MEDIA_KIND_CHAT_BACKGROUND = "chatBackground";//2.63 聊天背景
 const MEDIA_KIND_HOME_WALLPAPER = "homeWallpaper";//2.63 主页面壁纸
 let mediaData = [];//[{id, kind, mime, data, createdAt}]
 let mediaMap = {};//id → 媒体对象，渲染时按 mediaId 直接取
+//2.64 聊天图片是一次性内容，单独放 images 仓库：一条一个键（键就是图片 id），值直接是 dataURL 字符串
+//键前缀 img_ 用来和 images 里早期的 avatar_user / avatar_peer 老头像数据区分开
+const CHAT_IMAGE_KEY_PREFIX = "img_";
+let chatImageMap = {};//图片 id → dataURL，渲染时同步取（启动时一次性读进内存）
 let currentGroup = "未分组";//默认为未分组
 let currentGroupByType = {wordCard:"未分组"};//每个类型各自记住自己选中的分组
 
@@ -47,3 +52,6 @@ const NAME_SETTING_KEYS = ["userName","peerName","peerRemark","lastBackupAt","ba
 
 //2.59 布尔类设置：Number(true)=1 会被存成数字，所以跳过数字那一套，单独按 true 判定
 const FLAG_SETTING_KEYS = ["keepAliveEnabled"];
+
+//2.67 数组类设置：Number(array) 会得出 0 / NaN，必须跳过数字那套，单独按字符串数组规整
+const LIST_SETTING_KEYS = ["fragmentTags"];

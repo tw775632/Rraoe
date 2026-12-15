@@ -54,6 +54,10 @@ function renderMessages() {
             //2.5821 图片比文字窄一档：上限换成气泡最大宽度的 3/4；图本身更窄时仍按原图宽，不放大
             stack.style.maxWidth = getComputedStyle(document.documentElement).getPropertyValue("--msg-image-max-width").trim() || "50%";
         }
+        if (msg.type === "fragment") {
+            //2.65 碎片卡片按 --msg-max-width 的一半算宽度：先给 msgStack 一个确定的宽度
+            stack.style.width = "100%";
+        }
         stack.style.minWidth = "0";
         stack.style.alignItems = isUser ? "flex-end" : "flex-start";
 
@@ -63,7 +67,8 @@ function renderMessages() {
         let imageTapSrc = "";//2.582 取到图才记下来，占位图保持空串
 
         if (msg.type === "image" || msg.type === "sticker") {
-            const src = mediaSrcOf(msg);
+            //2.64 聊天图片走 images 仓库（imageId），表情包仍走 media（mediaId）
+            const src = msg.type === "image" ? chatImageSrcOf(msg) : mediaSrcOf(msg);
             if (src) {
                 contentEl = document.createElement("div");
                 contentEl.className = (msg.type === "sticker" ? "msgSticker" : "msgImage") + " " + (isUser ? "msgMediaUser" : "msgMediaPeer");
@@ -128,53 +133,91 @@ function renderMessages() {
                 stack.appendChild(noteBubble);
             }
         } else if (msg.type === "fragment") {
-            //造一个卡片外壳
+            //2.65 占位只带 fragmentId，内容按 id 去 fragments 里查
+            const fragment = findFragmentById(msg.fragmentId);
             contentEl = document.createElement("div");
             contentEl.className = "msgFragmentCard";
-            //加入文字
-            const fragText = document.createElement("div");
-            fragText.className = "msgFragmentText";
-            fragText.textContent = msg.text;
-            contentEl.appendChild(fragText);
-            //加入标签
-            const fragTag = document.createElement("div");
-            fragTag.className = "msgFragmentTag";
-            fragTag.textContent = msg.tag || "#未分类";
-            contentEl.appendChild(fragTag);
-            //放进消息查找
+            if (!fragment) {
+                //查不到内容（老数据没 id / 只导入了 messages）：退化成灰色提示块
+                contentEl.classList.add("msgFragmentMissing");
+                contentEl.textContent = "[这块时光碎片已经找不到了]";
+            } else {
+                const imageBox = document.createElement("div");
+                imageBox.className = "msgFragmentImage";
+                const src = fragment.imageId ? (chatImageMap[fragment.imageId] || "") : "";
+                if (src) {
+                    const img = document.createElement("img");
+                    img.src = src;
+                    img.alt = "碎片图片";
+                    imageBox.appendChild(img);
+                } else {
+                    imageBox.classList.add("empty");
+                }
+                contentEl.appendChild(imageBox);
+
+                const fragText = document.createElement("div");
+                fragText.className = "msgFragmentText";
+                fragText.textContent = fragment.text || "";
+                contentEl.appendChild(fragText);
+
+                //2.70 peer 回复区：后 3 行显示这块碎片收到的回复（三个空格连接）
+                const fragPeer = document.createElement("div");
+                fragPeer.className = "msgFragmentPeer";
+                fragPeer.textContent = fragmentPeerDisplayText(fragment.id);
+                contentEl.appendChild(fragPeer);
+
+                const fragTag = document.createElement("div");
+                fragTag.className = "msgFragmentTag";
+                fragTag.textContent = fragment.tag || "#未分类";
+                contentEl.appendChild(fragTag);
+            }
             stack.appendChild(contentEl);
-            
+            if (fragment) {
+                bindFragmentTap(contentEl, fragment.id);//2.68 轻点打开放大详情页
+            }
+        } else if (msg.type === "fragmentGone") {
+            //2.65 墓碑：居中灰字，不带头像
+            contentEl = document.createElement("div");
+            contentEl.className = "msgFragmentGone";
+            contentEl.textContent = msg.text || "[这次曾经是一块时光碎片]";
         } else {
             contentEl = document.createElement("div");
             contentEl.className = "msgBubble " + (isUser ? "msgBubbleUser" : "msgBubblePeer");
             contentEl.style.maxWidth = "100%";//宽度由外层 msgStack 统一限制
             const textLine = document.createElement("div");
-            textLine.textContent = noteVisible ? msg.note : msg.text;//有注释时气泡只显示注释
+            textLine.textContent = noteVisible ? msg.note : msg.text;
             contentEl.appendChild(textLine);
-            if (noteVisible) {//2.61 原消息降级为气泡外灰字，位置改到气泡上方
+            if (noteVisible) {
                 const original = document.createElement("div");
                 original.className = "msgOriginal";
                 original.textContent = msg.text;
-                stack.appendChild(original);//先进栈：灰字在上
+                stack.appendChild(original);
             }
-            stack.appendChild(contentEl);//气泡跟在灰字后面
+            stack.appendChild(contentEl);
         }
-        contentEl.style.touchAction = "pan-x pan-y";
 
-        //2.582 轻点开预览：只有取到图才给回调，占位图点了没反应
-        const tapPreview = imageTapSrc
-            ? function () { openChatImagePreview(imageTapSrc); }
-            : null;
-        bindNoteLongPress(contentEl, msg, tapPreview);//2.56.1 user 消息也支持长按（只出引用项）
-
-        if (isUser) {
-            row.appendChild(stack);//user 靠右
-            row.appendChild(avatar);
+        //碎片卡片与墓碑：不接长按，不出任何编辑栏
+        if (msg.type === "fragment" || msg.type === "fragmentGone") {
+            contentEl.style.touchAction = "pan-y";
         } else {
-            row.appendChild(avatar);//peer 靠左
-            row.appendChild(stack);
+            contentEl.style.touchAction = "pan-x pan-y";
+            const tapPreview = imageTapSrc
+                ? function () { openChatImagePreview(imageTapSrc); }
+                : null;
+            bindNoteLongPress(contentEl, msg, tapPreview);
         }
-        item.appendChild(row);//时间/日期在行上方，不参与气泡与头像布局
+
+        if (msg.type === "fragmentGone") {
+            item.appendChild(contentEl);//墓碑：不带头像、居中
+        } else if (isUser) {
+            row.appendChild(stack);
+            row.appendChild(avatar);
+            item.appendChild(row);
+        } else {
+            row.appendChild(avatar);
+            row.appendChild(stack);
+            item.appendChild(row);
+        }
         if (msg.quote) {//2.61 引用框移到气泡/塔罗卡下方（行内顺序：灰字 → 气泡 → 引用框），user / peer 通用
             const quoteEl = document.createElement("div");
             quoteEl.className = "msgQuote " + (isUser ? "msgQuoteUser" : "msgQuotePeer");
@@ -195,4 +238,65 @@ function renderMessages() {
     } else {
         chatArea.scrollTop = chatArea.scrollHeight;
     }
+    if(typeof refreshFragmentDetailIfOpen === "function"){
+        refreshFragmentDetailIfOpen();//2.70 详情页开着时，注释 / 回复变化跟着刷新
+    }
+}
+
+//2.70 某块碎片的 peer 回复文字：按时间顺序、三个空格连接；注释优先（注释被隐藏则用原文）
+function fragmentPeerDisplayText(fragmentId){
+    if(!fragmentId){
+        return "";
+    }
+    return messagesData.filter(function(msg){
+        return msg && msg.replyFragId === fragmentId;
+    }).map(function(msg){
+        if(msg.note && !msg.noteHidden){
+            return msg.note;
+        }
+        return msgQuoteText(msg);
+    }).filter(function(text){
+        return text !== "";
+    }).join("   ");
+}
+
+//2.68 碎片卡片轻点打开详情页：移动超过 10px 或按住超过 700ms 都不算点击，
+//滚动、长按都不会误触发（碎片本来就没有长按菜单）
+function bindFragmentTap(el, fragmentId){
+    if(!el || !fragmentId){
+        return;
+    }
+    let startX = 0;
+    let startY = 0;
+    let startAt = 0;
+    let tracking = false;
+    el.addEventListener("pointerdown", function(event){
+        if(event.button !== undefined && event.button !== 0){
+            return;
+        }
+        tracking = true;
+        startX = event.clientX;
+        startY = event.clientY;
+        startAt = Date.now();
+    });
+    el.addEventListener("pointerup", function(event){
+        if(!tracking){
+            return;
+        }
+        tracking = false;
+        const dx = Math.abs(event.clientX - startX);
+        const dy = Math.abs(event.clientY - startY);
+        if(dx > 10 || dy > 10){//拖动 = 滚动，不打开
+            return;
+        }
+        if(Date.now() - startAt > 700){//长按不打开
+            return;
+        }
+        if(typeof openFragmentDetail === "function"){
+            openFragmentDetail(fragmentId);
+        }
+    });
+    el.addEventListener("pointercancel", function(){
+        tracking = false;
+    });
 }

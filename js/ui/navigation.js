@@ -38,7 +38,13 @@ function showPage(pageId){
         mailboxSide = "sent";
         renderMailbox();
     }
+        if(pageId === "fragmentsPage"){//每次进时光碎片页，重算总览页
+        renderFragmentsPage().catch(function(error){
+            console.error("时光碎片页渲染失败", error);
+        });
+    }
 }
+
 
 document.getElementById("backHomeBtn").addEventListener("click",function(){
         showPage("homePage");
