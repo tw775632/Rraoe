@@ -18,7 +18,7 @@ const defaultSettings = {
     fragmentTags:["#未分类","#收藏"],//2.67 时光碎片标签库：#未分类 必须始终存在且排第一
     questionWaitSeconds:10,//2.75 提问卡片从提问到出结果的等待秒数（3–60 取整）
     anniversaryDate:"",//2.8 纪念日日期 YYYY-MM-DD，空表示还没设定
-    anniversaryText:"",//2.8 纪念日自定义文本，最多 10 个字符
+    anniversaryText:"",//2.8 纪念日自定义文本，最多 15 个字符
 };
 let appSettings = Object.assign({},defaultSettings);
 //词库

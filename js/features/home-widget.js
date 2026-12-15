@@ -52,15 +52,12 @@ function renderHomeWidget(){
     const diff = anniversaryDayDiff();
     daysEl.style.display = "";
     metaEl.classList.remove("isGuide");
-    if(diff > 0){//过去的纪念日：显示已经过去的天数
-        daysEl.textContent = String(diff);
-        daysEl.classList.remove("isWide");
+    if(diff > 0){//过去的纪念日：显示已经过去多少天，和「今天 / 还有 N 天」一样带量词
+        daysEl.textContent = diff + " 天";
     }else if(diff === 0){//就是今天
         daysEl.textContent = "今天";
-        daysEl.classList.add("isWide");
     }else{//未来的纪念日：显示「还有 N 天」，不出负数
         daysEl.textContent = "还有 " + Math.abs(diff) + " 天";
-        daysEl.classList.add("isWide");
     }
     metaEl.textContent = parsed.year + "年" + parsed.month + "月" + parsed.day + "日"
         + (appSettings.anniversaryText ? " · " + appSettings.anniversaryText : "");
@@ -283,9 +280,9 @@ document.getElementById("anniversaryModal").addEventListener("click", function(e
     }
 });
 
-//文本上限 10 个字符：按字符数截断，别让 emoji 之类占两位
+//文本上限 15 个字符：按字符数截断，别让 emoji 之类占两位
 document.getElementById("anniversaryTextInput").addEventListener("input", function(){
-    const limited = Array.from(this.value).slice(0, 10).join("");
+    const limited = Array.from(this.value).slice(0, 15).join("");
     if(limited !== this.value){
         this.value = limited;
     }

@@ -496,6 +496,7 @@
     </div><!-- app 结束 -->
 
     <div id="composerMask"></div><!--底部面板遮罩：点它收起-->
+    <button id="versionBanner" type="button">有新版本，点此刷新</button><!--2.8 版本检测横幅：默认隐藏，版本号变了才显示-->
     <!--2.59 后台静音保活用的播放器：src 由静音音频 Blob 的 objectURL 填入，关闭时移除 src 并释放 URL-->
     <!--注意不设 muted：音频本身全零静音，设 muted 有些系统不算「正在播放音频」，起不到保活作用-->
     <audio id="keepAliveAudio" loop playsinline preload="auto"></audio>
@@ -674,7 +675,7 @@
         <div class="modalBox">
             <h3>设定纪念日</h3>
             <div id="anniversaryTextRow">
-                <input id="anniversaryTextInput" type="text" maxlength="10" placeholder="写一句纪念的话，10 字以内">
+                <input id="anniversaryTextInput" type="text" maxlength="15" placeholder="写一句纪念的话，15 字以内">
                 <button id="anniversaryPickBtn" class="iconTextBtn" type="button"><span class="btnIcon"
                         data-icon="calendar-heart"></span>设定纪念日</button><!--点它才展开下面的日期滚轮-->
             </div>
@@ -810,6 +811,9 @@
     <script src="js/features/notification.js"></script>
     <!-- 上拉栏、分页手势、选图、视口高度：依赖前面所有模块，加载即初始化面板 -->
     <script src="js/ui/composer.js"></script>
+
+    <!-- 2.8 版本检测：读 version.json，值变了在顶部提示刷新（启动时只记基线） -->
+    <script src="js/core/version-check.js"></script>
 
 
     <!-- 启动：必须最后加载，内部按 openDB → 备份自检 → 读库 → 渲染 → 通知 → 备份提醒 顺序执行 -->

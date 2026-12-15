@@ -76,6 +76,8 @@
                 --home-gap: 10px;
                 --home-row-gap: 14px;
                 --home-label-height: 14px;
+                /* 2.8 一个格子的高度：图标 + 图标与名称间距(4px) + 名称高度；软件区按两行算高度 */
+                --home-cell-height: calc(var(--home-icon-size) + 4px + var(--home-label-height));
                 /* 2.53-B 头像：尺寸/圆角/占位色/间距集中在这里 */
                 --profile-avatar-size: 64px;
                 --profile-avatar-radius: 8px;
@@ -231,13 +233,14 @@
                 overflow: hidden;
             }
 
-            /* 2.8 主页面小组件：离屏幕左右各 10px，上 2/3 图片 + 下 1/3 纪念日
+            /* 2.8 主页面小组件：上 2/3 图片 + 下 1/3 纪念日
+               左右边距与软件区共用 --home-side，保证两处严格对齐；相对上一版整体下移 20px
                层级：在壁纸层之上（z-index 1），底栏在页面容器外、天然在它下面；
                只在小组件自己的矩形里吃点击，不挡桌面图标 */
             #homeWidget {
                 flex: 0 0 auto;
                 height: 33.333%;
-                margin: 0 10px;
+                margin: 20px var(--home-side) 0;
                 display: flex;
                 flex-direction: column;
                 overflow: hidden;
@@ -269,8 +272,8 @@
                 width: 100%;
                 display: flex;
                 align-items: center;
-                gap: 10px;
-                padding: 0 14px;
+                gap: 8px;
+                padding: 0 12px;
                 border: none;
                 border-top: 1px solid var(--ui-border);
                 background: #fff;
@@ -280,23 +283,21 @@
                 cursor: pointer;
             }
 
+            /* 三个状态的文案（595 天 / 今天 / 还有 10 天）统一这个字号，视觉分量一致 */
             .homeWidgetDays {
                 flex: 0 0 auto;
-                font-size: 30px;
+                font-size: 24px;
                 line-height: 1;
                 font-weight: 600;
                 color: #111;
+                white-space: nowrap;
             }
 
-            /* 显示「今天 / 还有 N 天」时字号收一档，避免占满整条 */
-            .homeWidgetDays.isWide {
-                font-size: 18px;
-            }
-
+            /* 日期 · 自定义文本：字号比天数小一档、比原来的 12px 更实，单行超长仍省略 */
             .homeWidgetMeta {
                 flex: 1 1 auto;
                 min-width: 0;
-                font-size: 12px;
+                font-size: 14px;
                 line-height: 1.3;
                 color: var(--ui-muted);
                 overflow: hidden;
@@ -309,15 +310,16 @@
                 color: #aaa;
             }
 
+            /* 中间留白吃掉剩余高度：软件区因此整体贴住下方圆点 */
             #homeMiddleSpace {
-                flex: 0 0 auto;
-                height: 16.667%;
-                /* 中间留白：图标区从下半屏开始 */
+                flex: 1 1 auto;
+                min-height: 0;
             }
 
+            /* 软件区固定两行：高度 = 2 × 单元格 + 行间距，不再撑满剩余空间 */
             #homePager {
-                flex: 1;
-                min-height: 0;
+                flex: 0 0 auto;
+                height: calc(2 * var(--home-cell-height) + var(--home-row-gap));
                 overflow: hidden;
                 margin: 0 var(--home-side);
                 position: relative;
@@ -392,7 +394,8 @@
                 align-items: center;
                 justify-content: center;
                 gap: 6px;
-                margin: 4px 0 6px;
+                margin: 10px 0 6px;
+                /* 2.8 软件区底边到圆点固定 10px */
                 position: relative;
                 /* 2.63 圆点在壁纸层之上 */
                 z-index: 1;
@@ -2550,6 +2553,36 @@
                 #orientationHint {
                     display: flex;
                 }
+            }
+
+            /* 2.8 版本检测横幅：贴顶 fixed，z-index 高于顶栏与底栏；点击区高度 ≥44px，不吃安全区 */
+            #versionBanner {
+                display: none;
+                position: fixed;
+                left: 0;
+                right: 0;
+                top: 0;
+                z-index: 1100;
+                width: 100%;
+                min-height: 44px;
+                margin: 0;
+                padding: calc(env(safe-area-inset-top, 0px) + 11px) 16px 11px;
+                border: none;
+                background: rgba(45, 45, 45, 0.96);
+                color: #fff;
+                font-family: inherit;
+                font-size: 14px;
+                line-height: 1.3;
+                text-align: center;
+                align-items: center;
+                justify-content: center;
+                box-sizing: border-box;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            #versionBanner.show {
+                display: flex;
             }
 
             /* 2.57.1 信箱：顶栏页签 + 状态行 + 按月分组的信封列表 */

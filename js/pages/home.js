@@ -4,6 +4,10 @@ const HOME_APPS = [//2.53-A 主页面：手机桌面式排布
     {name:"信箱", page:"mailboxPage", icon:"mail"},//2.57.1 信箱入口
     {name:"时光碎片", page:"fragmentsPage", icon:"gift"},//时光碎片入口
 ];
+//2.8 软件区固定两行、每行 4 个：一页 8 格，超出才翻到下一页
+const HOME_COLUMNS = 4;
+const HOME_ROWS_PER_PAGE = 2;
+const HOME_PER_PAGE = HOME_COLUMNS * HOME_ROWS_PER_PAGE;
 let homePageIndex = 0;//当前桌面页
 
 function goHomePage(index){
@@ -16,20 +20,12 @@ function goHomePage(index){
     });
 }
 
-//按可用高度算每页行数（每行 4 个），再按软件数量分页
+//按固定每页 8 格分页（软件区高度由 CSS 定死，两行 + 圆点 + 底栏永远在屏内）
 function renderHome(){
-    const pager = document.getElementById("homePager");
     const pagesBox = document.getElementById("homePages");
     const dotsBox = document.getElementById("homeDots");
-    if(!pager || pager.clientHeight === 0) return;//不在主页面时不重算
-    const rootStyle = getComputedStyle(document.documentElement);
-    const iconSize = parseFloat(rootStyle.getPropertyValue("--home-icon-size")) || 56;
-    const labelHeight = parseFloat(rootStyle.getPropertyValue("--home-label-height")) || 14;
-    const rowGap = parseFloat(rootStyle.getPropertyValue("--home-row-gap")) || 14;
-    const cellHeight = iconSize + 4 + labelHeight;
-    const rows = Math.max(1, Math.floor((pager.clientHeight + rowGap) / (cellHeight + rowGap)));
-    const perPage = rows * 4;
-    const pageCount = Math.max(1, Math.ceil(HOME_APPS.length / perPage));
+    if(!pagesBox || !dotsBox) return;
+    const pageCount = Math.max(1, Math.ceil(HOME_APPS.length / HOME_PER_PAGE));
     if(homePageIndex >= pageCount) homePageIndex = pageCount - 1;
 
     pagesBox.innerHTML = "";
@@ -37,7 +33,7 @@ function renderHome(){
     for(let p = 0; p < pageCount; p++){
         const pageEl = document.createElement("div");
         pageEl.className = "homeAppPage";
-        HOME_APPS.slice(p * perPage, (p + 1) * perPage).forEach(function(app){
+        HOME_APPS.slice(p * HOME_PER_PAGE, (p + 1) * HOME_PER_PAGE).forEach(function(app){
             const btn = document.createElement("button");
             btn.className = "homeApp";
             btn.type = "button";

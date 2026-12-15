@@ -82,12 +82,12 @@ function normalizeAnniversaryDate(raw){
     return parsed.year + "-" + String(parsed.month).padStart(2, "0") + "-" + String(parsed.day).padStart(2, "0");
 }
 
-//2.8 纪念日文本：单行，trim 后最多 10 个字符（按字符数算，不按字节）
+//2.8 纪念日文本：单行，trim 后最多 15 个字符（按字符数算，不按字节）
 function normalizeAnniversaryText(raw){
     if(typeof raw !== "string"){
         return "";
     }
-    return Array.from(raw.trim()).slice(0, 10).join("");
+    return Array.from(raw.trim()).slice(0, 15).join("");
 }
 
 //读到的设置和默认值合并：缺项补默认，越界拉回范围，保证最多不少于最少

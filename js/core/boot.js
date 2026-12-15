@@ -4,6 +4,7 @@ window.addEventListener("resize", renderHome);
 hydrateIcons(document);//初始化：底栏等静态图标
 renderHome();
 checkIcons();//初始化后自检一次：图标键是否齐全、按钮是否有占位
+initVersionCheck();//2.8 版本检测：启动只记基线，之后版本号变了才提示
 
 //启动第二段：从 indexDB 读库并渲染（顺序固定，不要调换）
 //openDB → 备份自检 → 读信件 → 读消息 → 读设置 → 读分组 → 读媒体 / 迁移 / 头像 → renderMessages → 通知参数 → 备份提醒
