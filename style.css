@@ -286,11 +286,12 @@
             /* 三个状态的文案（595 天 / 今天 / 还有 10 天）统一这个字号，视觉分量一致 */
             .homeWidgetDays {
                 flex: 0 0 auto;
-                font-size: 24px;
+                font-size: 26px;
                 line-height: 1;
                 font-weight: 600;
                 color: #111;
                 white-space: nowrap;
+                padding:5px;
             }
 
             /* 日期 · 自定义文本：字号比天数小一档、比原来的 12px 更实，单行超长仍省略 */
@@ -394,7 +395,7 @@
                 align-items: center;
                 justify-content: center;
                 gap: 6px;
-                margin: 10px 0 6px;
+                margin: 20px 0 6px;
                 /* 2.8 软件区底边到圆点固定 10px */
                 position: relative;
                 /* 2.63 圆点在壁纸层之上 */

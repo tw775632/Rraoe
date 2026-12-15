@@ -812,12 +812,98 @@
     <!-- 上拉栏、分页手势、选图、视口高度：依赖前面所有模块，加载即初始化面板 -->
     <script src="js/ui/composer.js"></script>
 
-    <!-- 2.8 版本检测：读 version.json，值变了在顶部提示刷新（启动时只记基线） -->
-    <script src="js/core/version-check.js"></script>
-
 
     <!-- 启动：必须最后加载，内部按 openDB → 备份自检 → 读库 → 渲染 → 通知 → 备份提醒 顺序执行 -->
     <script src="js/core/boot.js"></script>
+
+    <!-- 2.8 版本检测：内联在这里（不能放外部文件——手机上跑的是旧页面，新加的外部脚本永远不会被加载）
+         整段包在 IIFE 里，不新增任何全局名字：传统 script 共享全局词法环境，重名会让整页 SyntaxError -->
+    <script>
+        (function(){
+            var VERSION_FILE = "./version.json";
+            var baseline = "";//基线：启动时读到的版本；空表示还没读到过（离线 / 404）
+            var checking = false;//防并发：visibilitychange 与 pageshow 同时到达时只跑一次
+
+            function reloadWithVersion(){
+                //带时间戳重载：iOS 主屏 PWA 可能从自己的缓存里翻旧 HTML，这样才会真去服务器拿新页面
+                location.replace(location.pathname + "?v=" + Date.now());
+            }
+
+            //横幅节点缺失时自己建一个，不依赖页面结构，拿不到也不抛错
+            function bannerNode(){
+                var el = document.getElementById("versionBanner");
+                if(el){
+                    return el;
+                }
+                el = document.createElement("button");
+                el.id = "versionBanner";
+                el.type = "button";
+                el.textContent = "有新版本，点此刷新";
+                el.addEventListener("click", reloadWithVersion);
+                document.body.appendChild(el);
+                return el;
+            }
+
+            //带时间戳 + no-store：绕过浏览器与 iOS PWA 的缓存；任何失败都当没读到
+            function fetchRemoteVersion(){
+                return fetch(VERSION_FILE + "?t=" + Date.now(), { cache: "no-store" }).then(function(response){
+                    if(!response.ok){
+                        return "";
+                    }
+                    return response.json().then(function(data){
+                        return data && typeof data.version === "string" ? data.version.trim() : "";
+                    });
+                }).catch(function(){
+                    return "";
+                });
+            }
+
+            //isFirst=true 只记基线不提示；基线为空时同样只记录，避免第一次就误报
+            function checkVersion(isFirst){
+                if(checking){
+                    return;
+                }
+                checking = true;
+                fetchRemoteVersion().then(function(remote){
+                    checking = false;
+                    if(remote === ""){
+                        return;
+                    }
+                    if(isFirst || baseline === ""){
+                        baseline = remote;
+                        return;
+                    }
+                    if(remote !== baseline){
+                        bannerNode().classList.add("show");
+                    }
+                });
+            }
+
+            //启动读一次：页面加载完成后只记基线；不自动刷新，用户可能正在打字或写信
+            if(document.readyState === "complete"){
+                checkVersion(true);
+            }else{
+                window.addEventListener("load", function(){
+                    checkVersion(true);
+                });
+            }
+
+            //切回前台 / 从后台恢复：iOS 主屏应用经常只触发 pageshow，两处都查，checking 保证同时只跑一次
+            document.addEventListener("visibilitychange", function(){
+                if(document.visibilityState === "visible"){
+                    checkVersion(false);
+                }
+            });
+            window.addEventListener("pageshow", function(){
+                checkVersion(false);
+            });
+
+            var node = document.getElementById("versionBanner");
+            if(node){
+                node.addEventListener("click", reloadWithVersion);
+            }
+        })();
+    </script>
 
 </body>
 
