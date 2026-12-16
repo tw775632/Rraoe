@@ -37,7 +37,7 @@
                 <div id="chatHeader"><!--顶栏：返回 + 标题 + 详情-->
                     <button id="backHomeBtn" aria-label="返回"><span class="btnIcon"
                             data-icon="arrow-left"></span></button><!--返回主页面按钮-->
-                    <div id="chatTitle">备注区</div><!--2.58 备注区：有备注显示备注，没有显示「备注区」占位；正在输入时临时显示提示-->
+                    <div id="chatTitle"><span id="chatTitleText">备注区</span><span id="chatTitleDots" class="typeDots"><i></i><i></i><i></i></span></div><!--2.58 备注区；2.852 正在输入时后缀三个点逐个淡入-->
                     <button id="chatMoreBtn" class="iconOnlyBtn" type="button" aria-label="聊天详情"><span class="btnIcon"
                             data-icon="more-horizontal"></span></button><!--进入聊天详情-->
                 </div>
@@ -340,6 +340,10 @@
                 </div>
 
                 <div class="settingPane active" id="settingGeneral" data-tab="general">
+                    <div class="settingRow settingLinkRow" id="dndRow"><!--2.852 免打扰时间：整行可点，行内显示当前区间-->
+                        <span class="settingLabel">免打扰时间</span>
+                        <span id="dndState" class="settingValue">23:00 – 08:00</span>
+                    </div>
                     <div class="settingRow settingLinkRow" id="homeWallpaperEntryBtn"><!--2.63 更改主页面壁纸入口：整行可点-->
                         <span class="settingLabel">更改主页面壁纸</span>
                         <span class="btnIcon" data-icon="chevron-right"></span>
@@ -536,11 +540,30 @@
             </div>
             <div id="callAvatar" class="callAvatar"></div><!--peer 头像：取现有头像缓存，没设就是灰圆-->
             <div id="callName" class="callName"></div><!--备注优先，空则用 peer 显示名-->
-            <div id="callStatus" class="callStatus">正在呼叫</div>
+            <div id="callStatus" class="callStatus"><span id="callStatusText">正在呼叫</span><span id="callStatusDots" class="typeDots"><i></i><i></i><i></i></span></div>
             <div id="callTimer" class="callTimer">00:00</div>
             <div class="callActions">
                 <button id="callHangupBtn" class="callHangupBtn" type="button" aria-label="挂断"><span class="btnIcon"
                         data-icon="phone"></span></button><!--红色圆形挂断键：图标 phone 旋 135°-->
+            </div>
+        </div>
+    </div>
+    <!-- 2.852 peer 主动来电：复用 2.851 的 .callDialog 骨架；单独一层，z-index 压过大图预览与所有弹窗 -->
+    <div id="incomingCallModal" class="incomingCallMask">
+        <div id="incomingCallDialog" class="callDialog incomingCallDialog">
+            <div class="callHeader">
+                <div class="callTitle">通话</div>
+            </div>
+            <div id="incomingCallAvatar" class="callAvatar"></div>
+            <div id="incomingCallName" class="callName"></div>
+            <div id="incomingCallStatus" class="callStatus"><span id="incomingCallStatusText">peer 来电</span><span
+                    id="incomingCallDots" class="typeDots show"><i></i><i></i><i></i></span></div>
+            <div id="incomingCallTimer" class="callTimer">00:00</div>
+            <div class="callActions">
+                <button id="incomingAcceptBtn" class="callHangupBtn callAcceptBtn" type="button"
+                    aria-label="接听"><span class="btnIcon" data-icon="phone"></span></button>
+                <button id="incomingDeclineBtn" class="callHangupBtn" type="button" aria-label="挂断"><span
+                        class="btnIcon" data-icon="phone"></span></button>
             </div>
         </div>
     </div>
@@ -652,7 +675,35 @@
 
     <div id="noteMenu"></div><!--长按注释操作框：按钮按状态动态生成-->
 
-    <div id="letterReminderModal" class="modalMask"><!--2.61 提醒寄信：0–23 点滚轮，中间高亮带就是当前选中项-->
+    <!-- 2.852 免打扰时间：开始 / 结束两个整点滚轮并排，复用 2.61 提醒寄信那套滚轮 -->
+    <div id="dndModal" class="modalMask">
+        <div class="modalBox">
+            <h3>免打扰时间</h3>
+            <p class="modalHint">免打扰期间不主动来电；窗口结束后顺延 1–10 分钟再触发。开始和结束相同表示不启用。</p>
+            <div class="dndWheels">
+                <div class="dndWheelCol">
+                    <div id="dndStartWheel" class="wheel dndWheel">
+                        <div class="wheelBand"></div>
+                        <div id="dndStartTrack" class="wheelTrack"></div>
+                    </div>
+                    <div class="dndWheelLabel">开始</div>
+                </div>
+                <div class="dndWheelCol">
+                    <div id="dndEndWheel" class="wheel dndWheel">
+                        <div class="wheelBand"></div>
+                        <div id="dndEndTrack" class="wheelTrack"></div>
+                    </div>
+                    <div class="dndWheelLabel">结束</div>
+                </div>
+            </div>
+            <div class="noteModalActions">
+                <button id="dndCancelBtn" type="button">取消</button>
+                <button id="dndSaveBtn" type="button">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2.61 提醒寄信：0–23 点滚轮，中间高亮带就是当前选中项 -->
         <div class="modalBox">
             <h3>提醒寄信</h3>
             <p class="modalHint">选一个整点：过了这个点再进「寄出的信」，会自动打开信纸</p>
@@ -837,6 +888,8 @@
     <script src="js/features/question.js"></script>
     <!-- 通话（2.851）：纯装饰，不申请任何权限 -->
     <script src="js/features/call.js"></script>
+    <!-- peer 主动行为调度器（2.852）：来电等主动行为统一走这里，含免打扰闸门 -->
+    <script src="js/features/peer-proactive.js"></script>
     <!-- 备份：导出全部 / 轻量化 / 备份提醒 -->
     <script src="js/features/backup.js"></script>
     <!-- 导入：导入全部数据 / 导入字卡 -->

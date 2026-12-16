@@ -19,6 +19,8 @@ const defaultSettings = {
     questionWaitSeconds:10,//2.75 提问卡片从提问到出结果的等待秒数（3–60 取整）
     anniversaryDate:"",//2.8 纪念日日期 YYYY-MM-DD，空表示还没设定
     anniversaryText:"",//2.8 纪念日自定义文本，最多 15 个字符
+    dndStartHour:23,//2.852 免打扰开始整点（0–23）；start === end 视为不启用
+    dndEndHour:8,//2.852 免打扰结束整点（0–23）；start > end 表示跨天
 };
 let appSettings = Object.assign({},defaultSettings);
 //词库

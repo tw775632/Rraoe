@@ -2385,8 +2385,125 @@
                 cursor: pointer;
             }
 
+            /* 2.852 三点逐个淡入：正在呼叫 / peer 正在输入共用这一套（纯 CSS，不占 JS 定时器） */
+            .typeDots {
+                display: none;
+                margin-left: 2px;
+            }
+
+            .typeDots.show {
+                display: inline-flex;
+                align-items: center;
+                gap: 2px;
+                height: 1em;
+            }
+
+            .typeDots i {
+                display: block;
+                width: 3px;
+                height: 3px;
+                border-radius: 50%;
+                background: currentColor;
+                opacity: 0;
+                animation: typeDotFade 1.2s infinite;
+                /* 去掉 .show 就是 display:none，动画随之停止，不留残余 */
+            }
+
+            .typeDots i:nth-child(2) {
+                animation-delay: 0.2s;
+            }
+
+            .typeDots i:nth-child(3) {
+                animation-delay: 0.4s;
+            }
+
+            @keyframes typeDotFade {
+                0%,
+                20% {
+                    opacity: 0;
+                }
+
+                40% {
+                    opacity: 1;
+                }
+
+                80% {
+                    opacity: 1;
+                }
+
+                100% {
+                    opacity: 0;
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .typeDots i {
+                    animation: none;
+                    opacity: 1;
+                }
+            }
+
+            /* 2.852 peer 来电：单独一层，压过大图预览(1600)与所有 .modalMask(1500) */
+            .incomingCallMask {
+                display: none;
+                position: fixed;
+                left: 0;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 2000;
+                background-color: rgba(0, 0, 0, 0.5);
+                align-items: center;
+                justify-content: center;
+            }
+
+            .incomingCallMask.show {
+                display: flex;
+            }
+
+            .callActions {
+                gap: 24px;
+            }
+
+            /* 接听键：绿色、无边框、圆形，phone 填充白色，不旋转 */
+            .callAcceptBtn {
+                background: #34c759;
+                transform: none;
+            }
+
+            .callAcceptBtn svg {
+                fill: #fff;
+                stroke: #fff;
+            }
+
+            /* 2.852 免打扰弹窗：开始 / 结束两个滚轮并排 */
+            .dndWheels {
+                display: flex;
+                gap: 10px;
+            }
+
+            .dndWheelCol {
+                flex: 1 1 0;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .dndWheels .dndWheel {
+                width: 100%;
+                margin: 10px 0 4px;
+            }
+
+            .dndWheelLabel {
+                margin-top: 4px;
+                font-size: 12px;
+                color: #888;
+            }
+
             /* 2.61 提醒寄信滚轮：一行 44px、容器 5 行，上下各垫 2 行，首尾也能滚到中间 */
-            #letterReminderWheel {
+            #letterReminderWheel,
+            .dndWheel {
                 position: relative;
                 height: 220px;
                 /* 5 × 44：中间那一行就是选中项 */
@@ -2400,12 +2517,14 @@
                 background: #fff;
             }
 
-            #letterReminderWheel .wheelTrack {
+            #letterReminderWheel .wheelTrack,
+            .dndWheel .wheelTrack {
                 padding: 88px 0;
                 /* 上下各 2 行 × 44：第一项与最后一项也能停在中间 */
             }
 
-            #letterReminderWheel .wheelItem {
+            #letterReminderWheel .wheelItem,
+            .dndWheel .wheelItem {
                 height: 44px;
                 display: flex;
                 align-items: center;
@@ -2415,13 +2534,15 @@
                 scroll-snap-align: center;
             }
 
-            #letterReminderWheel .wheelItem.active {
+            #letterReminderWheel .wheelItem.active,
+            .dndWheel .wheelItem.active {
                 color: #111;
                 /* 中间那项加深，跟高亮带一起表示选中 */
                 font-weight: 600;
             }
 
-            #letterReminderWheel .wheelBand {
+            #letterReminderWheel .wheelBand,
+            .dndWheel .wheelBand {
                 position: absolute;
                 left: 0;
                 right: 0;

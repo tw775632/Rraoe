@@ -82,6 +82,18 @@ function renderCallIdentity(){
     }
 }
 
+//切换灰字状态：text 换文案，dots 控制「三个点逐个淡入」是否播放（纯 CSS，停掉就是 display:none）
+function setCallStatus(text, dots){
+    const label = document.getElementById("callStatusText");
+    if(label){
+        label.textContent = text;
+    }
+    const dotBox = document.getElementById("callStatusDots");
+    if(dotBox){
+        dotBox.classList.toggle("show", !!dots);
+    }
+}
+
 /* ===== 弹窗开合 ===== */
 function openCallStartModal(){
     renderCallIdentity();
@@ -122,6 +134,9 @@ function callRingDelayMs(){
 }
 
 function startCalling(){
+    if(incomingCallActive){
+        return;//来电正响着就不重复拨号（正常情况下被来电层挡住，这里只做兜底）
+    }
     closeCallStartModal();
     renderCallIdentity();
     callPhase = "calling";
@@ -130,7 +145,7 @@ function startCalling(){
     if(dialog){
         dialog.classList.remove("isActive");
     }
-    document.getElementById("callStatus").textContent = "正在呼叫";
+    setCallStatus("正在呼叫", true);//2.852 灰字后面跟三个点
     document.getElementById("callTimer").textContent = "00:00";
     openCallDialog();
     clearTimeout(callRingTimer);
@@ -151,7 +166,7 @@ function resolveCallOutcome(kind){
         if(dialog){
             dialog.classList.add("isActive");
         }
-        document.getElementById("callStatus").textContent = "通话中";
+        setCallStatus("通话中", false);//接通后停掉三点
         closeCallDialog();
         startCallTicking();
         showCallBall();
@@ -164,7 +179,7 @@ function resolveCallOutcome(kind){
     if(kind === "decline"){
         pushCallToast(name + " 现在似乎不太方便接听");
     }else{
-        pushCallToast(name + "好像走开了，晚点再试试吧");
+        pushCallToast(name + "好像不在，晚点再试试吧");
     }
 }
 
@@ -172,7 +187,7 @@ function expandCall(){
     if(callPhase !== "active"){
         return;
     }
-    document.getElementById("callStatus").textContent = "通话中";
+    setCallStatus("通话中", false);
     const dialog = document.getElementById("callDialog");
     if(dialog){
         dialog.classList.add("isActive");
@@ -196,6 +211,74 @@ function hangupCall(){
     closeCallDialog();
     hideCallBall();
     pushCallToast("通话结束，时长 " + formatCallDuration(elapsed));
+}
+
+/* ===== 2.852 peer 主动来电 =====
+   骨架复用 2.851 的 .callDialog；接听后与主动拨打完全同一条路径（球 / 计时 / expand / 挂断） */
+let incomingCallActive = false;//来电弹窗是否开着
+let incomingCallTimer = null;//45 秒无人接
+
+//忙线判断：通话中 / 呼叫中 / 来电弹窗开着，都算忙——调度器据此不再触发新的来电
+function isPeerCallBusy(){
+    return callPhase !== "" || incomingCallActive;
+}
+
+//开始响铃：返回 true 表示真的响起来了（忙的时候返回 false）
+function startIncomingCall(){
+    if(isPeerCallBusy()){
+        return false;
+    }
+    incomingCallActive = true;
+    renderCallIdentity();
+    const name = callPeerName();
+    document.getElementById("incomingCallName").textContent = name;
+    document.getElementById("incomingCallStatusText").textContent = name + " 来电";
+    document.getElementById("incomingCallTimer").textContent = "00:00";
+    document.getElementById("incomingCallDots").classList.add("show");//灰字后面三个点
+    applyAvatarImage(document.getElementById("incomingCallAvatar"), "peer");
+    document.getElementById("incomingCallModal").classList.add("show");
+    //只有页面在后台才真的发系统通知（postNotification 内部会判断 visibilityState）
+    postNotification("incomingCall", "incoming-call-" + Date.now());
+    clearTimeout(incomingCallTimer);
+    incomingCallTimer = setTimeout(function(){
+        incomingCallTimer = null;
+        declineIncomingCall(true);//45 秒没人接
+    }, 45000);
+    return true;
+}
+
+//收起来电弹窗并清掉定时器（接听 / 挂断 / 超时 / 页面卸载都走这里）
+function stopIncomingCall(){
+    clearTimeout(incomingCallTimer);
+    incomingCallTimer = null;
+    incomingCallActive = false;
+    document.getElementById("incomingCallModal").classList.remove("show");
+    document.getElementById("incomingCallDots").classList.remove("show");//顺带停掉三点动画
+}
+
+function acceptIncomingCall(){
+    if(!incomingCallActive){
+        return;
+    }
+    stopIncomingCall();
+    callPhase = "active";
+    callConnectedAt = Date.now();//计时从接听这一刻起算
+    const dialog = document.getElementById("callDialog");
+    if(dialog){
+        dialog.classList.add("isActive");
+    }
+    setCallStatus("通话中", false);
+    document.getElementById("callTimer").textContent = "00:00";
+    startCallTicking();
+    showCallBall();
+}
+
+function declineIncomingCall(timedOut){
+    if(!incomingCallActive){
+        return;
+    }
+    stopIncomingCall();
+    pushCallToast("未接通 " + callPeerName() + " 打来的电话");//落库，刷新后仍在
 }
 
 /* ===== 提示胶囊：写进 messagesData，刷新后还在 ===== */
@@ -341,7 +424,20 @@ document.getElementById("callStartModal").addEventListener("click", function(eve
 });
 document.getElementById("callShrinkBtn").addEventListener("click", closeCallDialog);
 document.getElementById("callHangupBtn").addEventListener("click", hangupCall);
+document.getElementById("incomingAcceptBtn").addEventListener("click", acceptIncomingCall);
+document.getElementById("incomingDeclineBtn").addEventListener("click", function(){
+    declineIncomingCall(false);//手动挂断：与无人接同一条文案
+});
 bindCallBall();
+
+//页面卸载：把所有通话相关定时器清干净，不留悬空 timer
+window.addEventListener("pagehide", function(){
+    clearTimeout(incomingCallTimer);
+    incomingCallTimer = null;
+    clearTimeout(callRingTimer);
+    callRingTimer = null;
+    stopCallTicking();
+});
 
 //切回前台立刻按真实时间重算一次，别等下一次 tick
 document.addEventListener("visibilitychange", function(){

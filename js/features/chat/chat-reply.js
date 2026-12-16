@@ -1,5 +1,6 @@
 //“peer 正在输入”提示：位置常量与后缀都集中在这里
 const TYPING_SUFFIX = "正在输入中……";//前面拼 peer 的显示名
+const TYPING_HEADER_TEXT = "正在输入";//2.852 顶栏用这句 + 三个点逐个淡入
 const TYPING_POSITION = "header";//"input"：显示在输入框上方；"header"：显示到顶栏并替换标题
 
 let typingCount = 0;//还没结束的批次数量，>0 就显示提示
@@ -13,13 +14,17 @@ function chatTitleText(){
 function renderTypingState(){
     const showing = typingCount > 0;
     const bar = document.getElementById("typingBar");
-    const title = document.getElementById("chatTitle");
+    const titleText = document.getElementById("chatTitleText");
+    const titleDots = document.getElementById("chatTitleDots");
     const peerName = displayNameOf("peer");
     if(TYPING_POSITION === "header"){
         bar.style.display = "none";//改到顶栏时，输入框上方那条隐藏
-        title.textContent = showing ? (peerName + TYPING_SUFFIX) : chatTitleText();//提示结束回到备注区
+        //2.852 提示结束回到「备注区」，同时把三个点的动画停掉（display:none）
+        titleText.textContent = showing ? (peerName + TYPING_HEADER_TEXT) : chatTitleText();
+        titleDots.classList.toggle("show", showing);
     }else{
-        title.textContent = chatTitleText();
+        titleText.textContent = chatTitleText();
+        titleDots.classList.remove("show");
         bar.textContent = peerName + TYPING_SUFFIX;
         bar.style.display = showing ? "block" : "none";
     }

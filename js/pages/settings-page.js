@@ -21,6 +21,7 @@ function renderSettingsForm(){
     renderKeepAliveSwitch();//2.59 系统页开关跟着设置回填（刷新 / 导入后一致）
     renderNotificationRow();//2.6 系统页「消息通知」的状态文字跟着权限回填
     renderLetterReminderRow();//2.61 聊天页「提醒寄信」的时间跟着设置回填
+    renderDndRow();//2.852 通用页「免打扰时间」的区间跟着设置回填
 }
 
 //点一次加减：算新值 -> normalizeSettings 校正（最少≤最多、最快≤最慢）-> 回填 -> 立刻存
@@ -140,6 +141,86 @@ document.getElementById("letterReminderSaveBtn").addEventListener("click", async
     appSettings = normalizeSettings(Object.assign({},appSettings,{letterReminderHour:reminderWheelHour}));//过一遍校验再存
     renderSettingsForm();//设置行立即刷新成新时间
     closeLetterReminderPicker();
+    await saveSettings();
+});
+
+/* ===== 2.852 免打扰时间：行内只显示区间，点开弹窗里并排两个整点滚轮 =====
+   320 宽下行内塞两个 5 行高的滚轮会把整行撑到 220px，设置页会被顶得很长；
+   所以行内保持一行文字，点开弹窗再滚——滚轮本身完全复用 2.61 提醒寄信那套（行高 / 垫白 / 高亮带 / 吸附）。 */
+let dndDraftStart = 23;//弹窗里的临时值：点「确定」才写进设置
+let dndDraftEnd = 8;
+
+function dndHourText(hour){
+    return String(hour).padStart(2, "0") + ":00";
+}
+
+//设置行右侧：显示 23:00 – 08:00；两端相同就是「未启用」
+function renderDndRow(){
+    const state = document.getElementById("dndState");
+    if(!state){
+        return;
+    }
+    state.textContent = appSettings.dndStartHour === appSettings.dndEndHour
+        ? "未启用"
+        : dndHourText(appSettings.dndStartHour) + " – " + dndHourText(appSettings.dndEndHour);
+}
+
+function dndWheelIndex(wheelId){
+    const wheel = document.getElementById(wheelId);
+    return Math.min(23, Math.max(0, Math.round(wheel.scrollTop / REMINDER_WHEEL_ROW)));
+}
+
+//铺 24 项并滚到当前值：必须在弹窗 show 之后再调，display:none 时 scrollTop 写不进去
+function fillDndWheel(wheelId, trackId, hour){
+    const track = document.getElementById(trackId);
+    const wheel = document.getElementById(wheelId);
+    track.innerHTML = "";
+    for(let h = 0; h < 24; h++){
+        const row = document.createElement("div");
+        row.className = "wheelItem";
+        row.textContent = dndHourText(h);
+        track.appendChild(row);
+    }
+    void wheel.offsetHeight;//先让布版生效
+    wheel.scrollTop = hour * REMINDER_WHEEL_ROW;
+}
+
+//滚到哪项就高亮哪项，同时把草稿值记下来
+function markDndWheels(){
+    dndDraftStart = dndWheelIndex("dndStartWheel");
+    dndDraftEnd = dndWheelIndex("dndEndWheel");
+    Array.prototype.forEach.call(document.getElementById("dndStartTrack").children, function(row, i){
+        row.classList.toggle("active", i === dndDraftStart);
+    });
+    Array.prototype.forEach.call(document.getElementById("dndEndTrack").children, function(row, i){
+        row.classList.toggle("active", i === dndDraftEnd);
+    });
+}
+
+function openDndPicker(){
+    dndDraftStart = appSettings.dndStartHour;
+    dndDraftEnd = appSettings.dndEndHour;
+    document.getElementById("dndModal").classList.add("show");
+    fillDndWheel("dndStartWheel", "dndStartTrack", dndDraftStart);//先开窗再滚
+    fillDndWheel("dndEndWheel", "dndEndTrack", dndDraftEnd);
+    markDndWheels();
+}
+
+function closeDndPicker(){
+    document.getElementById("dndModal").classList.remove("show");
+}
+
+document.getElementById("dndRow").addEventListener("click", openDndPicker);
+document.getElementById("dndStartWheel").addEventListener("scroll", markDndWheels);
+document.getElementById("dndEndWheel").addEventListener("scroll", markDndWheels);
+document.getElementById("dndCancelBtn").addEventListener("click", closeDndPicker);//取消：不改设置
+document.getElementById("dndSaveBtn").addEventListener("click", async function(){
+    appSettings = normalizeSettings(Object.assign({}, appSettings, {
+        dndStartHour: dndDraftStart,
+        dndEndHour: dndDraftEnd,
+    }));
+    renderSettingsForm();//行内区间立刻刷新
+    closeDndPicker();
     await saveSettings();
 });
 

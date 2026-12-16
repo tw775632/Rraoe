@@ -90,6 +90,19 @@ function normalizeAnniversaryText(raw){
     return Array.from(raw.trim()).slice(0, 15).join("");
 }
 
+//2.852 免打扰整点：只认数字 / 数字字符串，四舍五入后夹在 0–23；其它一律回落默认
+function normalizeHourSetting(raw,fallback){
+    let value;
+    if(typeof raw === "number"){
+        value = raw;
+    }else if(typeof raw === "string" && raw.trim() !== "" && !isNaN(Number(raw))){
+        value = Number(raw);
+    }else{
+        return fallback;//null / undefined / 布尔 / 空串 / 乱码都回落默认
+    }
+    return Math.min(23, Math.max(0, Math.round(value)));
+}
+
 //读到的设置和默认值合并：缺项补默认，越界拉回范围，保证最多不少于最少
 function normalizeSettings(saved){
     const result = Object.assign({},defaultSettings);
@@ -130,6 +143,9 @@ function normalizeSettings(saved){
     result.minDelay = Math.min(60, Math.max(0, result.minDelay));//最快 0–60 秒
     result.maxDelay = Math.min(60, Math.max(result.minDelay, result.maxDelay));//最慢不小于最快，且不超过 60
     result.letterReminderHour = Math.min(23, Math.max(0, Math.round(result.letterReminderHour)));//2.61 提醒寄信夹在 0–23 的整点
+    //2.852 免打扰两个整点：按备份里的原始值校验（null / 非数字回落默认），再夹到 0–23
+    result.dndStartHour = normalizeHourSetting(saved && typeof saved === "object" ? saved.dndStartHour : undefined, defaultSettings.dndStartHour);
+    result.dndEndHour = normalizeHourSetting(saved && typeof saved === "object" ? saved.dndEndHour : undefined, defaultSettings.dndEndHour);
     result.fragmentTags = normalizeFragmentTags(saved && typeof saved === "object" ? saved.fragmentTags : null);//2.67 标签库
     return result;
 }

@@ -4,6 +4,7 @@ window.addEventListener("resize", renderHome);
 hydrateIcons(document);//初始化：底栏等静态图标
 renderHome();
 checkIcons();//初始化后自检一次：图标键是否齐全、按钮是否有占位
+startPeerActiveScheduler();//2.852 peer 主动行为（来电等）开始排期
 //2.8 版本检测已内联进 index.html 末尾：旧页面不会加载新加的外部脚本，脚本文件里做不出来
 
 //启动第二段：从 indexDB 读库并渲染（顺序固定，不要调换）

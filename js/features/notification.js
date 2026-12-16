@@ -9,6 +9,11 @@ const NOTIFICATION_TYPES = {
         title: "{chatTitle}",//模板占位：聊天顶部备注，备注为空时用 peer 的名字
         body: "发来了消息",
     },
+    //2.852 incomingCall：peer 主动来电（页面在后台时才发）
+    incomingCall: {
+        title: "{chatTitle}",
+        body: "来电，快去接听吧",
+    },
 };
 
 //系统页「消息通知」行的状态文字：键与 notificationStatus() 的返回一一对应
