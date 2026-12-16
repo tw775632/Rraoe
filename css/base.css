@@ -1,0 +1,131 @@
+/* 2.9 拆分第 1 批 · base：外壳、图标体系、文字与触控基座（数值零改动） */
+
+
+
+            /* 全局顶部留白 + 分隔线：所有页面共用一条，避免每页各写一份 */
+            #topSpacer {
+                flex: 0 0 auto;
+                height: calc(8px + env(safe-area-inset-top));
+                border-bottom: 1px solid var(--ui-border);
+                box-sizing: border-box;
+                /* 1px 线含在 10px 内，不会叠成 11px */
+            }
+
+            #app {
+                height: 100%;
+                height: var(--app-height, 100%);
+                transform: translateY(var(--app-offset, 0px));
+                /* 对齐可视区顶，底部不留空档 */
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            #pageContainer {
+                flex: 1;
+                overflow: hidden;
+                position: relative;
+            }
+
+            .page {
+                display: none;
+                height: 100%;
+                overflow-y: auto;
+            }
+
+            .page.active {
+                display: block;
+            }
+
+            /* 2.63 背景图层：绝对定位铺满页面，不跟随内容滚动、不吃点击；没有图时透明
+               层在 z-index:0，页面内容统一抬到 1，顶栏 / 输入底栏 / 翻页轨道都在它上面 */
+            .pageBackgroundLayer {
+                position: absolute;
+                left: 0;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 0;
+                background-size: cover;
+                /* 铺满、保持比例，超出部分裁掉 */
+                background-position: center;
+                /* 居中 */
+                background-repeat: no-repeat;
+                pointer-events: none;
+                /* 不挡消息与手势 */
+            }
+
+            /* 2.54 图标体系：[data-icon] 占位由 icons.js 填 svg；按钮只留图标 */
+            .btnIcon {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 18px;
+                height: 18px;
+                font-size: 18px;
+                /* svg 用 1em，跟着这里走 */
+                line-height: 1;
+                vertical-align: middle;
+            }
+
+            .btnIcon svg {
+                width: 1em;
+                height: 1em;
+            }
+
+            .iconOnlyBtn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 40px;
+                /* 触控热区不小于 40px */
+                min-height: 40px;
+                padding: 6px;
+            }
+
+            .iconTextBtn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                min-width: 128px;
+                min-height: 40px;
+                padding: 8px 12px;
+            }
+
+            html,
+            body {
+                height: 100%;
+                overflow: hidden;
+                /* 页面自身不滚，滚动交给消息区/内容区 */
+                touch-action: pan-x pan-y;
+                /* 只允许平移，禁掉双击/双指缩放；单指滚动不受影响 */
+            }
+
+            body {
+                margin: 0;
+                height: 100vh;
+            }
+
+            /* 2.51 触控尺寸：可点区域不小于 40px（不改配色，只撑大热区） */
+            #composerPlusBtn,
+            #emojiBtn,
+            #recordBtn,
+            #chatMoreBtn,
+            #backHomeBtn,
+            #chatDetailBackBtn,
+            .settingTab,
+            .stepper button,
+            .composerItem,
+            .chatDetailPlaceholderBtn {
+                min-height: 40px;
+            }
+
+            #composerPlusBtn,
+            #emojiBtn,
+            #recordBtn,
+            #chatMoreBtn,
+            #backHomeBtn,
+            #chatDetailBackBtn {
+                min-width: 40px;
+            }

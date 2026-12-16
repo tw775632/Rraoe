@@ -9,7 +9,10 @@
     <meta name="x5-orientation" content="portrait">
     <title>chat</title>
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/pages.css">
 
 <body>
     <div id="app"><!--app container-->
@@ -704,6 +707,7 @@
     </div>
 
     <!-- 2.61 提醒寄信：0–23 点滚轮，中间高亮带就是当前选中项 -->
+    <div id="letterReminderModal" class="modalMask"><!--2.852 修复：这里的外层遮罩被误删，导致弹窗游离到 body 流里常驻可见-->
         <div class="modalBox">
             <h3>提醒寄信</h3>
             <p class="modalHint">选一个整点：过了这个点再进「寄出的信」，会自动打开信纸</p>

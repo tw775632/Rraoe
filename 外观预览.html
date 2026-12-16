@@ -1,0 +1,695 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>外观预览 · 组件陈列</title>
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/pages.css">
+    <style>
+        /* ---- 本页自身的排版（pv- 前缀，不碰线上样式） ---- */
+        /* base.css 给线上页面锁了 html/body 滚动（overflow:hidden + height:100%），
+           本页是长列表，需要在页面内部放开；同优先级 + 后加载即可覆盖，不需要强制提升优先级 */
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            height: auto;
+            min-height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto;
+            background: #eceff3;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-y: contain;
+        }
+
+        /* 锚点跳转时避开吸顶导航 */
+        .pv-section[id] {
+            scroll-margin-top: 52px;
+        }
+
+        .pv-wrap {
+            max-width: 430px;
+            margin: 0 auto;
+            padding: 12px 10px 60px;
+        }
+
+        .pv-note {
+            margin: 0 0 12px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #fff8e1;
+            border: 1px solid #f0e0a8;
+            color: #6b5b2a;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .pv-nav {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding: 8px 0;
+            margin-bottom: 8px;
+            background: rgba(236, 239, 243, 0.96);
+            border-bottom: 1px solid #d7dbe1;
+        }
+
+        .pv-nav a {
+            padding: 3px 7px;
+            border-radius: 4px;
+            background: #fff;
+            border: 1px solid #d7dbe1;
+            color: #333;
+            font-size: 11px;
+            text-decoration: none;
+        }
+
+        .pv-section {
+            margin: 0 0 16px;
+            padding: 10px;
+            border-radius: 10px;
+            background: #fff;
+            border: 1px solid #dde2e8;
+        }
+
+        .pv-section > h2 {
+            margin: 0 0 2px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #222;
+        }
+
+        .pv-src {
+            display: block;
+            margin: 0 0 8px;
+            font-size: 10px;
+            color: #8a8f98;
+            font-family: ui-monospace, Consolas, monospace;
+        }
+
+        .pv-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 8px;
+        }
+
+        .pv-label {
+            font-size: 10px;
+            color: #8a8f98;
+            margin: 6px 0 2px;
+        }
+
+        /* 手机外框：竖向组件按 375 宽渲染 */
+        .pv-phone {
+            width: 100%;
+            max-width: 375px;
+            box-sizing: border-box;
+            margin: 0 auto;
+            border: 1px solid #d7dbe1;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .pv-phone-tall {
+            height: 560px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="pv-wrap">
+        <p class="pv-note">本页只用于调外观，不参与线上运行，不会被 index.html 引用。分区标题下方标的是组件名，不标行号（行号在拆分后会立刻过期，用组件名搜索即可定位）。</p>
+
+        <nav class="pv-nav">
+            <a href="#s-btn">按钮</a>
+            <a href="#s-input">输入</a>
+            <a href="#s-modal">弹窗骨架</a>
+            <a href="#s-capsule">提示胶囊</a>
+            <a href="#s-switch">开关</a>
+            <a href="#s-wheel">滚轮</a>
+            <a href="#s-bubble">聊天气泡</a>
+            <a href="#s-composer">上拉栏</a>
+            <a href="#s-letter">信封 / 信纸</a>
+            <a href="#s-cal">月历 / 瀑布流</a>
+            <a href="#s-home">首页</a>
+            <a href="#s-bar">底栏</a>
+            <a href="#s-call">通话</a>
+            <a href="#s-dots">三点动画</a>
+        </nav>
+
+        <!-- ============ 1. 按钮族 ============ -->
+        <section class="pv-section" id="s-btn">
+            <h2>1. 按钮族</h2>
+            <span class="pv-src">按钮族 · 图标按钮 / 角标按钮 / 文字按钮 / 步进器 / 多选态 / 危险按钮 / 红挂断键 / 绿接听键</span>
+
+            <div class="pv-label">图标按钮 .iconOnlyBtn + .btnIcon（40×40 热区，透明无底）</div>
+            <div class="pv-row">
+                <button class="iconOnlyBtn" type="button" aria-label="返回"><span class="btnIcon" data-icon="arrow-left"></span></button>
+                <button class="iconOnlyBtn" type="button" aria-label="更多"><span class="btnIcon" data-icon="more-horizontal"></span></button>
+                <button class="iconOnlyBtn" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
+                <button class="iconOnlyBtn" type="button" aria-label="搜索"><span class="btnIcon" data-icon="chevron-right"></span></button>
+            </div>
+
+            <div class="pv-label">输入行两个角标按钮 .inputMiniBtn（40×40 圆形白底）</div>
+            <div class="pv-row">
+                <button id="emojiBtn" class="inputMiniBtn" type="button"><span data-icon="face-slightly-smiling"></span></button>
+                <button id="recordBtn" class="inputMiniBtn" type="button"><span data-icon="mic"></span></button>
+            </div>
+
+            <div class="pv-label">文字按钮：弹窗底部 .noteModalActions 里的两颗</div>
+            <div class="pv-row">
+                <div class="noteModalActions" style="max-width:280px;width:100%">
+                    <button type="button">取消</button>
+                    <button type="button">确定</button>
+                </div>
+            </div>
+
+            <div class="pv-label">步进器 / 计数按钮 .stepBtn（字库与分组用）</div>
+            <div class="pv-row">
+                <button class="stepBtn" type="button">−</button>
+                <span style="font-size:13px;color:#333">3</span>
+                <button class="stepBtn" type="button">+</button>
+            </div>
+
+            <div class="pv-label">多选态 .cardBtn.cardSelectable / .cardPicked + .cardTick</div>
+            <div class="pv-row" style="align-items:flex-start">
+                <div id="cardList" class="selectMode" style="display:flex;gap:8px;padding:0">
+                    <button class="cardBtn cardSelectable cardPicked" type="button" style="width:88px;height:56px">
+                        已选中
+                        <span class="cardTick"><span class="btnIcon" data-icon="X"></span></span>
+                    </button>
+                    <button class="cardBtn cardSelectable" type="button" style="width:88px;height:56px">未选中</button>
+                </div>
+            </div>
+
+            <div class="pv-label">分组行 + 危险按钮 .groupMiniBtn.danger</div>
+            <div class="pv-row">
+                <div class="groupRow" style="max-width:300px">
+                    <span class="groupRowName">默认分组</span>
+                    <button class="groupMiniBtn" type="button" aria-label="更多"><span class="btnIcon" data-icon="more-horizontal"></span></button>
+                    <button class="groupMiniBtn danger" type="button" aria-label="删除"><span class="btnIcon" data-icon="X"></span></button>
+                </div>
+            </div>
+
+            <div class="pv-label">通话按钮：红色挂断（旋转 135°）/ 绿色接听</div>
+            <div class="pv-row" style="gap:24px;justify-content:center;padding:8px 0">
+                <button class="callHangupBtn" type="button" aria-label="挂断"><span class="btnIcon" data-icon="phone"></span></button>
+                <button class="callHangupBtn callAcceptBtn" type="button" aria-label="接听"><span class="btnIcon" data-icon="phone"></span></button>
+            </div>
+        </section>
+
+        <!-- ============ 2. 输入框与 textarea ============ -->
+        <section class="pv-section" id="s-input">
+            <h2>2. 输入框与 textarea</h2>
+            <span class="pv-src">输入区 · 输入列与引用预览 / textarea 输入框 / 备注弹窗输入框 / 设置行</span>
+
+            <div class="pv-label">聊天输入行 #inputArea &gt; #inputColumn &gt; textarea#input</div>
+            <div class="pv-phone">
+                <div id="inputArea">
+                    <button id="composerPlusBtn" class="iconOnlyBtn" type="button" aria-label="打开功能面板"><span class="btnIcon" data-icon="plus"></span></button>
+                    <div id="inputColumn">
+                        <div id="quotePreview">
+                            <div id="quotePreviewText">对方：这是一条被引用的消息，单行省略</div>
+                            <button id="quoteCancelBtn" class="iconOnlyBtn" type="button" aria-label="取消引用"><span class="btnIcon" data-icon="X"></span></button>
+                        </div>
+                        <textarea id="input" rows="1" placeholder="talking something"></textarea>
+                    </div>
+                    <button id="emojiBtn" class="inputMiniBtn" type="button"><span data-icon="face-slightly-smiling"></span></button>
+                    <button id="recordBtn" class="inputMiniBtn" type="button"><span data-icon="mic"></span></button>
+                </div>
+            </div>
+
+            <div class="pv-label">备注弹窗输入框 .remarkDialog &gt; #remarkInput</div>
+            <div class="pv-row" style="display:block">
+                <div class="remarkDialog" style="margin:0">
+                    <div class="remarkDialogTitle">更改备注</div>
+                    <input id="remarkInput" type="text" placeholder="输入备注">
+                </div>
+            </div>
+
+            <div class="pv-label">设置页普通行 .settingRow</div>
+            <div class="settingRow settingLinkRow" style="margin:0">
+                <span class="settingLabel">免打扰时间</span>
+                <span id="dndState" class="settingValue">23:00 – 08:00</span>
+            </div>
+        </section>
+
+        <!-- ============ 3. 弹窗骨架 ============ -->
+        <section class="pv-section" id="s-modal">
+            <h2>3. 弹窗骨架 .modalMask + .modalBox</h2>
+            <span class="pv-src">弹窗骨架 · .modalMask + .modalBox（标题 / 提示文字 / 操作区）</span>
+            <div class="modalMask" style="position:relative;inset:auto;display:flex;height:auto;min-height:230px">
+                <div class="modalBox">
+                    <h3>弹窗标题</h3>
+                    <p class="modalHint">这是一行说明文字，颜色与字号由 .modalHint 控制。</p>
+                    <div class="noteModalActions">
+                        <button type="button">取消</button>
+                        <button type="button">确定</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 4. 提示胶囊 ============ -->
+        <section class="pv-section" id="s-capsule">
+            <h2>4. 提示胶囊（墓碑 / 通话共用）</h2>
+            <span class="pv-src">提示胶囊 · 墓碑 / 通话结束 / 未接通</span>
+            <div id="messages" style="height:150px;padding:8px 0">
+                <div class="msgItem"><div class="msgFragmentGone">[这块时光碎片已经找不到了]</div></div>
+                <div class="msgItem"><div class="msgCallToast">通话结束，时长 00:07</div></div>
+                <div class="msgItem"><div class="msgCallToast">未接通 对方 打来的电话</div></div>
+            </div>
+        </section>
+
+        <!-- ============ 5. 开关 ============ -->
+        <section class="pv-section" id="s-switch">
+            <h2>5. 开关 .switch</h2>
+            <span class="pv-src">开关 · .switch（开 / 关，靠 aria-checked 切换）</span>
+            <div class="pv-row">
+                <button class="switch" type="button" role="switch" aria-checked="true"><span class="switchKnob"></span></button>
+                <button class="switch" type="button" role="switch" aria-checked="false"><span class="switchKnob"></span></button>
+                <span style="font-size:12px;color:#888">开 / 关</span>
+            </div>
+        </section>
+
+        <!-- ============ 6. 时间滚轮 ============ -->
+        <section class="pv-section" id="s-wheel">
+            <h2>6. 时间滚轮 .wheel + .wheelBand + .wheelTrack</h2>
+            <span class="pv-src">时间滚轮 · 提醒寄信 / 免打扰 / 纪念日共用</span>
+            <div class="dndWheels" style="max-width:280px;margin:0 auto">
+                <div class="dndWheelCol">
+                    <div id="dndStartWheel" class="wheel dndWheel">
+                        <div class="wheelBand"></div>
+                        <div id="dndStartTrack" class="wheelTrack"></div>
+                    </div>
+                    <div class="dndWheelLabel">开始</div>
+                </div>
+                <div class="dndWheelCol">
+                    <div id="dndEndWheel" class="wheel dndWheel">
+                        <div class="wheelBand"></div>
+                        <div id="dndEndTrack" class="wheelTrack"></div>
+                    </div>
+                    <div class="dndWheelLabel">结束</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 7. 聊天气泡 ============ -->
+        <section class="pv-section" id="s-bubble">
+            <h2>7. 聊天气泡（user / peer / 引用 / 注释 / 塔罗 / 图片 / 碎片 / 提问 / 墓碑）</h2>
+            <span class="pv-src">聊天气泡 · user / peer / 带引用 / 带注释 / 塔罗卡 / 图片占位 / 碎片卡 / 提问卡 / 墓碑</span>
+            <div id="messages" class="pv-phone pv-phone-tall" style="height:600px;padding:0">
+
+                <!-- 日期 + 时间 + peer 文本 -->
+                <div class="msgItem msgItemPeer">
+                    <div class="msgDay">2025年12月16日 周二</div>
+                    <div class="msgTime">20:14</div>
+                    <div class="msgRow msgRowPeer">
+                        <div class="msgAvatar msgAvatarPeer"></div>
+                        <div class="msgStack msgStackPeer" style="max-width:var(--msg-max-width)">
+                            <div class="msgBubble msgBubblePeer">peer 的普通一条消息，用来对照气泡底色、圆角与行高。</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- user 文本 + 引用框（引用框挂在 .msgItem 上，不在 row 里） -->
+                <div class="msgItem msgItemUser msgItemQuoted">
+                    <div class="msgTime">20:15</div>
+                    <div class="msgRow msgRowUser">
+                        <div class="msgStack msgStackUser" style="max-width:var(--msg-max-width)">
+                            <div class="msgBubble msgBubbleUser">user 的消息，下面跟一条引用。</div>
+                        </div>
+                        <div class="msgAvatar msgAvatarUser"></div>
+                    </div>
+                    <div class="msgQuote msgQuoteUser">对方：被引用的那句话，昵称与内容同字号同色</div>
+                </div>
+
+                <!-- peer 带注释（注释气泡 + 原文灰字） -->
+                <div class="msgItem msgItemPeer">
+                    <div class="msgTime">20:16</div>
+                    <div class="msgRow msgRowPeer">
+                        <div class="msgAvatar msgAvatarPeer"></div>
+                        <div class="msgStack msgStackPeer" style="max-width:var(--msg-max-width)">
+                            <div class="msgBubble msgBubblePeer">这条消息带一条注释。</div>
+                            <div class="msgNoteBubble">这是注释内容，压在气泡下方。</div>
+                            <div class="msgOriginal">原文：注释后显示的原文灰字，比正文浅一档。</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 塔罗卡 -->
+                <div class="msgItem msgItemUser">
+                    <div class="msgTime">20:17</div>
+                    <div class="msgRow msgRowUser">
+                        <div class="msgStack msgStackUser">
+                            <div class="msgTarot" style="height:150px;width:84px">
+                                <div class="msgTarotInner">
+                                    <div class="msgTarotName">愚者</div>
+                                    <div class="msgTarotPosition">正位</div>
+                                </div>
+                                <div class="msgTarotHeart">♥</div>
+                            </div>
+                        </div>
+                        <div class="msgAvatar msgAvatarUser"></div>
+                    </div>
+                </div>
+
+                <!-- 图片占位（无图时的缺失态） -->
+                <div class="msgItem msgItemPeer">
+                    <div class="msgTime">20:18</div>
+                    <div class="msgRow msgRowPeer">
+                        <div class="msgAvatar msgAvatarPeer"></div>
+                        <div class="msgStack msgStackPeer">
+                            <div class="msgBubble msgBubblePeer msgMediaMissing">这张图片不在本机（轻量化备份不含媒体）</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 碎片卡（必须有 #messages 祖先） -->
+                <div class="msgItem msgItemUser">
+                    <div class="msgTime">20:19</div>
+                    <div class="msgRow msgRowUser">
+                        <div class="msgStack msgStackUser" style="width:100%">
+                            <div class="msgFragmentCard">
+                                <div class="msgFragmentImage empty"></div>
+                                <div class="msgFragmentText">这是一块时光碎片的正文，固定四行后出省略号，用来观察行高与裁切。</div>
+                                <div class="msgFragmentPeer">peer 的回复占三行</div>
+                                <div class="msgFragmentTag">#收藏</div>
+                            </div>
+                        </div>
+                        <div class="msgAvatar msgAvatarUser"></div>
+                    </div>
+                </div>
+
+                <!-- 提问卡（不带头像、居中） -->
+                <div class="msgItem">
+                    <div class="msgQuestionCard">
+                        <div class="msgQuestionText">今天想先做哪一件事？</div>
+                        <div class="msgQuestionBody">
+                            <div class="msgQuestionHint">已作答 1 / 1</div>
+                            <div class="msgQuestionAnswer">先把手头的小事做完</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 墓碑（不带头像、居中） -->
+                <div class="msgItem">
+                    <div class="msgFragmentGone">[这块时光碎片已经找不到了]</div>
+                </div>
+                <div class="msgItem">
+                    <div class="msgCallToast">通话结束，时长 01:23</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 8. 上拉栏功能格 ============ -->
+        <section class="pv-section" id="s-composer">
+            <h2>8. 上拉栏功能格</h2>
+            <span class="pv-src">上拉栏 · 面板 / 分页 / 圆点 / 功能格</span>
+            <div id="composerSheet" style="position:relative;left:auto;bottom:auto;width:100%;max-width:375px;margin:0 auto">
+                <div id="composerPager" style="height:auto">
+                    <div id="composerTrack" style="transform:none">
+                        <div class="composerPage">
+                            <button class="composerItem" type="button">
+                                <span class="composerItemSquare"><span class="btnIcon" data-icon="image"></span></span>
+                                <span class="composerItemName">图片</span>
+                            </button>
+                            <button class="composerItem" type="button">
+                                <span class="composerItemSquare"><span class="btnIcon" data-icon="square-pen"></span></span>
+                                <span class="composerItemName">碎片</span>
+                            </button>
+                            <button class="composerItem" type="button">
+                                <span class="composerItemSquare"><span class="btnIcon" data-icon="pencil"></span></span>
+                                <span class="composerItemName">提问</span>
+                            </button>
+                            <button class="composerItem" type="button">
+                                <span class="composerItemSquare"><span class="btnIcon" data-icon="phone"></span></span>
+                                <span class="composerItemName">通话</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div id="composerDots" style="position:relative;left:auto;bottom:auto">
+                    <button class="active" type="button" aria-label="第 1 页"></button>
+                    <button type="button" aria-label="第 2 页"></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 9. 信封卡 / 信纸 ============ -->
+        <section class="pv-section" id="s-letter">
+            <h2>9. 信封卡与信纸弹窗</h2>
+            <span class="pv-src">信封卡片 · 寄出与收到 / 信纸弹窗 / 回信块</span>
+
+            <div class="pv-label">信封卡（左：寄出 · 右：收到）</div>
+            <div class="pv-phone" style="padding:10px">
+                <div class="mailMonth">
+                    <div class="mailMonthHead"><span class="mailMonthArrow"></span>2025年12月</div>
+                    <div id="mailboxList" style="display:flex;gap:10px;flex-wrap:wrap">
+                        <button class="letterCard" type="button">
+                            <span class="letterFlapEdge"></span>
+                            <span class="letterFlap"></span>
+                            <span class="letterHeart" data-icon="heart"></span>
+                            <span class="letterDate">12月16日</span>
+                        </button>
+                        <button class="letterCard received" type="button">
+                            <span class="letterFlapEdge"></span>
+                            <span class="letterFlap"></span>
+                            <span class="letterHeart" data-icon="heart"></span>
+                            <span class="letterDate">12月15日</span>
+                            <span class="letterDate letterDue">预计 12月18日</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pv-label">信纸弹窗（读信）</div>
+            <div id="letterReadModal" class="modalMask" style="position:relative;inset:auto;display:flex;height:auto;min-height:300px">
+                <div class="letterPaper">
+                    <button id="letterReadCloseBtn" class="iconOnlyBtn letterCloseBtn" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
+                    <div id="letterReadHead" class="letterPaperHead">致 对方：</div>
+                    <div id="letterReadBody" class="letterReadBody">
+                        <p class="letterText">这是一封来信的正文，首行缩进两字，行距与信纸底色都在 .letterPaper 上。</p>
+                        <div class="letterReplyBlock">
+                            <div class="letterReplyTitle">我的回信</div>
+                            <p class="letterText">这一段是回信内容，与你自己的正文用虚线分隔。</p>
+                        </div>
+                    </div>
+                    <div class="letterPaperFoot">
+                        <button id="letterReplyBtn" class="iconOnlyBtn letterFeatherBtn" type="button" aria-label="回信"><span class="btnIcon" data-icon="feather"></span></button>
+                        <div id="letterReadSignature" class="letterSignature">对方 · 2025年12月16日</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 10. 月历格 / 瀑布流 / 碎片详情 ============ -->
+        <section class="pv-section" id="s-cal">
+            <h2>10. 月历格 · 瀑布流卡 · 碎片详情</h2>
+            <span class="pv-src">碎片 · 统计条与标签条 / 瀑布流卡片 / 月历日期格 / 详情卡 / 标签浮层</span>
+
+            <div class="pv-label">统计横条 + 两个圆按钮 + 标签条</div>
+            <div class="fragStatBar">
+                <div class="fragStat">共 12 块</div>
+                <div class="fragStatActions">
+                    <button class="fragStatBtn" type="button"><span class="btnIcon" data-icon="tag"></span></button>
+                    <button class="fragStatBtn" type="button"><span class="btnIcon" data-icon="tag-plus"></span></button>
+                </div>
+            </div>
+            <div class="fragTagBar show">
+                <button class="fragTagChip active" type="button">#全部</button>
+                <button class="fragTagChip" type="button">#收藏</button>
+                <button class="fragTagChip" type="button">#一日三餐</button>
+            </div>
+
+            <div class="pv-label">瀑布流卡（.fragGrid &gt; .fragCard）</div>
+            <div class="fragGrid" style="max-width:340px;margin:0 auto">
+                <button class="fragCard" type="button">
+                    <div class="fragCardImage empty"></div>
+                    <div class="fragCardText">瀑布流卡片的正文，固定七行：前四行是你的，后三行留给回复。</div>
+                    <div class="fragCardPeer">peer 的回复占后三行</div>
+                    <div class="fragCardFoot">
+                        <span class="fragCardTag">#收藏</span>
+                        <span class="fragCardTime">12月16日</span>
+                    </div>
+                </button>
+            </div>
+
+            <div class="pv-label">月历格（.fragMonth &gt; .fragMonthGrid &gt; .fragDay）</div>
+            <div class="fragMonth" style="max-width:340px;margin:0 auto">
+                <div class="fragMonthHead">
+                    <div class="fragMonthTitle">2025年12月</div>
+                    <div class="fragMonthCount">12 块</div>
+                </div>
+                <div class="fragMonthGrid">
+                    <div class="fragDay hasData">
+                        <div class="fragDayHead">16</div>
+                        <div class="fragDayThumb empty"></div>
+                    </div>
+                    <div class="fragDay">
+                        <div class="fragDayHead">17</div>
+                        <div class="fragDayThumb empty"></div>
+                    </div>
+                    <div class="fragDay hasData">
+                        <div class="fragDayHead">18</div>
+                        <div class="fragDayThumb empty"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pv-label">碎片详情卡（#fragmentDetailWrap &gt; #fragmentDetailCard）</div>
+            <div id="fragmentDetailWrap" class="show" style="position:relative;inset:auto;display:flex;background:none;padding:0">
+                <div id="fragmentDetailCard">
+                    <div id="fragmentDetailImage" class="empty"></div>
+                    <div id="fragmentDetailText">放大后的碎片正文，宽度取气泡最大宽，内容超高时卡片内部滚动。</div>
+                    <div id="fragmentDetailPeer">peer 回复区（三行）</div>
+                    <div id="fragmentDetailActions">
+                        <button type="button" aria-label="换图"><span class="btnIcon" data-icon="image"></span></button>
+                        <button type="button" aria-label="改文字"><span class="btnIcon" data-icon="square-pen"></span></button>
+                        <button type="button" aria-label="注释"><span class="btnIcon" data-icon="pencil"></span></button>
+                        <button type="button" aria-label="改标签"><span class="btnIcon" data-icon="tag"></span></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 11. 首页 ============ -->
+        <section class="pv-section" id="s-home">
+            <h2>11. 首页小组件与图标格</h2>
+            <span class="pv-src">首页 · 小组件 / 图标格 / 圆点</span>
+            <div class="pv-phone" style="padding:10px">
+                <div id="homeWidget">
+                    <button id="homeWidgetImageBtn" type="button" aria-label="更换小组件图片"></button>
+                    <button id="homeWidgetAnniversaryBtn" type="button">
+                        <span id="homeWidgetDays" class="homeWidgetDays">595 天</span>
+                        <span id="homeWidgetMeta" class="homeWidgetMeta">2024年5月1日 · 我们在一起</span>
+                    </button>
+                </div>
+                <div id="homeMiddleSpace" style="height:8px"></div>
+                <div id="homePager" class="homePager" style="height:auto">
+                    <div id="homePages" style="height:auto">
+                        <div class="homeAppPage">
+                            <button class="homeApp" type="button">
+                                <span class="homeAppIcon" data-icon="house-heart"></span>
+                                <span class="homeAppName">首页</span>
+                            </button>
+                            <button class="homeApp" type="button">
+                                <span class="homeAppIcon" data-icon="file-text-sparkles"></span>
+                                <span class="homeAppName">字卡</span>
+                            </button>
+                            <button class="homeApp" type="button">
+                                <span class="homeAppIcon" data-icon="bolt"></span>
+                                <span class="homeAppName">设置</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div id="homeDots" class="homeDots">
+                    <button class="homeDot active" type="button" aria-label="第 1 页"></button>
+                    <button class="homeDot" type="button" aria-label="第 2 页"></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 12. 底栏 ============ -->
+        <section class="pv-section" id="s-bar">
+            <h2>12. 底栏</h2>
+            <span class="pv-src">底栏 · #bottomBar / .barBtn / .barIcon</span>
+            <div id="bottomBar" style="position:relative;left:auto;right:auto;bottom:auto">
+                <button class="barBtn" data-page="homePage"><span class="barIcon" data-icon="house-heart"></span></button>
+                <button class="barBtn" data-page="collectionsPage"><span class="barIcon" data-icon="file-text-sparkles"></span></button>
+                <button class="barBtn" data-page="settingPage"><span class="barIcon" data-icon="bolt"></span></button>
+            </div>
+        </section>
+
+        <!-- ============ 13. 通话 ============ -->
+        <section class="pv-section" id="s-call">
+            <h2>13. 通话弹窗与悬浮球</h2>
+            <span class="pv-src">通话 · 拨号入口 / 呼出与通话中弹窗 / 胶囊悬浮球 / 来电层</span>
+
+            <div class="pv-label">呼出态（.callDialog，灰色「正在呼叫」+ 三点）</div>
+            <div id="callModal" class="modalMask" style="position:relative;inset:auto;display:flex;height:auto;min-height:320px">
+                <div id="callDialog" class="callDialog">
+                    <div class="callHeader">
+                        <div class="callTitle">通话</div>
+                        <button id="callShrinkBtn" class="iconOnlyBtn" type="button" aria-label="收起"><span class="btnIcon" data-icon="shrink"></span></button>
+                    </div>
+                    <div id="callAvatar" class="callAvatar"></div>
+                    <div id="callName" class="callName">对方</div>
+                    <div id="callStatus" class="callStatus"><span id="callStatusText">正在呼叫</span><span id="callStatusDots" class="typeDots show"><i></i><i></i><i></i></span></div>
+                    <div id="callTimer" class="callTimer">00:00</div>
+                    <div class="callActions">
+                        <button id="callHangupBtn" class="callHangupBtn" type="button" aria-label="挂断"><span class="btnIcon" data-icon="phone"></span></button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pv-label">悬浮球（.callBall）</div>
+            <div class="pv-row" style="justify-content:center">
+                <div id="callBall" class="callBall show" style="position:relative;left:auto;top:auto;transform:none;display:flex">
+                    <div id="callBallAvatar" class="callBallAvatar"></div>
+                    <div id="callBallTimer" class="callBallTimer">05:27</div>
+                    <button id="callBallExpandBtn" class="callBallExpandBtn" type="button" aria-label="展开"><span class="btnIcon" data-icon="expand"></span></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 14. 三点动画 ============ -->
+        <section class="pv-section" id="s-dots">
+            <h2>14. 三点逐个淡入 .typeDots</h2>
+            <span class="pv-src">三点淡入动画 · .typeDots（含 reduced-motion 降级）</span>
+            <div class="pv-row">
+                <span style="font-size:13px;color:#333">peer正在输入<span class="typeDots show"><i></i><i></i><i></i></span></span>
+                <span style="font-size:13px;color:#999">正在呼叫<span class="typeDots show"><i></i><i></i><i></i></span></span>
+            </div>
+        </section>
+    </div>
+
+    <script src="js/data/icons.js"></script>
+    <script>
+        //与 js/ui/icons-runtime.js 的 hydrateIcons 完全一致（照抄，保持和线上同一套）
+        function hydrateIcons(root) {
+            if (typeof ICONS === "undefined") return;
+            (root || document).querySelectorAll("[data-icon]").forEach(function (el) {
+                const name = el.getAttribute("data-icon");
+                if (el.getAttribute("data-icon-filled") === name) return;//避免重复 innerHTML
+                el.innerHTML = ICONS[name] || "";
+                el.setAttribute("data-icon-filled", name);
+            });
+        }
+        hydrateIcons(document);
+
+        //滚轮：铺 24 项并滚到中间（与 settings-page.js 的 fillDndWheel 同逻辑，纯展示）
+        function fillWheel(wheelId, trackId, hour) {
+            const wheel = document.getElementById(wheelId);
+            const track = document.getElementById(trackId);
+            if (!wheel || !track) return;
+            let html = "";
+            for (let h = 0; h < 24; h++) {
+                html += '<div class="wheelItem' + (h === hour ? " active" : "") + '">'
+                    + String(h).padStart(2, "0") + ':00</div>';
+            }
+            track.innerHTML = html;
+            void wheel.offsetHeight;
+            wheel.scrollTop = hour * 44;
+        }
+        fillWheel("dndStartWheel", "dndStartTrack", 23);
+        fillWheel("dndEndWheel", "dndEndTrack", 8);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,560 @@
+/* 2.9 拆分第 1 批 · components：弹窗骨架、通用对话框族、滚轮、开关、提示胶囊、.fragCard 家族、三点动画（数值零改动） */
+
+
+
+            /* 2.58 备注弹窗：白底圆角小对话框，输入框预填当前备注 */
+            #remarkModal {
+                align-items: center;
+                justify-content: center;
+                padding: 24px;
+            }
+
+            .remarkDialog {
+                width: 100%;
+                max-width: 320px;
+                padding: 16px;
+                box-sizing: border-box;
+                border: 1px solid var(--remark-dialog-border);
+                border-radius: 12px;
+                background: var(--remark-dialog-bg);
+            }
+
+            .remarkDialogTitle {
+                margin-bottom: 12px;
+                font-size: 15px;
+                color: #333;
+            }
+
+            #remarkInput {
+                width: 100%;
+                padding: 8px 10px;
+                box-sizing: border-box;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                background: #fafafa;
+                font-size: 14px;
+                color: #333;
+            }
+
+            #remarkInput::placeholder {
+                color: var(--remark-placeholder);
+            }
+
+            .remarkDialogFoot {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+                margin-top: 12px;
+            }
+
+            .remarkDialogFoot button {
+                min-width: 64px;
+                min-height: 36px;
+                padding: 0 12px;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                background: #fff;
+                font-size: 14px;
+                color: #333;
+                cursor: pointer;
+            }
+
+            #remarkCancelBtn {
+                border-color: var(--icon-red);
+                color: var(--icon-red);
+            }
+
+            /* 2.58 备份提醒：与备注弹窗同一套白底圆角，标题在上、按钮由配置数组生成 */
+            #backupReminderModal {
+                padding: 24px;
+            }
+
+            /* 2.63 背景图小窗：三个按钮纵向排列、占满整行，外观沿用白底细描边 */
+            #backgroundChoiceModal .modalRow {
+                margin: 8px 0;
+            }
+
+            #backgroundChoiceModal .modalRow button {
+                width: 100%;
+                min-height: 40px;
+                padding: 0 12px;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                background: #fff;
+                font-size: 14px;
+                color: #333;
+                cursor: pointer;
+            }
+
+            #backgroundChoiceModal #backgroundResetBtn {
+                border-color: var(--icon-red);
+                /* 恢复默认会删掉当前背景：红色提示 */
+                color: var(--icon-red);
+            }
+
+            .backupReminderDialog {
+                position: relative;
+                width: 100%;
+                max-width: var(--backup-dialog-width);
+                padding: 18px 16px 16px;
+                box-sizing: border-box;
+                border: 1px solid var(--remark-dialog-border);
+                border-radius: 12px;
+                background: var(--remark-dialog-bg);
+            }
+
+            #backupReminderCloseBtn {
+                position: absolute;
+                top: 2px;
+                right: 2px;
+                color: var(--ui-muted);
+                background: transparent;
+                /* 去掉按钮默认灰底与描边，只留 X */
+                border: none;
+                box-shadow: none;
+            }
+
+            .backupReminderTitle {
+                padding-right: 34px;
+                /* 给右上角 X 留位置 */
+                font-size: 15px;
+                line-height: 1.5;
+                color: #333;
+            }
+
+            #backupReminderActions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-top: 16px;
+            }
+
+            #backupReminderActions .iconTextBtn {
+                flex: 1 1 auto;
+                min-width: 0;
+                /* 窄屏由 flex 收缩，不撑破弹窗 */
+                min-height: 40px;
+                border: 1px solid var(--backup-action-border);
+                border-radius: 8px;
+                background: #fff;
+                color: var(--backup-action-color);
+                font-size: 14px;
+            }
+
+            .noteModalActions {
+                display: flex;
+                justify-content: flex-end;
+                gap: var(--ui-gap);
+                margin-top: 12px;
+            }
+
+            .modalMask {
+                display: none;
+                position: fixed;
+                left: 0;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 1500;
+                /* 2.851 抬到通话悬浮球(1400)之上：开任何弹窗时球必须在下面；仍低于大图预览(1600) */
+                align-items: center;
+                justify-content: center;
+            }
+
+            .modalMask.show {
+                display: flex;
+            }
+
+            .modalBox {
+                background-color: #fff;
+                width: 90%;
+                max-width: 400px;
+                max-height: 80vh;
+                overflow-y: auto;
+                padding: 16px;
+                border-radius: 10px;
+                box-sizing: border-box;
+            }
+
+            /* 2.852 三点逐个淡入：正在呼叫 / peer 正在输入共用这一套（纯 CSS，不占 JS 定时器） */
+            .typeDots {
+                display: none;
+                margin-left: 2px;
+            }
+
+            .typeDots.show {
+                display: inline-flex;
+                align-items: center;
+                gap: 2px;
+                height: 1em;
+            }
+
+            .typeDots i {
+                display: block;
+                width: 3px;
+                height: 3px;
+                border-radius: 50%;
+                background: currentColor;
+                opacity: 0;
+                animation: typeDotFade 1.2s infinite;
+                /* 去掉 .show 就是 display:none，动画随之停止，不留残余 */
+            }
+
+            .typeDots i:nth-child(2) {
+                animation-delay: 0.2s;
+            }
+
+            .typeDots i:nth-child(3) {
+                animation-delay: 0.4s;
+            }
+
+            @keyframes typeDotFade {
+                0%,
+                20% {
+                    opacity: 0;
+                }
+
+                40% {
+                    opacity: 1;
+                }
+
+                80% {
+                    opacity: 1;
+                }
+
+                100% {
+                    opacity: 0;
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .typeDots i {
+                    animation: none;
+                    opacity: 1;
+                }
+            }
+
+            /* 2.61 提醒寄信滚轮：一行 44px、容器 5 行，上下各垫 2 行，首尾也能滚到中间 */
+            #letterReminderWheel,
+            .dndWheel {
+                position: relative;
+                height: 220px;
+                /* 5 × 44：中间那一行就是选中项 */
+                margin: 10px 0 4px;
+                overflow-y: auto;
+                overflow-x: hidden;
+                scroll-snap-type: y mandatory;
+                /* 松手自动吸附到整行 */
+                -webkit-overflow-scrolling: touch;
+                border-radius: var(--ui-radius);
+                background: #fff;
+            }
+
+            #letterReminderWheel .wheelTrack,
+            .dndWheel .wheelTrack {
+                padding: 88px 0;
+                /* 上下各 2 行 × 44：第一项与最后一项也能停在中间 */
+            }
+
+            #letterReminderWheel .wheelItem,
+            .dndWheel .wheelItem {
+                height: 44px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 15px;
+                color: #aaa;
+                scroll-snap-align: center;
+            }
+
+            #letterReminderWheel .wheelItem.active,
+            .dndWheel .wheelItem.active {
+                color: #111;
+                /* 中间那项加深，跟高亮带一起表示选中 */
+                font-weight: 600;
+            }
+
+            #letterReminderWheel .wheelBand,
+            .dndWheel .wheelBand {
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 88px;
+                /* 与上下各 2 行留白对齐：正好罩住中间一行 */
+                height: 44px;
+                border-top: 1px solid var(--ui-border);
+                border-bottom: 1px solid var(--ui-border);
+                background: rgba(0, 0, 0, 0.03);
+                border-radius: 6px;
+                pointer-events: none;
+                /* 只是高亮，不挡滚动与点击 */
+            }
+
+            .anniversaryWheelWrap {
+                position: relative;
+                flex: 1 1 0;
+                min-width: 0;
+            }
+
+            .anniversaryWheel {
+                height: 220px;
+                /* 5 × 44：中间那一行就是选中项 */
+                overflow-y: auto;
+                overflow-x: hidden;
+                scroll-snap-type: y mandatory;
+                /* 松手自动吸附到整行 */
+                -webkit-overflow-scrolling: touch;
+                border-radius: var(--ui-radius);
+                background: #fff;
+            }
+
+            .anniversaryWheel .wheelTrack {
+                padding: 88px 0;
+                /* 上下各 2 行 × 44：第一项与最后一项也能停在中间 */
+            }
+
+            .anniversaryWheel .wheelItem {
+                height: 44px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 15px;
+                color: #aaa;
+                scroll-snap-align: center;
+            }
+
+            .anniversaryWheel .wheelItem.active {
+                color: #111;
+                /* 中间那项加深，跟高亮带一起表示选中 */
+                font-weight: 600;
+            }
+
+            .anniversaryWheelWrap .wheelBand {
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 88px;
+                /* 与上下各 2 行留白对齐：正好罩住中间一行 */
+                height: 44px;
+                border-top: 1px solid var(--ui-border);
+                border-bottom: 1px solid var(--ui-border);
+                background: rgba(0, 0, 0, 0.03);
+                border-radius: 6px;
+                pointer-events: none;
+                /* 只是高亮，不挡滚动与点击 */
+            }
+
+            .modalRow {
+                margin: 10px 0;
+            }
+
+            .modalHint {
+                color: #888;
+                font-size: 0.85em;
+            }
+
+            .switch {
+                position: relative;
+                flex: 0 0 auto;
+                width: 52px;
+                height: 32px;
+                padding: 0;
+                border: none;
+                border-radius: 999px;
+                background: #d5d5d5;
+                /* 关闭态：中性灰 */
+                cursor: pointer;
+                transition: background-color 0.2s;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .switch .switchKnob {
+                position: absolute;
+                top: 3px;
+                left: 3px;
+                width: 26px;
+                height: 26px;
+                border-radius: 50%;
+                background: #fff;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+                transition: transform 0.2s;
+            }
+
+            .switch[aria-checked="true"] {
+                background: #34c759;
+                /* 开启态：明确的绿色反馈 */
+            }
+
+            .switch[aria-checked="true"] .switchKnob {
+                transform: translateX(20px);
+                /* 52 - 3*2 - 26 = 20，正好贴到右端 */
+            }
+
+            /* 2.851 通用提示胶囊：墓碑与通话结果共用一套；几何直接取引用框那套变量，不另造数字 */
+            #messages .msgFragmentGone,
+            #messages .msgCallToast {
+                align-self: center;
+                max-width: 80%;
+                margin: 4px 0;
+                padding: 4px 6px;
+                box-sizing: border-box;
+                text-align: center;
+                font-size: var(--quote-font-size);
+                line-height: var(--quote-line-height);
+                border-radius: 999px;
+                /* 胶囊形：两端全圆 */
+                background: rgba(0, 0, 0, 0.10);
+                border: 1px solid rgba(0, 0, 0, 0.30);
+                color: rgba(0, 0, 0, 0.70);
+                overflow-wrap: anywhere;
+            }
+
+            .fragCard {
+                display: flex;
+                flex-direction: column;
+                box-sizing: border-box;
+                margin-bottom: 12px;
+                padding: 12px;
+                min-height: var(--frag-card-min-height, 360px);
+                background: var(--frag-card-bg);
+                border: 1px solid var(--frag-card-border);
+                border-radius: 8px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            }
+
+            .fragCardImage {
+                height: 120px;
+                margin-bottom: 10px;
+                border-radius: 6px;
+                overflow: hidden;
+            }
+
+            .fragCardImage.empty {
+                background: var(--frag-tag-bg);
+            }
+
+            .fragCardImage img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+
+            /* 2.69 四行截断：第四行末尾自动省略号（高度仍由 .fragGrid .fragCardText 固定） */
+            .fragCardText {
+                flex: 1;
+                font-size: 14px;
+                line-height: 1.5;
+                color: #333;
+                white-space: pre-wrap;
+                word-break: break-word;
+                display: -webkit-box;
+                -webkit-box-orient: vertical;
+                -webkit-line-clamp: 4;
+                overflow: hidden;
+            }
+
+            .fragCardFoot {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                margin-top: 10px;
+            }
+
+            .fragCardTag {
+                font-size: 12px;
+                color: var(--frag-tag-color);
+                background: var(--frag-tag-bg);
+                padding: 3px 8px;
+                border-radius: var(--frag-tag-radius);
+            }
+
+            .fragCardTime {
+                font-size: 11px;
+                color: var(--frag-tag-color);
+            }
+
+            .fragEmpty {
+                padding: 40px 0;
+                text-align: center;
+                font-size: 13px;
+                color: var(--fragments-placeholder);
+            }
+                        /* 2.65 时光碎片总览页：瀑布流最小版 */
+            .fragGrid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;  /* 一行两个 */
+                gap: 10px;
+            }
+
+            .fragGrid .fragCard {
+                position: relative;              /* 保留：2.68 删除键还要绝对定位 */
+                margin-bottom: 0;
+                min-height: 0;                   /* 覆盖 360 的强制高度 */
+                height: auto;                    /* 2.671 取消 3:4，改由「方图 + 七行文字 + 标签」撑高 */
+                overflow: hidden;
+                padding: 8px;
+            }
+
+            /* 2.671 方图：320 屏一列约 129 宽 → 129 高 */
+            .fragGrid .fragCardImage {
+                flex: 0 0 auto;
+                width: 100%;
+                height: auto;
+                aspect-ratio: 1 / 1;
+                margin-bottom: 6px;
+            }
+
+            /* 2.671 七行文字区：user 占前 4 行 */
+            .fragGrid .fragCardText {
+                flex: 0 0 auto;
+                height: calc(4 * 1.4em);
+                min-height: 0;
+                overflow: hidden;
+                font-size: 12px;
+                line-height: 1.4;
+                word-break: break-word;
+            }
+
+            /* 2.671 peer 回复区：后 3 行，本版空置只占位 */
+            .fragGrid .fragCardPeer {
+                flex: 0 0 auto;
+                height: calc(3 * 1.4em);
+                margin-top: 4px;
+                padding-top: 4px;
+                box-sizing: content-box;
+                border-top: 1px solid rgba(139, 126, 102, 0.18);
+                overflow: hidden;
+                font-size: 12px;
+                line-height: 1.4;
+                color: var(--frag-tag-color);
+            }
+
+            .fragGrid .fragCardFoot {
+                margin-top: 6px;
+                height: 24px;                    /* 标签行固定 24px */
+            }
+
+            .fragGrid .fragCardTag {
+                height: 24px;
+                box-sizing: border-box;
+                font-size: 11px;
+                line-height: 18px;
+                padding: 3px 6px;
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+                max-width: 70%;
+            }
+
+            .fragGrid .fragCardTime {
+                font-size: 10px;
+            }
+
+            /* 2.68 卡片可点提示：只改鼠标指针，不做按压变色（免得和滑动冲突） */
+            .fragCard,
+            .msgFragmentCard {
+                cursor: pointer;
+            }
