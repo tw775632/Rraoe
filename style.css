@@ -2175,7 +2175,8 @@
                 right: 0;
                 bottom: 0;
                 background-color: rgba(0, 0, 0, 0.5);
-                z-index: 1000;
+                z-index: 1500;
+                /* 2.851 抬到通话悬浮球(1400)之上：开任何弹窗时球必须在下面；仍低于大图预览(1600) */
                 align-items: center;
                 justify-content: center;
             }
@@ -2193,6 +2194,195 @@
                 padding: 16px;
                 border-radius: 10px;
                 box-sizing: border-box;
+            }
+
+            /* 2.851 通话入口小窗：两个整行按钮 */
+            #callStartModal .modalBox {
+                padding: 8px 16px;
+            }
+
+            #callStartModal .modalRow button {
+                width: 100%;
+                min-height: 44px;
+                padding: 0 12px;
+                border: 1px solid var(--ui-border);
+                border-radius: 8px;
+                background: #fff;
+                font-family: inherit;
+                font-size: 15px;
+                color: #333;
+                cursor: pointer;
+            }
+
+            /* 2.851 通话弹窗：呼出 / 通话中共用这套骨架，只靠 .isActive 修饰 */
+            .callDialog {
+                position: relative;
+                width: 86%;
+                max-width: 340px;
+                padding: 14px 16px 22px;
+                background: #fff;
+                border-radius: 18px;
+                box-sizing: border-box;
+            }
+
+            .callHeader {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            }
+
+            .callTitle {
+                font-size: 16px;
+                font-weight: 600;
+                color: #111;
+            }
+
+            .callShrinkBtn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 32px;
+                height: 32px;
+                padding: 0;
+                border: none;
+                border-radius: 50%;
+                background: rgba(0, 0, 0, 0.06);
+                color: #555;
+                font-size: 17px;
+                cursor: pointer;
+            }
+
+            .callAvatar {
+                width: 76px;
+                height: 76px;
+                margin: 18px auto 10px;
+                border-radius: 50%;
+                background-color: #ddd;
+                /* 没设头像就是灰圆 */
+                background-position: center;
+                background-size: cover;
+            }
+
+            .callName {
+                text-align: center;
+                font-size: 17px;
+                font-weight: 600;
+                color: #111;
+            }
+
+            .callStatus {
+                margin-top: 6px;
+                text-align: center;
+                font-size: 13px;
+                color: #999;
+                /* 灰色小字：正在呼叫 / 通话中 */
+            }
+
+            .callTimer {
+                margin: 8px 0 20px;
+                text-align: center;
+                font-size: 30px;
+                font-weight: 200;
+                /* 2.851 反馈：纤细、典雅，不要撑 */
+                letter-spacing: 0.5px;
+                color: #111;
+                font-variant-numeric: tabular-nums;
+                /* 等宽数字：每秒跳动时不左右抖 */
+            }
+
+            .callActions {
+                display: flex;
+                justify-content: center;
+            }
+
+            /* 挂断键：红底、无边框、圆形，phone 图标填充白色并顺时针转 135° */
+            .callHangupBtn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 60px;
+                height: 60px;
+                padding: 0;
+                border: none;
+                border-radius: 50%;
+                background: #ff3b30;
+                color: #fff;
+                font-size: 26px;
+                transform: rotate(135deg);
+                cursor: pointer;
+            }
+
+            .callHangupBtn svg {
+                fill: #fff;
+                stroke: #fff;
+            }
+
+            /* 2.851 胶囊悬浮球：fixed + transform 定位，全站显示；层级高于注释菜单(1200)与月份浮层(1300)，
+               低于任意 .modalMask(1500) 与大图预览(1600) */
+            .callBall {
+                position: fixed;
+                left: 0;
+                top: 0;
+                z-index: 1400;
+                display: none;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 8px 6px 6px;
+                border-radius: 999px;
+                background: #fff;
+                box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+                touch-action: none;
+                /* 拖球时页面不跟着滚 */
+                will-change: transform;
+                user-select: none;
+                -webkit-user-select: none;
+                -webkit-tap-highlight-color: transparent;
+                transform: translate3d(0, 0, 0);
+            }
+
+            .callBall.show {
+                display: flex;
+            }
+
+            .callBall.dragging {
+                box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+                /* 按住时阴影加重 */
+            }
+
+            .callBallAvatar {
+                flex: 0 0 auto;
+                width: 34px;
+                height: 34px;
+                border-radius: 50%;
+                background-color: #ddd;
+                background-position: center;
+                background-size: cover;
+            }
+
+            .callBallTimer {
+                flex: 0 0 auto;
+                min-width: 36px;
+                /* 2.851 反馈：字号收到 12px（原 14px × 0.85），球总宽跟着回缩；59:59 仍放得下 */
+                text-align: center;
+                font-size: 12px;
+                color: #111;
+                font-variant-numeric: tabular-nums;
+            }
+
+            .callBallExpandBtn {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 30px;
+                height: 30px;
+                padding: 0;
+                border: none;
+                border-radius: 50%;
+                background: rgba(0, 0, 0, 0.06);
+                color: #555;
+                font-size: 15px;
+                cursor: pointer;
             }
 
             /* 2.61 提醒寄信滚轮：一行 44px、容器 5 行，上下各垫 2 行，首尾也能滚到中间 */
@@ -3168,16 +3358,23 @@
                 display: block;
             }
 
-            /* 2.65 墓碑：居中、0.8 倍、灰色、无头像 */
-            #messages .msgFragmentGone {
+            /* 2.851 通用提示胶囊：墓碑与通话结果共用一套；几何直接取引用框那套变量，不另造数字 */
+            #messages .msgFragmentGone,
+            #messages .msgCallToast {
                 align-self: center;
                 max-width: 80%;
-                margin: 2px 0;
-                padding: 2px 8px;
+                margin: 4px 0;
+                padding: 4px 6px;
+                box-sizing: border-box;
                 text-align: center;
-                font-size: 0.8em;      /* #messages 是 15px → 12px */
-                line-height: 1.4;
-                color: #999;
+                font-size: var(--quote-font-size);
+                line-height: var(--quote-line-height);
+                border-radius: 999px;
+                /* 胶囊形：两端全圆 */
+                background: rgba(0, 0, 0, 0.10);
+                border: 1px solid rgba(0, 0, 0, 0.30);
+                color: rgba(0, 0, 0, 0.70);
+                overflow-wrap: anywhere;
             }
             .msgRowUser .msgFragmentCard { margin-left: auto; }   /* 2.66 修正类名：靠向头像 */
 

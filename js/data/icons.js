@@ -417,6 +417,66 @@ const ICONS = {
     <path d="M12 17h.01"/>
     </svg>
 `,
+    //通话
+"phone":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/>
+    </svg>
+`,
+"phone-off":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="M10.1 13.9a14 14 0 0 0 3.732 2.668 1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 18 18 0 0 1-12.728-5.272"/>
+    <path d="M22 2 2 22"/><path d="M4.76 13.582A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 .244.473"/>
+    </svg>
+`,
+"expand":`
+    <svg xmlns="http://www.w3.org/2000/svg"
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" >
+    <path d="m15 15 6 6"/>
+    <path d="m15 9 6-6"/>
+    <path d="M21 16v5h-5"/><path d="M21 8V3h-5"/>
+    <path d="M3 16v5h5"/><path d="m3 21 6-6"/>
+    <path d="M3 8V3h5"/><path d="M9 9 3 3"/>
+    </svg>
+`,
+"shrink":`
+    <svg xmlns="http://www.w3.org/2000/svg" 
+    width="1em" 
+    height="1em" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    stroke-width="2" 
+    stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shrink preview-icon">
+    <path d="m15 15 6 6m-6-6v4.8m0-4.8h4.8"/>
+    <path d="M9 19.8V15m0 0H4.2M9 15l-6 6"/>
+    <path d="M15 4.2V9m0 0h4.8M15 9l6-6"/>
+    <path d="M9 4.2V9m0 0H4.2M9 9 3 3"/>
+    </svg>
+`,
 //其他
     //语音条
 "audio-lines":`

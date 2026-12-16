@@ -1,0 +1,351 @@
+//2.851 通话（纯装饰）：不碰摄像头 / 麦克风，不调 getUserMedia，不申请任何权限
+//流程：上拉栏「通话」→ 拨打通话 → 呼出弹窗 → 45 秒内随机出结果 → 接听则出胶囊悬浮球
+const CALL_PICKUP_RATE = 0.70;//接听 70%
+const CALL_DECLINE_RATE = 0.15;//对方挂断 15%；剩下 15% 是没人接
+const CALL_RING_MIN_MS = 2000;//呼出后随机出结果的区间：2 秒 ~ 45 秒
+const CALL_RING_MAX_MS = 45000;
+const CALL_DRAG_THRESHOLD = 4;//移动超过这个距离才算拖动，否则当点击
+
+let callPhase = "";//"" 没通话；"calling" 呼出中；"active" 已接通
+let callRingTimer = null;//呼出结局定时器
+let callTickTimer = null;//计时文本刷新定时器
+let callConnectedAt = 0;//接听那一刻的时间戳；计时全按它算，不靠累加
+let callBallPlaced = false;//是否已经给悬浮球定过初始位置
+let callBallW = 0;//悬浮球尺寸：显示时缓存一次，拖动里不再读布局
+let callBallH = 0;
+let callBallX = 0;
+let callBallY = 0;
+let callDrag = null;//拖动中的临时数据
+let callDragMoved = false;//上一次拖动是否真的移动过
+let callDragEndedAt = 0;//上一次拖动松手的时刻：只用来挡掉「拖完立刻松手」那一次点击
+
+/* ===== 基础 ===== */
+function callPeerName(){
+    return appSettings.peerRemark || displayNameOf("peer");//备注优先，空则用显示名
+}
+
+function callClampNumber(value, min, max){
+    return Math.max(min, Math.min(value, max));
+}
+
+//MM:SS；超过 99 分钟就多一位，不做截断
+function formatCallDuration(ms){
+    const total = Math.max(0, Math.floor(ms / 1000));
+    return String(Math.floor(total / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+}
+
+function callElapsedMs(){
+    return callConnectedAt ? Date.now() - callConnectedAt : 0;
+}
+
+//两个计时文本一起刷：每秒只改文本节点，不碰布局
+function refreshCallTimers(){
+    const text = callPhase === "active" ? formatCallDuration(callElapsedMs()) : "00:00";
+    const dialogTimer = document.getElementById("callTimer");
+    if(dialogTimer){
+        dialogTimer.textContent = text;
+    }
+    const ballTimer = document.getElementById("callBallTimer");
+    if(ballTimer){
+        ballTimer.textContent = text;
+    }
+}
+
+function startCallTicking(){
+    stopCallTicking();
+    refreshCallTimers();
+    //按真实时间差重算，切后台被挂起也不会把计时停住
+    callTickTimer = setInterval(refreshCallTimers, 1000);
+}
+
+function stopCallTicking(){
+    if(callTickTimer){
+        clearInterval(callTickTimer);
+        callTickTimer = null;
+    }
+}
+
+//头像与名字：每次开弹窗都按最新设置铺一次
+function renderCallIdentity(){
+    const name = callPeerName();
+    const nameEl = document.getElementById("callName");
+    if(nameEl){
+        nameEl.textContent = name;
+    }
+    const avatar = document.getElementById("callAvatar");
+    if(avatar){
+        applyAvatarImage(avatar, "peer");
+    }
+    const ballAvatar = document.getElementById("callBallAvatar");
+    if(ballAvatar){
+        applyAvatarImage(ballAvatar, "peer");
+    }
+}
+
+/* ===== 弹窗开合 ===== */
+function openCallStartModal(){
+    renderCallIdentity();
+    document.getElementById("callStartModal").classList.add("show");
+    closeComposerSheet();//顺手收起上拉栏
+}
+
+function closeCallStartModal(){
+    document.getElementById("callStartModal").classList.remove("show");
+}
+
+function openCallDialog(){
+    document.getElementById("callModal").classList.add("show");
+    hideCallBall();//弹窗打开时先把球藏起来，收起后恢复
+}
+
+function closeCallDialog(){
+    document.getElementById("callModal").classList.remove("show");
+    if(callPhase === "active"){
+        showCallBall();//通话没结束：收起弹窗后球回到屏幕上
+    }
+}
+
+/* ===== 呼出与结局 ===== */
+function callOutcomeKind(){
+    const roll = Math.random();
+    if(roll < CALL_PICKUP_RATE){
+        return "pickup";
+    }
+    if(roll < CALL_PICKUP_RATE + CALL_DECLINE_RATE){
+        return "decline";
+    }
+    return "noanswer";
+}
+
+function callRingDelayMs(){
+    return CALL_RING_MIN_MS + Math.random() * (CALL_RING_MAX_MS - CALL_RING_MIN_MS);
+}
+
+function startCalling(){
+    closeCallStartModal();
+    renderCallIdentity();
+    callPhase = "calling";
+    callConnectedAt = 0;
+    const dialog = document.getElementById("callDialog");
+    if(dialog){
+        dialog.classList.remove("isActive");
+    }
+    document.getElementById("callStatus").textContent = "正在呼叫";
+    document.getElementById("callTimer").textContent = "00:00";
+    openCallDialog();
+    clearTimeout(callRingTimer);
+    callRingTimer = setTimeout(function(){
+        callRingTimer = null;
+        resolveCallOutcome(callOutcomeKind());//45 秒内的随机时刻出结果
+    }, callRingDelayMs());
+}
+
+//三种结局：接听 → 关闭弹窗并出胶囊球；挂断 / 无人接 → 关闭弹窗并落一条提示胶囊
+function resolveCallOutcome(kind){
+    clearTimeout(callRingTimer);
+    callRingTimer = null;
+    if(kind === "pickup"){
+        callPhase = "active";
+        callConnectedAt = Date.now();//计时从接听这一刻起算
+        const dialog = document.getElementById("callDialog");
+        if(dialog){
+            dialog.classList.add("isActive");
+        }
+        document.getElementById("callStatus").textContent = "通话中";
+        closeCallDialog();
+        startCallTicking();
+        showCallBall();
+        return;
+    }
+    const name = callPeerName();
+    callPhase = "";
+    closeCallDialog();
+    hideCallBall();
+    if(kind === "decline"){
+        pushCallToast(name + " 现在似乎不太方便接听");
+    }else{
+        pushCallToast(name + "好像走开了，晚点再试试吧");
+    }
+}
+
+function expandCall(){
+    if(callPhase !== "active"){
+        return;
+    }
+    document.getElementById("callStatus").textContent = "通话中";
+    const dialog = document.getElementById("callDialog");
+    if(dialog){
+        dialog.classList.add("isActive");
+    }
+    refreshCallTimers();
+    openCallDialog();
+}
+
+//挂断：呼叫阶段按 00:00 算；通话中按接听→挂断的真实时长
+function hangupCall(){
+    const elapsed = callPhase === "active" ? callElapsedMs() : 0;
+    callPhase = "";
+    clearTimeout(callRingTimer);
+    callRingTimer = null;
+    stopCallTicking();
+    callConnectedAt = 0;
+    const dialog = document.getElementById("callDialog");
+    if(dialog){
+        dialog.classList.remove("isActive");
+    }
+    closeCallDialog();
+    hideCallBall();
+    pushCallToast("通话结束，时长 " + formatCallDuration(elapsed));
+}
+
+/* ===== 提示胶囊：写进 messagesData，刷新后还在 ===== */
+function pushCallToast(text){
+    //新 type：不绑长按、不触发 peer 回复、不进 beginUserReplyWindow
+    messagesData.push({
+        who: "peer",
+        type: "callToast",
+        text: text,
+        time: new Date().toLocaleString(),
+    });
+    saveData("messages", "all", messagesData).then(function(){
+        renderMessages();
+    });
+}
+
+/* ===== 胶囊悬浮球 ===== */
+function setCallBallPosition(x, y, width, height){
+    const ball = document.getElementById("callBall");
+    if(!ball){
+        return;
+    }
+    const w = width === undefined ? callBallW : width;
+    const h = height === undefined ? callBallH : height;
+    //整颗球始终夹在视口内：左右上下都不许有一截出屏
+    callBallX = callClampNumber(x, 0, Math.max(0, window.innerWidth - w));
+    callBallY = callClampNumber(y, 0, Math.max(0, window.innerHeight - h));
+    ball.style.transform = "translate3d(" + callBallX + "px," + callBallY + "px,0)";
+}
+
+function showCallBall(){
+    if(callPhase !== "active"){
+        return;//只有接通后才有球
+    }
+    const ball = document.getElementById("callBall");
+    if(!ball){
+        return;
+    }
+    ball.classList.add("show");
+    const rect = ball.getBoundingClientRect();//显示时量一次，拖动期间不再读
+    callBallW = rect.width;
+    callBallH = rect.height;
+    if(!callBallPlaced){
+        callBallPlaced = true;
+        callBallX = window.innerWidth - callBallW - 16;//默认停右下角，避开底栏
+        callBallY = window.innerHeight - callBallH - 96;
+    }
+    setCallBallPosition(callBallX, callBallY);
+    refreshCallTimers();
+}
+
+function hideCallBall(){
+    const ball = document.getElementById("callBall");
+    if(ball){
+        ball.classList.remove("show", "dragging");
+    }
+}
+
+function onCallBallPointerMove(event){
+    if(!callDrag){
+        return;
+    }
+    const dx = event.clientX - callDrag.startX;
+    const dy = event.clientY - callDrag.startY;
+    if(!callDrag.moved){
+        if(Math.abs(dx) < CALL_DRAG_THRESHOLD && Math.abs(dy) < CALL_DRAG_THRESHOLD){
+            return;//小抖动不算拖动
+        }
+        callDrag.moved = true;
+    }
+    //只用 transform 跟手，尺寸用拖动开始时缓存的，不触发布局重排
+    setCallBallPosition(callDrag.originX + dx, callDrag.originY + dy, callDrag.width, callDrag.height);
+}
+
+function onCallBallPointerUp(){
+    if(!callDrag){
+        return;
+    }
+    const moved = callDrag.moved;
+    callDrag = null;
+    callDragMoved = moved;
+    callDragEndedAt = Date.now();
+    const ball = document.getElementById("callBall");
+    if(ball){
+        ball.classList.remove("dragging");
+    }
+    document.removeEventListener("pointermove", onCallBallPointerMove);
+    document.removeEventListener("pointerup", onCallBallPointerUp);
+    document.removeEventListener("pointercancel", onCallBallPointerUp);
+}
+
+function bindCallBall(){
+    const ball = document.getElementById("callBall");
+    if(!ball){
+        return;
+    }
+    ball.addEventListener("pointerdown", function(event){
+        if(event.button !== undefined && event.button !== 0){
+            return;
+        }
+        if(callPhase !== "active"){
+            return;
+        }
+        const rect = ball.getBoundingClientRect();//拖动开始只读一次尺寸
+        callDrag = {
+            startX: event.clientX,
+            startY: event.clientY,
+            originX: rect.left,
+            originY: rect.top,
+            width: rect.width,
+            height: rect.height,
+            moved: false,
+        };
+        ball.classList.add("dragging");
+        document.addEventListener("pointermove", onCallBallPointerMove);
+        document.addEventListener("pointerup", onCallBallPointerUp);
+        document.addEventListener("pointercancel", onCallBallPointerUp);
+    });
+
+    document.getElementById("callBallExpandBtn").addEventListener("click", function(){
+        //刚拖完松手会顺带触发一次 click：只挡这一个时间窗内的，隔一小会儿再点照常展开
+        if(callDragMoved && Date.now() - callDragEndedAt < 400){
+            return;
+        }
+        expandCall();
+    });
+
+    //窗口尺寸变化时把球夹回屏内（停哪算哪，只在越界时挪）
+    window.addEventListener("resize", function(){
+        if(callPhase === "active"){
+            setCallBallPosition(callBallX, callBallY);
+        }
+    });
+}
+
+/* ===== 事件 ===== */
+document.getElementById("callStartBtn").addEventListener("click", startCalling);
+document.getElementById("callCancelBtn").addEventListener("click", closeCallStartModal);
+document.getElementById("callStartModal").addEventListener("click", function(event){
+    if(event.target === this){
+        closeCallStartModal();//点遮罩关闭
+    }
+});
+document.getElementById("callShrinkBtn").addEventListener("click", closeCallDialog);
+document.getElementById("callHangupBtn").addEventListener("click", hangupCall);
+bindCallBall();
+
+//切回前台立刻按真实时间重算一次，别等下一次 tick
+document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible" && callPhase === "active"){
+        refreshCallTimers();
+    }
+});

@@ -518,6 +518,40 @@
         <div id="imageViewerHint">图片加载失败</div>
     </div><!--2.582 大图预览覆盖层：点图片或点空白都关-->
     <div id="orientationHint">请竖屏使用</div><!--横屏兜底提示-->
+
+    <!-- 2.851 通话（纯装饰，不碰摄像头 / 麦克风、不申请任何权限）：先选「拨打通话 / 取消」 -->
+    <div id="callStartModal" class="modalMask">
+        <div class="modalBox">
+            <div class="modalRow"><button id="callStartBtn" type="button">拨打通话</button></div>
+            <div class="modalRow"><button id="callCancelBtn" type="button">取消</button></div>
+        </div>
+    </div>
+    <!-- 2.851 通话弹窗：呼出态 / 通话中共用同一套骨架，靠 #callDialog 的 isActive 区分 -->
+    <div id="callModal" class="modalMask">
+        <div id="callDialog" class="callDialog">
+            <div class="callHeader">
+                <div class="callTitle">通话</div>
+                <button id="callShrinkBtn" class="callShrinkBtn" type="button" aria-label="收起通话弹窗"><span
+                        class="btnIcon" data-icon="shrink"></span></button><!--收起弹窗，通话不中断-->
+            </div>
+            <div id="callAvatar" class="callAvatar"></div><!--peer 头像：取现有头像缓存，没设就是灰圆-->
+            <div id="callName" class="callName"></div><!--备注优先，空则用 peer 显示名-->
+            <div id="callStatus" class="callStatus">正在呼叫</div>
+            <div id="callTimer" class="callTimer">00:00</div>
+            <div class="callActions">
+                <button id="callHangupBtn" class="callHangupBtn" type="button" aria-label="挂断"><span class="btnIcon"
+                        data-icon="phone"></span></button><!--红色圆形挂断键：图标 phone 旋 135°-->
+            </div>
+        </div>
+    </div>
+    <!-- 2.851 已接通的胶囊悬浮球：全站显示、可拖动、松手不吸附，始终整颗在屏内 -->
+    <div id="callBall" class="callBall">
+        <div id="callBallAvatar" class="callBallAvatar"></div>
+        <div id="callBallTimer" class="callBallTimer">00:00</div>
+        <button id="callBallExpandBtn" class="callBallExpandBtn" type="button" aria-label="展开通话"><span
+                class="btnIcon" data-icon="expand"></span></button>
+    </div>
+
     <div id="cardModal" class="modalMask">
         <div class="modalBox">
             <h3 id="cardModalTitle">新增字卡</h3>
@@ -801,6 +835,8 @@
     <script src="js/features/fragsment-manager.js"></script>
     <!-- 提问功能（2.75） -->
     <script src="js/features/question.js"></script>
+    <!-- 通话（2.851）：纯装饰，不申请任何权限 -->
+    <script src="js/features/call.js"></script>
     <!-- 备份：导出全部 / 轻量化 / 备份提醒 -->
     <script src="js/features/backup.js"></script>
     <!-- 导入：导入全部数据 / 导入字卡 -->

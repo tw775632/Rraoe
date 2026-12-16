@@ -5,6 +5,17 @@ function renderMessages() {
     let lastDayKey = "";     //上一条所在日期
     let lastMinuteKey = "";  //上一条的“日期+时:分”
     messagesData.forEach(function (msg) {
+        if (msg.type === "callToast") {
+            //2.851 通话结果提示胶囊：居中、不带头像、无时间戳、不参与左右对齐
+            const toastItem = document.createElement("div");
+            toastItem.className = "msgItem";
+            const capsule = document.createElement("div");
+            capsule.className = "msgCallToast";
+            capsule.textContent = msg.text || "";
+            toastItem.appendChild(capsule);
+            messages.appendChild(toastItem);
+            return;//不接长按、不触发 peer 回复、不改上一条的发送者 / 时间标记
+        }
         const isUser = msg.who === "user";
         const msgDate = parseMsgTime(msg.time);
         const dayKey = msgDate ? msgDayKey(msgDate) : "";
@@ -134,7 +145,14 @@ function renderMessages() {
             }
         } else if (msg.type === "fragment") {
             //2.65 占位只带 fragmentId，内容按 id 去 fragments 里查
-            const fragment = findFragmentById(msg.fragmentId);
+            //2.851 兼容：早期占位把内容直接内嵌在消息里（没有 fragmentId），这种按内嵌内容渲染，
+            //查得到就用碎片库，查不到且消息自带 text 才降级「找不到」（不改用户已有数据）
+            const fragment = findFragmentById(msg.fragmentId) || (msg.text ? {
+                id: msg.fragmentId || "",
+                text: msg.text,
+                tag: msg.tag || "",
+                imageId: msg.imageId || "",
+            } : null);
             contentEl = document.createElement("div");
             contentEl.className = "msgFragmentCard";
             if (!fragment) {

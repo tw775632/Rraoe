@@ -7,6 +7,7 @@ const COMPOSER_SHEET_ITEMS = [
     {label:"图片", icon:"image", action:"image"},
     {label:"碎片", icon:"puzzle", action:"fragments"},
     {label:"提问", icon:"message-circle-question-mark", action:"question"},
+    {label:"通话", icon:"phone", action:"call"},//2.851 通话（纯装饰，不申请任何权限）
 ];
 
 //2.583 分页状态：当前页、手势起点与位移、是否已算作拖动
@@ -62,6 +63,9 @@ function buildComposerItem(item){
         }
         if(item.action === "question"){
             openQuestionModal();//2.75 提问入口
+        }
+        if(item.action === "call"){
+            openCallStartModal();//2.851 通话入口
         }
     });
     return btn;
@@ -239,9 +243,12 @@ document.getElementById("chatImageFileInput").addEventListener("change",function
 
 //点「碎片」：打开碎片填写页面
 function openFragmentsModal(){
+    //step0：按当前标签库重建下拉（2.851 修复：下拉此前一直是空的）
+    rebuildFragmentsTagOptions();
     //step1：清空输入框
     document.getElementById("fragmentsInput").value = "";//清空输入框
     document.getElementById("fragmentsTagInput").value = "#未分类";//默认标签为#未分类
+    clearFragmentsPickedImage();//2.851 每次打开都从「没有配图」开始
     //step2：打开弹窗
     document.getElementById("fragmentsModal").classList.add("show");
     closeComposerSheet();//顺手收起底栏

@@ -450,6 +450,86 @@ function backToFragmentsCalendar() {
 
 /* ---------- 弹窗开合 ---------- */
 
+/* 2.851 修复：碎片弹窗的配图与标签下拉。
+   这一段的绑定和变量此前在源码里丢了（closeFragmentsModal / 发送键还在引用 fragmentsPickedImageId
+   与 clearFragmentsPickedImage，但两者都不存在），结果是：点「点击添加图片」没反应、
+   标签下拉是空的、点发送直接抛 ReferenceError。这里按原来的 2.66 / 2.67 形态补回来。 */
+
+let fragmentsPickedImageId = "";//待发配图：images 仓库里的键，发送后由 saveNewFragment 使用
+
+//按当前标签库重建下拉：每次打开弹窗都重建，改名 / 删除标签后不会留下旧项
+function rebuildFragmentsTagOptions() {
+    const select = document.getElementById("fragmentsTagInput");
+    if (!select) {
+        return;
+    }
+    const previous = select.value;
+    select.innerHTML = "";
+    (appSettings.fragmentTags || []).forEach(function (tagName) {
+        const option = document.createElement("option");
+        option.value = tagName;
+        option.textContent = tagName;
+        select.appendChild(option);
+    });
+    select.value = previous || "#未分类";
+    if (!select.value) {
+        select.value = "#未分类";//下拉里没有上一项时回落到合法默认值
+    }
+}
+
+//清掉待发配图：只清预览与内存里的 id，images 仓里已经存下的那张不删
+function clearFragmentsPickedImage() {
+    fragmentsPickedImageId = "";
+    const box = document.getElementById("fragmentsImgplaceholder");
+    if (!box) {
+        return;
+    }
+    box.classList.remove("hasImage");
+    box.textContent = "点击添加图片";
+}
+
+//选完图：非图片 / 读图失败都静默忽略；成功后压进 images 仓库并立刻显示预览
+async function handleFragmentsImageFile(file) {
+    if (!file || !/^image\//.test(file.type)) {
+        return;
+    }
+    let prepared;
+    try {
+        prepared = await prepareChatImage(file);//2.66 复用聊天图片那套压缩：长边 1600 / JPEG 0.82
+    } catch (error) {
+        return;
+    }
+    const imageId = await addChatImage(prepared.dataUrl);
+    fragmentsPickedImageId = imageId;
+    const box = document.getElementById("fragmentsImgplaceholder");
+    if (!box) {
+        return;
+    }
+    box.innerHTML = "";
+    box.classList.add("hasImage");
+    const img = document.createElement("img");
+    img.src = prepared.dataUrl;
+    img.alt = "碎片配图";
+    box.appendChild(img);
+}
+
+//点占位框拉起系统选图（#fragmentsImgBtn 本阶段仍是隐藏状态，入口就是这块占位）
+document.getElementById("fragmentsImgplaceholder").addEventListener("click", function () {
+    const input = document.getElementById("fragmentsImageFileInput");
+    if (!input) {
+        return;
+    }
+    input.value = "";//允许连续选同一张
+    input.click();
+});
+document.getElementById("fragmentsImageFileInput").addEventListener("change", function () {
+    const file = this.files && this.files[0];
+    this.value = "";
+    if (file) {
+        handleFragmentsImageFile(file);
+    }
+});
+
 function closeFragmentsModal() {
     document.getElementById("fragmentsModal").classList.remove("show");
     document.getElementById("fragmentsInput").value = "";
