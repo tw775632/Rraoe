@@ -24,7 +24,8 @@
             background: #eceff3;
             font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
             -webkit-overflow-scrolling: touch;
-            overscroll-behavior-y: contain;
+            /* 注意：这里不能再加 overscroll-behavior-y: contain —— 它在 html/body 上会吞掉触摸滚动手势
+               （合成触摸实测：contain 时 scrollTop 恒为 0，auto 时正常滚动），只影响手指拖动，不影响 scrollTo */
         }
 
         /* 锚点跳转时避开吸顶导航 */

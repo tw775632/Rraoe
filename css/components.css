@@ -155,8 +155,9 @@
                 top: 0;
                 right: 0;
                 bottom: 0;
-                background-color: rgba(0, 0, 0, 0.5);
-                z-index: 1500;
+                background-color: var(--fill-overlay);
+                /* 6.3-4/5：蒙层单独一档 0.45 */
+                z-index: var(--z-modal);
                 /* 2.851 抬到通话悬浮球(1400)之上：开任何弹窗时球必须在下面；仍低于大图预览(1600) */
                 align-items: center;
                 justify-content: center;
@@ -167,7 +168,9 @@
             }
 
             .modalBox {
-                background-color: #fff;
+                background-color: var(--surface-raised);
+                box-shadow: var(--shadow-raised);
+                /* 6.3-9：surface-raised = 白 + 轻阴影 */
                 width: 90%;
                 max-width: 400px;
                 max-height: 80vh;
@@ -402,11 +405,12 @@
                 text-align: center;
                 font-size: var(--quote-font-size);
                 line-height: var(--quote-line-height);
-                border-radius: 999px;
+                border-radius: var(--radius-pill);
                 /* 胶囊形：两端全圆 */
-                background: rgba(0, 0, 0, 0.10);
-                border: 1px solid rgba(0, 0, 0, 0.30);
-                color: rgba(0, 0, 0, 0.70);
+                background: linear-gradient(var(--fill-subtle), var(--fill-subtle)) var(--surface);
+                /* 6.3-4/5：底 fill-subtle + 白衬底 */
+                border: 1px solid var(--fill-strong);
+                color: var(--text-muted);
                 overflow-wrap: anywhere;
             }
 

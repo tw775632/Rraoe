@@ -1,182 +1,227 @@
-/* 2.9 拆分第 1 批 · tokens：:root 变量 + 320 宽覆盖（数值零改动，来源 style.css L1-181 / L416-424） */
+﻿/* 2.9 第 2 批 · tokens：语义层（color / text / fill / surface / radius / font / space / shadow / z）
+   + 旧变量兼容别名（旧名保留、值改为引用新 token，28 处引用点不动）
+   取值依据：css改动方案.md 6.1（用户已给）与 6.3（11 条已答复） */
 
-            :root {
-                /* 2.51 统一的一套间距/字号/圆角/边框色；配色不改 */
-                --app-height: 100%;
-                /* 键盘弹起时由 JS 贴到 visualViewport 高度 */
-                --app-offset: 0px;
-                /* visualViewport.offsetTop，修正键盘/缩放造成的页面位移 */
-                --ui-gap: 8px;
-                --ui-pad: 10px;
-                --ui-radius: 8px;
-                --ui-border: #eee;
-                --ui-font: 14px;
-                --ui-muted: #888;
-                /* 2.52 消息气泡：头像尺寸/灰度、气泡配色、间距集中在这里 */
-                --msg-avatar-size: 36px;
-                --msg-avatar-user: #bdbdbd;
-                /* user 头像占位：深灰 */
-                --msg-avatar-peer: #e0e0e0;
-                /* peer 头像占位：浅灰 */
-                --msg-bubble-user: #95ec69;
-                /* user 气泡：微信绿 */
-                --msg-bubble-peer: #ffffff;
-                /* peer 气泡：浅灰白 */
-                --msg-gap: 8px;
-                --msg-radius: 8px;
-                /* 2.553 气泡最大宽度：消息区宽度 - 两侧（头像 + 间距），对侧头像的位置也要预留 */
-                --msg-max-width: calc(100% - (var(--msg-avatar-size) + var(--msg-gap)) * 2);
-                /* 2.5821 图片消息宽度上限：气泡最大宽度 × 3/4（百分比与 px 部分一起缩，等价于 calc(最大气泡宽度 * 0.75)） */
-                --msg-image-max-width: calc(75% - (var(--msg-avatar-size) + var(--msg-gap)) * 1.5);
-                --msg-page-pad: 10px;
-                /* 消息区左右页边距：头像离屏幕约 10px */
-                /* 2.551 消息时间戳：时间/日期灰色小字，集中在这里调 */
-                --msg-time-color: #999;
-                --msg-time-size: 11px;
-                --msg-day-size: 12px;
-                /* 2.63 背景图：消息时间与日期分隔的半透明白底 + 极细描边，有背景图时也能读 */
-                --msg-chip-bg: rgba(255, 255, 255, 0.85);
-                /* 白底透明度：约 0.85 */
-                --msg-chip-border: rgba(0, 0, 0, 0.08);
-                /* 描边：很淡 */
-                --msg-chip-radius: 6px;
-                /* 小圆角 */
-                /* 2.631 注释后显示的原文灰字：80% 黑，各种背景图上都发黑，仍比气泡正文浅 */
-                --msg-original-color: rgba(0, 0, 0, 0.8);
-                /* 2.56.1 引用：字号取正文 0.75 倍、行高按比例、引用框与气泡间距 */
-                --quote-font-size: calc(15px * 0.75);
-                /* 正文 15px → 11.25px */
-                --quote-line-height: 1.5;
-                --quote-gap: 3px;
-                /* 已发送引用框与气泡的间距 */
-                --quote-radius: 4px;
-                /* 引用框圆角：预览与已发送保持一致，偏方一些 */
-                /* 2.631 引用框：底色改 80% 中灰 + 细灰描边，文字加深一档，放在背景图上也能读 */
-                --quote-color: #2f2f2f;
-                /* 引用文字：深灰，在中灰底上对比约 4.6:1 */
-                --quote-bg: rgba(128, 128, 128, 0.8);
-                /* 引用框底色：80% 不透明度中灰 */
-                --quote-border: 1px solid rgba(120, 120, 120, 0.5);
-                /* 引用框描边：细灰 */
-                --quote-x-bg: rgba(255, 255, 255, 0.55);
-                /* 2.631 取消按钮圆形底：改浅，压在中灰底上才看得出圆 */
-                --quote-x-color: #2f2f2f;
-                /* 2.631 取消按钮图标：跟引用文字同档深灰 */
-                /* 2.53 塔罗卡：配色/描边/圆角/宽高比集中在这里 */
-                --tarot-bg: #f4ecff;
-                --tarot-border: #a78bfa;
-                --tarot-radius: 8px;
-                --tarot-aspect: 9 / 16;
-                /* 2.53-A 主页面桌面网格 */
-                --home-side: 16px;
-                /* 图标区/小组件左右统一边距 */
-                --home-icon-size: 65px;
-                --home-icon-radius: 16px;
-                /* 按 70→65 等比微调（17×65/70≈15.8） */
-                --home-icon-border: #8a8a8a;
-                /* 软件图标边框：深灰 */
-                --home-gap: 10px;
-                --home-row-gap: 14px;
-                --home-label-height: 14px;
-                /* 2.8 一个格子的高度：图标 + 图标与名称间距(4px) + 名称高度；软件区按两行算高度 */
-                --home-cell-height: calc(var(--home-icon-size) + 4px + var(--home-label-height));
-                /* 2.53-B 头像：尺寸/圆角/占位色/间距集中在这里 */
-                --profile-avatar-size: 64px;
-                --profile-avatar-radius: 8px;
-                --profile-avatar-placeholder: #eee;
-                --profile-gap: 24px;
-                /* 2.552 界面外壳：顶栏/底栏底色与输入框圆角、边框集中在这里 */
-                --bar-bg: #f7f7f7;
-                --input-radius: 10px;
-                --input-border: #ddd;
-                /* 2.53 底栏页签：未选中深灰、选中黑色 */
-                --bar-color: #666;
-                --bar-color-active: #000;
-                /* 2.552 查找聊天记录：月历列宽/间距/文字颜色集中在这里 */
-                --cal-side: 12px;
-                /* 月历左右页边距，周表与日期列共用 */
-                --cal-gap: 4px;
-                /* 七列之间的列间距 */
-                --cal-text: #333;
-                /* 有记录的文字 */
-                --cal-muted: #c4c4c4;
-                /* 无记录的文字 */
-                --cal-today-bg: #2e7d32;
-                /* 今天：深绿色圆底 */
-                --cal-today-text: #fff;
-                /* 今天：白色数字 */
-                /* 2.57.1 信箱：信封封盖/心形/信纸配色集中在这里 */
-                --letter-radius: 6px;
-                /* 信封卡片圆角：微圆角 */
-                --letter-card-height: 76px;
-                --letter-flap-sent: #dbe9fb;
-                /* 寄出信封盖：淡蓝 */
-                --letter-flap-received: #dcf2e3;
-                /* 收到信封盖：淡绿 */
-                --letter-card-border: #e2e2e2;
-                --letter-heart-sent: #4a8fd4;
-                /* 已寄出未回信：蓝 */
-                --letter-heart-received: #3f9e6a;
-                /* 收到未回信：绿 */
-                --letter-heart-done: #d9534f;
-                /* 收到回信/留言后：红 */
-                --letter-paper-bg: #fdfaf3;
-                /* 信纸纸张色 */
-                --letter-paper-border: #e6ddc9;
-                --letter-ink: #4a4a4a;
-                --letter-muted: #9a9a9a;
-                --letter-status-bg: #fafafa;
-                --letter-indent: 2em;
-                /* 2.57.3 信件正文首行缩进 */
-                --letter-quote-size: 12.5px;
-                /* 回信弹窗里来信的字号，比正文 14px 略小 */
-                --letter-quote-color: #6f6f6f;
-                --letter-btn-bg: #ece3cd;
-                /* 羽毛按钮圆形底：比信纸 #fdfaf3 略深的卡其 */
-                --letter-btn-icon: #5b4636;
-                /* 羽毛按钮图标：深棕 */
-                --letter-flap-sent-edge: #bcd6f0;
-                /* 寄出封盖描边：比填充略深一点点 */
-                --letter-flap-received-edge: #bae0c9;
-                /* 收到封盖描边：比填充略深一点点 */
-                /* 2.58 柔和红：清空搜索（search-x）与退出多选（circle-dash）同一档 */
-                --icon-red: #c66b65;
-                --icon-red-strong: #b85c56;
-                /* 2.58 备注弹窗 */
-                --remark-dialog-bg: #fff;
-                --remark-dialog-border: #e6e6e6;
-                --remark-placeholder: #aaaaaa;
-                /* 2.58 备份提醒弹窗：沿用备注弹窗的白底圆角小对话框 */
-                --backup-dialog-width: 320px;
-                --backup-action-border: var(--icon-red);
-                --backup-action-color: var(--icon-red);
-                --sticker-size: 96px;
-                /* 2.58 表情包在气泡里的显示尺寸 */
-                /*碎片填写弹窗样式*/
-                --fragments-dialog-bg: #fff;
-                --fragments-dialog-border: #e6e6e6;
-                --fragments-placeholder: #aaaaaa;
-                /*碎片卡片样式*/
-                --frag-card-bg: #fffdf5;
-                /* 卡片底色 */
-                --frag-card-border: #e6d5b8;
-                /* 卡片边框色 */
-                --frag-tag-bg: #f0e6d2;
-                /* 标签底色 */
-                --frag-tag-color: #8b7e66;
-                /* 标签文字颜色 */
-                --frag-tag-radius: 12px;
-                --question-reply: #2f5d4a;   /* 2.75 提问卡片里 peer 的回复色：柔和深绿，方便日后微调 */
-                /* 标签圆角（胶囊状） */
-                --frag-card-min-width: 200px;
-                /* 320 屏可用约 212，不能再大 */
-                --frag-card-min-height: 360px;
-            }
+:root {
+    /* ================= 0. 运行期变量（JS 写入，勿改） ================= */
+    --app-height: 100%;
+    /* 键盘弹起时由 JS 贴到 visualViewport 高度 */
+    --app-offset: 0px;
+    /* visualViewport.offsetTop，修正键盘/缩放造成的页面位移 */
 
-            /* 320 宽：70px 图标四列排不下时收紧边距与列距，保证不溢出 */
-            @media (max-width: 340px) {
-                :root {
-                    --home-side: 8px;
-                    --home-gap: 6px;
-                }
-            }
+    /* ================= 1. 颜色 color ================= */
+    --color-accent: #007AFF;
+    /* 系统蓝：主强调色（底栏选中、chip 选中、user 气泡、主按钮） */
+    --color-accent-text: #FFFFFF;
+    /* accent 实心底上的文字/图标：一律白色 */
+    --color-danger: rgb(255, 56, 60);
+    /* 语义红：只用于按钮 */
+    --color-success: rgb(52, 199, 89);
+    /* 语义绿：只用于按钮 */
+    --color-border: #EEEEEE;
+    /* 浅灰描边（界面主分隔线，沿用现状色值） */
+    --color-border-strong: #DDDDDD;
+    /* 深一档描边（输入框、控件外框） */
+
+    /* ================= 2. 文字 text ================= */
+    --text-strong: rgba(0, 0, 0, 0.88);
+    /* 主文字 */
+    --text: rgba(0, 0, 0, 0.65);
+    --text-: var(--text);
+    /* 6.3-2：--text- 是笔误；规范名是 --text，旧名保留做别名 */
+    --text-muted: rgba(0, 0, 0, 0.45);
+    /* 次要文字、说明、引用文字 */
+    --text-faint: rgba(0, 0, 0, 0.28);
+    /* 6.3-3：对比度约 2.1:1，只允许用于占位符 / 禁用态 / 装饰文字 */
+
+    /* ================= 3. 填充 fill（原「透明黑系列」） ================= */
+    --fill-subtle: rgba(0, 0, 0, 0.05);
+    --fill: rgba(0, 0, 0, 0.11);
+    --fill-strong: rgba(0, 0, 0, 0.20);
+    --fill-overlay: rgba(0, 0, 0, 0.45);
+    /* 6.3-4/5：弹窗蒙层单独一档 0.45 */
+
+    /* ================= 4. 表面 surface ================= */
+    --surface: #FFFFFF;
+    --surface-sunken: #F2F2F7;
+    /* 6.3-8：底栏/顶栏改冷灰（已确认采用） */
+    --surface-raised: #FFFFFF;
+    /* 6.3-9：白 + 轻阴影（不用 tertiarySystemBackground，避免与 surface 重复） */
+    --shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.10);
+
+    /* ================= 5. 圆角 radius ================= */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --radius-pill: 999px;
+
+    /* ================= 6. 字号 font ================= */
+    --font-11: 11px;
+    --font-12: 12px;
+    --font-13: 13px;
+    --font-14: 14px;
+    --font-16: 16px;
+    --font-20: 20px;
+
+    /* ================= 7. 间距 space ================= */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+
+    /* ================= 8. 层级 z ================= */
+    --z-bar: 999;
+    --z-banner: 1100;
+    --z-menu: 1200;
+    --z-popover: 1300;
+    --z-ball: 1400;
+    --z-modal: 1500;
+    --z-viewer: 1600;
+    --z-call: 2000;
+    --z-top: 2100;
+    /* 预留最高层：新增一层只改一个变量 */
+
+    /* ================= 9. 旧变量兼容别名（名字不变，值指向新 token） ================= */
+    /* -- 2.51 外壳基础 -- */
+    --ui-gap: var(--space-2);
+    --ui-pad: 10px;
+    /* 无对应 token：保持现状 */
+    --ui-radius: var(--radius-sm);
+    --ui-border: var(--color-border);
+    --ui-font: var(--font-14);
+    --ui-muted: var(--text-muted);
+
+    /* -- 2.52 消息气泡 -- */
+    --msg-avatar-size: 36px;
+    --msg-avatar-user: #bdbdbd;
+    /* user 头像占位：深灰（功能色，本轮不纳入） */
+    --msg-avatar-peer: #e0e0e0;
+    /* peer 头像占位：浅灰 */
+    --msg-bubble-user: var(--color-accent);
+    /* 6.3-11：user 气泡由微信绿改为系统蓝 */
+    --msg-bubble-peer: var(--surface);
+    --msg-gap: var(--space-2);
+    --msg-radius: var(--radius-sm);
+    --msg-max-width: calc(100% - (var(--msg-avatar-size) + var(--msg-gap)) * 2);
+    --msg-image-max-width: calc(75% - (var(--msg-avatar-size) + var(--msg-gap)) * 1.5);
+    --msg-page-pad: 10px;
+    /* 消息区左右页边距：头像离屏幕约 10px */
+    --msg-time-color: var(--text-muted);
+    --msg-time-size: var(--font-11);
+    --msg-day-size: var(--font-12);
+    --msg-chip-bg: rgba(255, 255, 255, 0.85);
+    --msg-chip-border: var(--fill-subtle);
+    --msg-chip-radius: 6px;
+    /* 时间胶囊小圆角：介于 xs 与 sm 之间，保持现状 */
+    --msg-original-color: rgba(0, 0, 0, 0.8);
+
+    /* -- 2.56.1 引用框：底 fill-subtle + 白衬底、字 text-muted、加描边 -- */
+    --quote-font-size: calc(15px * 0.75);
+    --quote-line-height: 1.5;
+    --quote-gap: 3px;
+    /* 6.3-7：3px 只在这里用，不做全局 hairline */
+    --quote-radius: 4px;
+    --quote-color: var(--text-muted);
+    --quote-bg: linear-gradient(var(--fill-subtle), var(--fill-subtle)) var(--surface);
+    /* fill-subtle 叠在白底上：既有淡填充又不吃背景图 */
+    --quote-border: 1px solid var(--fill-strong);
+    --quote-x-bg: rgba(255, 255, 255, 0.55);
+    --quote-x-color: var(--text-muted);
+
+    /* -- 2.53 塔罗卡（功能语义色，本轮不纳入） -- */
+    --tarot-bg: #f4ecff;
+    --tarot-border: #a78bfa;
+    --tarot-radius: var(--radius-sm);
+    --tarot-aspect: 9 / 16;
+
+    /* -- 2.53-A 主页面桌面网格 -- */
+    --home-side: 16px;
+    --home-icon-size: 65px;
+    --home-icon-radius: var(--radius-lg);
+    --home-icon-border: #8a8a8a;
+    --home-gap: 10px;
+    --home-row-gap: 14px;
+    --home-label-height: 14px;
+    --home-cell-height: calc(var(--home-icon-size) + 4px + var(--home-label-height));
+
+    /* -- 2.53-B 头像 -- */
+    --profile-avatar-size: 64px;
+    --profile-avatar-radius: var(--radius-sm);
+    --profile-avatar-placeholder: var(--color-border);
+    --profile-gap: var(--space-5);
+
+    /* -- 2.552 界面外壳 -- */
+    --bar-bg: var(--surface-sunken);
+    --input-radius: 10px;
+    --input-border: var(--color-border-strong);
+    --bar-color: var(--text);
+    --bar-color-active: var(--color-accent);
+    /* 6.3-10：底栏选中态归 accent */
+
+    /* -- 2.552 查找聊天记录月历 -- */
+    --cal-side: var(--space-3);
+    --cal-gap: var(--space-1);
+    --cal-text: var(--text-strong);
+    --cal-muted: var(--text-faint);
+    --cal-today-bg: #2e7d32;
+    /* 今天：深绿圆底（未在 6.3 决议内，保持现状） */
+    --cal-today-text: var(--color-accent-text);
+
+    /* -- 2.57.1 信箱（功能语义色，本轮不纳入） -- */
+    --letter-radius: 6px;
+    --letter-card-height: 76px;
+    --letter-flap-sent: #dbe9fb;
+    --letter-flap-received: #dcf2e3;
+    --letter-card-border: #e2e2e2;
+    --letter-heart-sent: #4a8fd4;
+    --letter-heart-received: #3f9e6a;
+    --letter-heart-done: #d9534f;
+    --letter-paper-bg: #fdfaf3;
+    --letter-paper-border: #e6ddc9;
+    --letter-ink: #4a4a4a;
+    --letter-muted: #9a9a9a;
+    --letter-status-bg: #fafafa;
+    --letter-indent: 2em;
+    --letter-quote-size: 12.5px;
+    --letter-quote-color: #6f6f6f;
+    --letter-btn-bg: #ece3cd;
+    --letter-btn-icon: #5b4636;
+    --letter-flap-sent-edge: #bcd6f0;
+    --letter-flap-received-edge: #bae0c9;
+
+    /* -- 2.58 柔和红（清空搜索 / 退出多选）：未在 6.3 决议内，保持现状 -- */
+    --icon-red: #c66b65;
+
+    /* -- 2.58 备注弹窗 -- */
+    --remark-dialog-bg: var(--surface);
+    --remark-dialog-border: var(--color-border);
+    --remark-placeholder: var(--text-faint);
+
+    /* -- 2.58 备份提醒弹窗 -- */
+    --backup-dialog-width: 320px;
+    --backup-action-border: var(--icon-red);
+    --backup-action-color: var(--icon-red);
+    --sticker-size: 96px;
+
+    /* -- 碎片填写弹窗 -- */
+    --fragments-placeholder: var(--text-faint);
+
+    /* -- 碎片卡片（卡其语义色，本轮不纳入） -- */
+    --frag-card-bg: #fffdf5;
+    --frag-card-border: #e6d5b8;
+    --frag-tag-bg: #f0e6d2;
+    --frag-tag-color: #8b7e66;
+    --frag-tag-radius: var(--radius-md);
+    --frag-card-min-height: 360px;
+    --question-reply: #2f5d4a;
+}
+
+/* 320 宽：70px 图标四列排不下时收紧边距与列距，保证不溢出 */
+@media (max-width: 340px) {
+    :root {
+        --home-side: 8px;
+        --home-gap: 6px;
+    }
+}

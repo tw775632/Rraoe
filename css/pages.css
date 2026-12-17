@@ -510,7 +510,7 @@
             /* 2.553 月份下拉：浮层列月份，可用鼠标或键盘选择 */
             #chatHistoryMonthPopover {
                 position: fixed;
-                z-index: 1300;
+                z-index: var(--z-popover);
                 display: none;
                 min-width: 120px;
                 max-height: 260px;
@@ -1002,7 +1002,8 @@
 
             #messages .msgBubbleUser {
                 background: var(--msg-bubble-user);
-                color: #111;
+                /* 6.3-11：气泡改系统蓝；accent 实心底 → 文字白色 */
+                color: var(--color-accent-text);
             }
 
             #messages .msgBubblePeer {
@@ -1047,7 +1048,7 @@
             #imageViewer {
                 position: fixed;
                 inset: 0;
-                z-index: 1600;
+                z-index: var(--z-viewer);
                 display: none;
                 align-items: center;
                 justify-content: center;
@@ -1181,7 +1182,7 @@
             /* 长按后的小操作框 */
             #noteMenu {
                 position: fixed;
-                z-index: 1200;
+                z-index: var(--z-menu);
                 display: none;
                 background: #fff;
                 border: 1px solid var(--ui-border);
@@ -1840,7 +1841,7 @@
                 position: fixed;
                 left: 0;
                 top: 0;
-                z-index: 1400;
+                z-index: var(--z-ball);
                 display: none;
                 align-items: center;
                 gap: 8px;
@@ -1910,7 +1911,7 @@
                 top: 0;
                 right: 0;
                 bottom: 0;
-                z-index: 2000;
+                z-index: var(--z-call);
                 background-color: rgba(0, 0, 0, 0.5);
                 align-items: center;
                 justify-content: center;
@@ -2130,7 +2131,7 @@
                 display: none;
                 position: fixed;
                 inset: 0;
-                z-index: 999;
+                z-index: var(--z-bar);
                 background: #fff;
                 color: #666;
                 font-size: 14px;
@@ -2154,7 +2155,7 @@
                 left: 0;
                 right: 0;
                 top: 0;
-                z-index: 1100;
+                z-index: var(--z-banner);
                 width: 100%;
                 min-height: 44px;
                 margin: 0;
@@ -2928,9 +2929,10 @@
             }
 
             .fragTagChip.active {
-                background: var(--frag-tag-color);
-                border-color: var(--frag-tag-color);
-                color: #fff;
+                /* 6.3-10：chip 选中态归 accent */
+                background: var(--color-accent);
+                border-color: var(--color-accent);
+                color: var(--color-accent-text);
             }
 
             /* 2.68 放大详情页：卡片宽 = --msg-max-width，居中，超高时卡片内部滚动 */
