@@ -165,8 +165,8 @@
     --cal-gap: var(--space-1);
     --cal-text: var(--text-strong);
     --cal-muted: var(--text-faint);
-    --cal-today-bg: #2e7d32;
-    /* 今天：深绿圆底（未在 6.3 决议内，保持现状） */
+    --cal-today-bg: var(--color-accent);
+    /* 今天：accent 蓝圆底（原深绿 #2e7d32 已改） */
     --cal-today-text: var(--color-accent-text);
 
     /* -- 2.57.1 信箱（功能语义色，本轮不纳入） -- */

@@ -626,7 +626,7 @@
 
             .calDay.today {
                 background: var(--cal-today-bg);
-                /* 今天：深绿圆底 */
+                /* 今天：accent 蓝圆底 */
                 color: var(--cal-today-text);
                 /* 白色数字 */
             }
