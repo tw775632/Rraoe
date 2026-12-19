@@ -128,7 +128,11 @@ async function runReplyBatch(items, batch){
             }
             messagesData.push(peerMsg);
             await saveData("messages","all",messagesData);
-            renderMessages();
+            try{
+                appendMessage(peerMsg);//2.9 只追加这一条，不再重绘全部历史消息
+            }catch(error){
+                console.error("消息渲染失败", error);//渲染出错要看得见，但不能连带吞掉下面的通知
+            }
         }
         if(i === 0){
             notifyPeerBatchOnce(batch);//2.6 这一批的第一条真正落地：后台就通知一次，后续不再通知
@@ -266,5 +270,9 @@ async function drawTarotCard(card,fragmentId) {
     }
     messagesData.push(tarotMsg);
     await saveData("messages","all",messagesData);
-    renderMessages();
+    try{
+        appendMessage(tarotMsg);//2.9 只追加这一条，不再重绘全部历史消息
+    }catch(error){
+        console.error("塔罗卡渲染失败", error);//同上：渲染异常不拖累这一批的通知
+    }
 }

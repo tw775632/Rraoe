@@ -116,7 +116,7 @@ async function handleChatImageFile(file){
     };
     messagesData.push(newMsg);
     await saveData("messages","all",messagesData);
-    renderMessages();//渲染完统一贴底
+    appendMessage(newMsg);//2.9 只追加这一条，渲染完统一贴底
     beginUserReplyWindow();//这是一条正常消息：peer 照现有节奏回复
 }
 

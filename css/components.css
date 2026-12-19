@@ -47,22 +47,13 @@
                 margin-top: 12px;
             }
 
-            .remarkDialogFoot button {
-                min-width: 64px;
-                min-height: 36px;
-                padding: 0 12px;
-                border: 1px solid var(--ui-border);
+            .remarkDialogFoot button {
                 border-radius: 8px;
                 background: #fff;
-                font-size: 14px;
-                color: #333;
+                font-size: 14px;
                 cursor: pointer;
             }
-
-            #remarkCancelBtn {
-                border-color: var(--icon-red);
-                color: var(--icon-red);
-            }
+
 
             /* 2.58 备份提醒：与备注弹窗同一套白底圆角，标题在上、按钮由配置数组生成 */
             #backupReminderModal {
@@ -71,26 +62,18 @@
 
             /* 2.63 背景图小窗：三个按钮纵向排列、占满整行，外观沿用白底细描边 */
             #backgroundChoiceModal .modalRow {
-                margin: 8px 0;
+                margin: 8px auto;
             }
 
             #backgroundChoiceModal .modalRow button {
-                width: 100%;
-                min-height: 40px;
-                padding: 0 12px;
-                border: 1px solid var(--ui-border);
+
                 border-radius: 8px;
                 background: #fff;
-                font-size: 14px;
-                color: #333;
+                font-size: 14px;
                 cursor: pointer;
             }
 
-            #backgroundChoiceModal #backgroundResetBtn {
-                border-color: var(--icon-red);
-                /* 恢复默认会删掉当前背景：红色提示 */
-                color: var(--icon-red);
-            }
+            /* 2.9 按钮分配：恢复默认的颜色改由 .btn--danger 提供，这条 ID 覆盖已移除 */
 
             .backupReminderDialog {
                 position: relative;
@@ -127,18 +110,6 @@
                 flex-wrap: wrap;
                 gap: 8px;
                 margin-top: 16px;
-            }
-
-            #backupReminderActions .iconTextBtn {
-                flex: 1 1 auto;
-                min-width: 0;
-                /* 窄屏由 flex 收缩，不撑破弹窗 */
-                min-height: 40px;
-                border: 1px solid var(--backup-action-border);
-                border-radius: 8px;
-                background: #fff;
-                color: var(--backup-action-color);
-                font-size: 14px;
             }
 
             .noteModalActions {
@@ -561,4 +532,140 @@
             .fragCard,
             .msgFragmentCard {
                 cursor: pointer;
+            }
+
+            /* ================================================================
+               2.9 按钮模板（定型）
+               只新建类，不覆盖任何既有按钮规则；现有按钮一个都不套，等逐个迁移。
+               规则两条：
+               1) 危险键一律在左，「取消 / 保留」在右；
+               2) spe 类（通话挂断/接听、通用 × 关闭键等已定型按钮）不套模板，保留特有样式。
+               取值全部来自 tokens：--surface / --fill / --radius-sm / --font-14 / 语义色。
+               ================================================================ */
+
+            /* ---- T1 纯图标：40×40 圆形白底无描边 ---- */
+            .btn-icon {
+                min-width: 0;
+                min-height: 0;
+                width: 40px;
+                height: 40px;
+                padding: 0;
+                border: 0;
+                border-radius: 50%;
+                background: var(--surface);
+                color: var(--text-strong);
+                font-size: 20px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+                transition: opacity 0.12s ease;
+            }
+
+            /* T1 变体：透明底（用于浅色背景上） */
+            .btn-icon.is-ghost {
+                background: transparent;
+            }
+
+            /* T1 变体：小号（仅 × 关闭键用）28×28 / 图标 14 */
+            .btn-icon.is-sm {
+                width: 28px;
+                height: 28px;
+                font-size: 14px;
+            }
+
+            /* ---- T2 纯文字：40 高 / 72 起 / 8 圆角 / 1px 描边 / fill 底 ---- */
+            .btn-text {
+                height: 40px;
+                min-width: 72px;
+                padding: 0 16px;
+                border: 1px solid var(--fill-strong);
+                border-radius: var(--radius-sm);
+                background: var(--surface);
+                color: var(--text-strong);
+                font-size: var(--font-14);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+                transition: opacity 0.12s ease;
+            }
+
+            /* ---- T3 混合：复用 T2 骨架 + 图标槽 ---- */
+            .btn-mix {
+                height: 40px;
+                min-width: 72px;
+                padding: 0 16px;
+                border: 1px solid var(--fill-strong);
+                border-radius: var(--radius-sm);
+                background: var(--surface);
+                color: var(--text-strong);
+                font-size: var(--font-14);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+                transition: opacity 0.12s ease;
+            }
+
+            .btn-mix .btnIcon {
+                font-size: 16px;
+            }
+
+            /* ---- 语义色：只改文字色与描边色 ---- */
+            /* A 类「同意操作」 */
+            .btn--success {
+                color: var(--color-success);
+                border-color: var(--color-success);
+            }
+
+            /* B 类「取消操作」（也是删除类危险键的默认色） */
+            .btn--danger {
+                color: var(--color-danger);
+                border-color: var(--color-danger);
+            }
+
+            /* 数据类（导入 / 导出） */
+            .btn--accent {
+                color: var(--color-accent);
+                border-color: var(--color-accent);
+            }
+
+            /* ---- 按压反馈：现有按钮没有按压态，这里只做轻微透明度，不加位移/动效 ---- */
+            .btn-icon:active,
+            .btn-text:active,
+            .btn-mix:active {
+                opacity: 0.6;
+            }
+
+            /* ---- 排布规则 ---- */
+            /* 一排多键：不拉伸，宽度由内容决定，整排在行内居中、间距 12px、两端留白相等 */
+            .btn-row {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: var(--space-3);
+                width: 100%;
+            }
+
+            .btn-row > .btn-text,
+            .btn-row > .btn-mix {
+                flex: 0 0 auto;
+            }
+
+            /* 上下堆叠（仅文案放不下时用）：同样不拉伸，键居中、间距 8 */
+            /* 上下堆叠：所有键取同列最宽者的宽度、等宽、整组居中（不再各按内容宽度呈阶梯状） */
+            .btn-row--stack {
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: var(--space-2);
+                width: fit-content;
+                max-width: 100%;
+                margin-left: auto;
+                margin-right: auto;
             }

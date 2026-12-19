@@ -104,6 +104,13 @@
             margin: 0 0 8px;
         }
 
+        /* 按钮模板区：竖排演示两键排布与堆叠 */
+        .pv-row--col {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+        }
+
         .pv-label {
             font-size: 10px;
             color: #8a8f98;
@@ -136,6 +143,7 @@
         <p class="pv-note">本页只用于调外观，不参与线上运行，不会被 index.html 引用。分区标题下方标的是组件名，不标行号（行号在拆分后会立刻过期，用组件名搜索即可定位）。</p>
 
         <nav class="pv-nav">
+            <a href="#s-tpl">按钮模板</a>
             <a href="#s-btn">按钮</a>
             <a href="#s-input">输入</a>
             <a href="#s-modal">弹窗骨架</a>
@@ -151,6 +159,66 @@
             <a href="#s-call">通话</a>
             <a href="#s-dots">三点动画</a>
         </nav>
+
+        <!-- ============ 0. 按钮模板（2.9 定型，放在最前） ============ -->
+        <section class="pv-section" id="s-tpl">
+            <h2>按钮模板（2.9 定型）</h2>
+            <span class="pv-src">按钮模板 · T1 纯图标 / T1-ghost / T1-sm / T2 纯文字 / T3 混合 / 语义色（仅破坏性用红）/ 并排 / 竖排等宽 / spe 例外</span>
+            <p class="pv-note">四组模板的用途：T1 只放一个图标的热区（顶栏、编辑栏）；T2 只有文字的确认键；T3 图标 + 文字的数据类操作。四条规则：<b>① 红只给「删除 / 清空 / 恢复默认」这类不可逆操作，取消 / 关闭 / 稍后 / 普通确认一律中性（不加语义类）；② 默认取消在左、主操作在右，只有主操作本身破坏性时才放左；③ 同一排不拉伸，竖排取同列最宽者等宽、整组居中；④ 通话挂断 / 接听、通用 × 关闭键属 spe，不套模板、保留特有样式。</b></p>
+
+            <div class="pv-label">T1 · .btn-icon　40×40 / 圆角 50% / 底白 / 无描边 / 图标 20px</div>
+            <div class="pv-row">
+                <button class="btn-icon" type="button"><span class="btnIcon" data-icon="more-horizontal"></span></button>
+                <button class="btn-icon" type="button"><span class="btnIcon" data-icon="plus"></span></button>
+            </div>
+
+            <div class="pv-label">T1-ghost · .btn-icon.is-ghost　同尺寸同圆角 / 底透明</div>
+            <div class="pv-row">
+                <button class="btn-icon is-ghost" type="button"><span class="btnIcon" data-icon="arrow-left"></span></button>
+                <button class="btn-icon is-ghost" type="button"><span class="btnIcon" data-icon="search"></span></button>
+            </div>
+
+            <div class="pv-label">T2 · .btn-text　高 40 / 最小宽 72 / 左右内边距 16 / 圆角 8 / 描边 1px / 字号 14 / 底 fill　（取消 / 关闭 / 普通确认一律中性，不加语义类）</div>
+            <div class="pv-row">
+                <button class="btn-text" type="button">取消</button>
+                <button class="btn-text" type="button">确认</button>
+                <button class="btn-text btn--danger" type="button">删除</button>
+                <button class="btn-text btn--danger" type="button">恢复默认</button>
+            </div>
+
+            <div class="pv-label">T3 · .btn-mix　骨架同 T2 + 图标 16px + 图标文字间距 6px　（红只给删除 / 清空 / 恢复默认）</div>
+            <div class="pv-row">
+                <button class="btn-mix" type="button"><span class="btnIcon" data-icon="archive-arrow-down"></span>取消</button>
+                <button class="btn-mix" type="button"><span class="btnIcon" data-icon="circle-dashed"></span>确认</button>
+                <button class="btn-mix btn--danger" type="button"><span class="btnIcon" data-icon="X"></span>删除</button>
+                <button class="btn-mix btn--danger" type="button"><span class="btnIcon" data-icon="rotate-ccw"></span>恢复默认</button>
+            </div>
+
+            <div class="pv-label">.btn-row　一排多键 / 宽度由内容决定（不拉伸）/ 整排居中 / 间距 12px；默认取消在左、主操作在右，主操作破坏性时才放左</div>
+            <div class="pv-row pv-row--col">
+                <div class="btn-row">
+                    <button class="btn-text" type="button">取消</button>
+                    <button class="btn-text" type="button">确认</button>
+                </div>
+                <div class="btn-row">
+                    <button class="btn-text btn--danger" type="button">确认删除</button>
+                    <button class="btn-text" type="button">取消</button>
+                </div>
+                <div class="pv-label">.btn-row--stack　文案放不下时上下堆叠 / 取同列最宽者的宽度、等宽、整组居中 / 间距 8px</div>
+                <div class="btn-row--stack">
+                    <button class="btn-text btn--danger" type="button">删除分组及组内所有字卡</button>
+                    <button class="btn-text btn--danger" type="button">只删除分组、字卡并入未分组</button>
+                    <button class="btn-text" type="button">取消</button>
+                </div>
+            </div>
+
+            <div class="pv-label">spe：不套模板，保留特有样式（挂断红 85×85 圆 / 接听绿 / 通用 × 关闭键）</div>
+            <div class="pv-row">
+                <button class="callHangupBtn" type="button" aria-label="挂断"><span class="btnIcon" data-icon="phone"></span></button>
+                <button class="callHangupBtn callAcceptBtn" type="button" aria-label="接听"><span class="btnIcon" data-icon="phone"></span></button>
+                <button class="iconOnlyBtn" type="button" aria-label="关闭"><span class="btnIcon" data-icon="X"></span></button>
+            </div>
+        </section>
 
         <!-- ============ 1. 按钮族 ============ -->
         <section class="pv-section" id="s-btn">
@@ -357,10 +425,10 @@
                     <div class="msgTime">20:17</div>
                     <div class="msgRow msgRowUser">
                         <div class="msgStack msgStackUser">
-                            <div class="msgTarot" style="height:150px;width:84px">
+                            <div class="msgTarot" style="height:160px;width:90px">
                                 <div class="msgTarotInner">
+                                    <div class="msgTarotBadge" data-icon="galaxy"></div>
                                     <div class="msgTarotName">愚者</div>
-                                    <div class="msgTarotPosition">正位</div>
                                 </div>
                                 <div class="msgTarotHeart">♥</div>
                             </div>

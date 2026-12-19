@@ -182,7 +182,7 @@ function renderBackupReminderActions(){
         const btn = document.createElement("button");
         btn.id = action.id;
         btn.type = "button";
-        btn.className = "iconTextBtn";
+        btn.className = "btn-mix";
         const icon = document.createElement("span");
         icon.className = "btnIcon";
         icon.dataset.icon = action.icon;

@@ -260,3 +260,132 @@
 | 2026-12-16 | **层级可随时新增**：z-index 为任意整数，新增一层只改一个变量；预留 `--z-top: 2100`；现有八档 999/1100/1200/1300/1400/1500/1600/2000 映射为 z-bar / z-banner / z-menu / z-popover / z-ball / z-modal / z-viewer / z-call | 已确认 |
 | 2026-12-17 | **预览页用组件名标注，不标行号** | 行号在拆分后立刻过期（`style.css` 已删），维护成本高于收益；用组件名搜索即可定位。14 处 `pv-src` 全部改为「组件族 · 变体」写法 |
 | 2026-12-17 | 预览页的滚动在页面内部自行放开（`html, body` 覆盖 `height:auto / overflow-y:auto`），不改 `base.css` | 同优先级 + 后加载即可覆盖，保持全项目 0 个 `!important`；`base.css` 的锁滚动服务于线上 App 页面 |
+
+---
+
+## 八、按钮分配第一轮（2.9）· 已拍板
+
+**日期：2026-12-18　状态：已拍板　范围：仅白色/米色弹窗内部按钮**
+
+### 8.1 模板数值（components.css 末尾「2.9 按钮模板」小节）
+
+| 模板 | 类 | 数值 |
+|---|---|---|
+| T1 纯图标 | .btn-icon | 40×40、圆角 50%、底 var(--surface)、无描边、图标 20px |
+| T1-ghost | .btn-icon.is-ghost | 同上，底透明 |
+| T1-sm | .btn-icon.is-sm | 28×28、图标 14（仅 × 关闭键） |
+| T2 纯文字 | .btn-text | 高 40、最小宽 72、左右内边距 16、圆角 8、描边 1px、字号 14、底 var(--surface) |
+| T3 混合 | .btn-mix | 同 T2 + 图标 16 + 图标文字间距 6 |
+| 排布 | .btn-row / .btn-row--stack | 宽度由内容决定（不拉伸），整排居中：并排间距 12 / 堆叠间距 8 |
+
+### 8.2 语义色（2026-12-18 修订，替代旧的 A/B 二分法）
+
+- **只有不可逆操作才用红**：删除 / 清空 / 恢复默认 → `.btn--danger`。
+- **取消 / 关闭 / 稍后 / 普通确认一律中性**：不加任何语义类，`.btn-text` 默认黑字 + 灰描边。（原 `.btn--success` 绿键全部退掉）
+- `.btn--accent` 保留定义但暂时不用：导入 / 导出三个键用户尚未定是否转 accent，保持中性。
+
+### 8.3 两条硬规则（2026-12-18 修订）
+
+1. **位置**：默认「取消在左、主操作在右」；只有主操作本身是破坏性的（如确认删除 / 恢复默认）才把它放在左边。三键列的取法：破坏性键最左 → 取消居中 → 主操作最右。
+2. **竖排等宽**：`.btn-row--stack` 里所有键取同列最宽者的宽度、等宽、整组居中（不再各按内容宽度呈阶梯状）。
+3. spe 不套模板：通话挂断（红 85×85 圆）、来电接听（绿）、通话悬浮球、信纸米色按钮、碎片详情卡片式按钮、通用 × 关闭键保持原样。
+
+### 8.4 本轮范围（已改 20 个弹窗）
+
+remark / backupReminder / fragments / fragmentTag / question / callStart / card / move / export / importStat / importAllStat / groupPanel / deleteGroup / dnd / letterReminder / note / name / backgroundChoice / anniversary / homeWidgetChoice。
+
+未改：页面级按钮（顶栏、字库工具栏、设置页、碎片页、聊天详情）、#fragmentDetailModal、#letterWriteModal / #letterReadModal、#composerSheet、#imageViewer、#callBall、#callModal 与来电弹窗。
+
+### 8.5 已知遗留
+
+- 动态生成的按钮（字库组行、信箱信封卡、注释菜单项、碎片标签浮层、月历日期格、上拉栏分页点）尚未接模板。
+- 页面级按钮（顶栏、字库工具栏、碎片页、聊天详情）仍是 `.iconOnlyBtn`，尚未接 `.btn-icon`，留到下一轮。
+
+### 8.6 排布修正（2026-12-18 实机反馈后拍板）
+
+- 按钮不再拉伸：.btn-text / .btn-mix 宽度由内容决定（文字 + 左右 16），min-width:72 保留作触控下限，高 40 不变。
+- .btn-row 子键 flex:0 0 auto + 整排 justify-content:center。
+- 为落地这条，删了 3 处压住模板的老属性（只删属性、不删整条规则）：`#backgroundChoiceModal .modalRow button` 的 width:100%、`#callStartModal .modalRow button` 的 width:100%、`.fragmentsDialogFoot` 的 justify-content:flex-end（否则该排靠右不居中）。
+
+### 8.7 设置页收编（2026-12-18）
+
+- 设置页「通用」分区三个混用 .iconTextBtn 的按钮（导出全部数据 / 轻量化导出 / 导入全部数据）追加 .btn-mix；保持原 .iconTextBtn 类名与 DOM、事件不动，仍各自单独一行（左对齐，未加 .btn-row，避免改变原有对齐）。
+- 特异性处理：只删 .iconTextBtn（base.css）里冲突的三条属性 min-width:128px、min-height:40px、padding:8px 12px；保留 display/align-items/justify-content/gap:6px（与 .btn-mix 同值，无害）。未用 !important。
+- 实测 375×812：三键 132/128/132×40 → 142/128/142×40；字号 13.33→14；圆角 0→8；描边 2px 黑→1px fill-strong；底色 #f0f0f0→白；设置页总高 745→745，无横向溢出，开关行 / 步进器行 / 免打扰行尺寸均未变。
+
+### 8.8 新规则落地（2026-12-18，按 8.2 / 8.3 修订版）
+
+**退红清单（原来是红 → 现在中性）**：remarkCancel、fragmentsCancel、fragmentTagCancel、questionCancel、callCancel、modalCancel、moveCancel、exportCancel、groupPanelClose（关闭）、deleteGroupCancel、dndCancel、letterReminderCancel、noteCancel、nameModalCancel、backgroundCancel、anniversaryCancel、homeWidgetCancel，共 17 个。
+**保留红（不可逆）**：fragmentTagDelete（删除）、deleteGroupAll（删除分组及组内所有字卡）、deleteGroupKeep（只删除分组）、backgroundReset（恢复默认）、homeWidgetReset（恢复默认），共 5 个。
+**退绿**：原 `.btn--success` 全部去掉（普通确认不给语义色），共 14 个。
+
+**顺序调整（取消在左 / 主操作在右）**：remark、fragments、question、card、move、export 两键排改为「取消 → 主操作」；fragmentTag 三键改为「删除 → 取消 → 确认」；callStart 两行合并为一列「取消 → 拨打通话」；backgroundChoice / homeWidgetChoice 三行合并为一列「恢复默认 → 取消 → 选择图片 / 更换图片」；deleteGroup 三行合并为一列，仍「删除全部 → 只删除分组 → 取消」。
+
+**exportModal 主操作文字化（2026-12-19）**：原来 40×40 图标键（`archive-arrow-down`）改为纯文字 `.btn-text`「导出」，中性不加语义类；同步去掉 `#exportConfirmBtn` 上挂的两处旧约束——`ICON_BUTTON_IDS`（icons-runtime.js，图标自检清单，否则每次重绘报「无图标占位」）与 pages.css 里那串「图标键去底色」ID 列表中的 `#exportConfirmBtn`（否则新文字键没描边没底色）。实测 72×40 / 14px / 中性，两键 75/75 居中、gap 12，点击仍走 `exportAllData()`。
+
+**竖排等宽**：`.btn-row--stack` 改为 `align-items:stretch` + `width:fit-content` + 左右 `margin:auto`，同列取最宽者等宽、整组居中。为让三行单键能等宽，把 deleteGroup / backgroundChoice / homeWidgetChoice / callStart 的多个单键 `.modalRow` 合并成一个 `.modalRow.btn-row--stack`（按钮 ID / class / 事件不变，只去掉多余包裹层）。
+另修 `#backgroundChoiceModal .modalRow { margin: 8px 0 }` → `margin: 8px auto`，否则该行覆盖掉 auto 边距、整列贴左（实测 L16/R232）。
+
+**备份提醒收编**：`.iconTextBtn` 从 backup.js 的 className 去掉，两键改为 `btn-mix`（中性，不再柔和红、不再拉伸）；删除 components.css 的 `#backupReminderActions .iconTextBtn` 整条（已无引用）。
+
+**`.btn-icon.is-sm` 生效**：真正压住宽高的不是 `.iconOnlyBtn` 的 width/height（它根本不含这两条），而是同文件的 `min-width:40px / min-height:40px`（与 `.btn-icon` 同特异性、base.css 先加载）。故在 `.btn-icon` 上补 `min-width:0; min-height:0;`，让 40×40 / is-sm 28×28 得以生效；`.iconOnlyBtn` 一个字未删。× 关闭键实测 40×40 → **28×28**。
+复核 `.iconOnlyBtn` 依赖项 14 个（chatMoreBtn / composerPlusBtn / chatDetailBackBtn / chatHistoryBackBtn / questionFinderBackBtn / questionFinderSearchBtn / newGroupBtn / newCardBtn / selectToggleBtn / searchToggleBtn / groupPanelBtn / exportWordsBtn / importWordsBtn / fragmentsBackBtn）实测全部仍 40×40，未被带偏。
+
+**纪念日字号**：删 `#anniversaryPickBtn` 的 `font-size:13px`，交给 `.btn-mix` 的 14（实测 116×40 / 14px）。
+
+**`.iconTextBtn` 退场**：先全项目 grep 确认仅剩 5 处引用（index.html 三个设置页键 + anniversaryPickBtn、backup.js 动态两键、base.css 定义、components.css 一条 ID 规则），全部处理后该类名在 index.html / js / css 中 **0 处残留**（本文档保留历史记录）。
+
+---
+
+## 九、塔罗卡中性化（2026-12-19）
+
+**日期：2026-12-19　状态：已实施　范围：仅聊天区塔罗卡（`.msgTarot` 一套样式）**
+
+### 9.1 渲染点盘点（改前）
+
+- **唯一动态渲染点**：`js/features/chat/chat-render.js` → `buildMsgItem()` 的 `msg.type === "tarotCard"` 分支，产出 `.msgTarot > .msgTarotInner > (.msgTarotName + .msgTarotPosition)`，有注释时另挂 `.msgTarotHeart`（右上角 ♥）。全量 `renderMessages()` 与增量 `appendMessage()` 共用这一份，不存在第二套卡片模板。
+- **尺寸由 JS 内联写入**：改前高 = `#messages` 行高 × 6，宽 = 高 × 9/16，375×812 下行高 21px → 卡 70.88×126。二次调整后改成固定 **90×160**（9:16），CSS 侧 `aspect-ratio: 9 / 16` 继续兜底。
+- **静态渲染点**：`外观预览.html` 的塔罗卡示例（内联 90×160），加载同一套四层 CSS。
+- **信箱**：`js/pages/mailbox.js` 只把塔罗拼成「牌名 · 正/逆位」文字进信文，不渲染卡片；收藏页 / 聊天详情页 / 查找页都不渲染塔罗卡。
+- 结论：一套样式、两个渲染入口（动态 + 预览静态），只改 `pages.css` 的 `#messages .msgTarot*` 即可，无需按页面分叉。
+
+### 9.2 决策
+
+1. **卡面走中性表面**：白底 + `1px` 极淡描边 + `radius-sm(8)` + 双层极轻阴影；原来的淡紫底（`#f4ecff`）与紫描边（`#a78bfa`）全部退掉。
+2. **不另起 token 名**：规格里的 `--surface-card` / `--border-subtle` / `--radius-card` / `--shadow-card` / `--text-1` / `--text-3` / `--color-tarot` 在项目里不存在，分别映射到已有的 `--surface` / `--color-border` / `--radius-sm` / `--text-strong` / `--text-muted`。确实缺的按 `--tarot-` 命名规范补在 `tokens.css` 的 2.53 段：`--tarot-shadow` / `--tarot-accent` / `--tarot-accent-bg` / `--tarot-badge-size`。旧名 `--tarot-bg` / `--tarot-border` 保留、值改指向语义 token，引用点不动。
+3. **badge 取 34px**（规格区间 32–36 的中值）：卡宽 90 后，34px badge + 16px 图标实测 4 字牌名仍单行、不截断。（首轮卡宽 70.88px 时曾收到 30，二次调整随卡宽回 34。）
+4. **内距/间距**：`padding 8px 6px`、`gap 8px`、牌名 `--font-13/600`；卡面**不再显示「正位 / 逆位」文字**，正逆位只靠整块 `rotate(180deg)` 表达。
+5. **心形仍留紫色**：它是「这条塔罗带注释」的小面积语义标记（10px），语义与 badge 同类，颜色从 `--tarot-border` 改指 `--tarot-accent`。
+6. **新增一个 DOM 节点**：`.msgTarotBadge`（`data-icon="galaxy"`，由既有 `hydrateIcons()` 填充 svg）。不新增事件、不改层级顺序之外的任何结构，业务字段与判定逻辑零改动。`galaxy` 键已存在于 `js/data/icons.js`，未新造图标名。
+7. 全项目 `!important` 仍为 **0**。
+
+### 9.3 改前 / 改后（375×812 实测，`#messages` 内真实消息）
+
+| 项 | 改前 | 改后 |
+|---|---|---|
+| 卡片尺寸 | 70.88 × 126 | 90 × 160（9:16 = 0.56250，误差 0） |
+| 背景 | `rgb(244,236,255)` 淡紫 | `rgb(255,255,255)` 不透明白 |
+| 描边 | `1px rgb(167,139,250)` 紫 | `1px rgb(238,238,238)` 中性 |
+| 圆角 | 8px | 8px（首轮曾改 16，二次调整回 8） |
+| 阴影 | none | `0 2px 10px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.04)` |
+| 内边距 / 间距 | 4px / 2px | 8px 6px / 8px |
+| 牌名 | 12px / 400 / `#4c1d95` | 13px / 600 / `rgba(0,0,0,.88)`，4 字单行 |
+| 正逆位文字 | 10px / 400 / `#7c3aed` | 卡面不显示（仅整块旋转 180° 表达） |
+| badge | 无 | 34×34 圆，底 `rgba(124,58,237,.12)`，图标 16px `#7c3aed`、stroke 1.8 |
+| 注释心形 | `#a78bfa` | `#7c3aed` |
+| 溢出 / 截断 | 无 | 无（`scrollWidth 88 ≤ clientWidth 88`，牌名 1 行） |
+
+控制台：`[图标自检] 图标自检通过`，无 JS error；`!important` 全项目 0。
+
+### 9.4 观察项
+
+- `galaxy` 图标自带 `stroke-width="2"`，在 badge 内用 CSS 压到 `1.8`（只影响本卡，`icons.js` 未改）。
+- 逆位卡整块 `rotate(180deg)`，badge 随之倒置，与改前「牌名倒置」的行为一致。
+
+### 9.5 二次调整记录（2026-12-19，用户实机反馈）
+
+1. **卡面去掉「正位 / 逆位」文字**：`chat-render.js` 删掉 `.msgTarotPosition` 节点，`外观预览.html` 同步删；`pages.css` 的 `#messages .msgTarotPosition` 整条删除（已无引用）。`msg.position` 字段、`reversed` 判定、逆位旋转逻辑一字未动；信件正文（`mailbox.js`）、收藏、详情里的「正逆位」字样未动。
+2. **圆角回 8**：核对磁盘时 `--tarot-radius` 仍指向 `--radius-lg(16)`，未见 8；按指示改为 `--radius-sm(8)`，实测 `border-radius: 8px`。
+3. **卡面放大到 90×160**：`chat-render.js` 不再按行高推算，直接写 `width:90px; height:160px`（比例 0.56250，误差 0）；`aspect-ratio: 9 / 16` 保留兜底。badge 随卡宽回 34px。
+4. **两条渲染路径一致性实测**：`renderMessages()` 全量重绘 90.00×160.00，`appendMessage()` 增量追加 90.00×160.00 → 完全一致；长牌名（命运之轮 / 权杖侍从 / 星币国王）均单行、无溢出。
+

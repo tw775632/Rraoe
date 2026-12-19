@@ -57,7 +57,7 @@ async function sendMessage() {
         }
         messagesData.push(newMsg);
         await saveData("messages","all",messagesData);
-        renderMessages();
+        appendMessage(newMsg);//2.9 只追加这一条，不再重绘全部历史消息
         isProgrammaticInput = true;//这行清空是程序做的，不能算“用户在打字”
         input.value = "";
         input.focus();

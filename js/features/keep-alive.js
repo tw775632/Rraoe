@@ -6,9 +6,13 @@ const KEEP_ALIVE_STORE = "audios";         //仓库名（db.js 升到 v7 时补�
 const KEEP_ALIVE_KEY = "silent-keepalive"; //固定 id：幂等，已存在就不再生成
 const KEEP_ALIVE_SECONDS = 300;            //5 分钟，循环播放
 const KEEP_ALIVE_RATE = 8000;              //采样率 8000Hz：够保活，体积也小（约 4.8MB）
+const KEEP_ALIVE_PENDING_TIMEOUT_MS = 3000;//2.9 play() 3 秒不落地就复位：iOS 在后台可能让它永不 resolve
 let keepAliveBlob = null;        //内存里的静音音频：关掉再开不必重新读库
 let keepAliveUrl = "";           //当前 objectURL：关闭时必须 revoke，别泄漏
 let keepAlivePending = false;    //正在取数据 / 正在 play，避免并发重入
+let keepAlivePendingTimer = null;//看住 keepAlivePending 的兜底定时器
+let keepAlivePrepareTask = null; //正在准备 objectURL 的 Promise：并发调用共用一份
+let keepAliveWatchdogBound = false;//pause / ended 看门狗只绑一次
 let keepAliveGestureHandler = null;//等用户手势重播的一次性监听
 
 //往字节里写 ASCII：WAV 头的 RIFF / WAVE / fmt / data 都是这四个字符
@@ -58,7 +62,41 @@ async function ensureKeepAliveSilence(){
     return keepAliveBlob;
 }
 
-//播放：取数据 -> Blob -> objectURL -> audio.src -> play()
+//2.9 先把静音数据备成 objectURL：手势到来时才能同步 play()，await 之后手势上下文就丢了
+//并发调用共用同一个 Promise，避免同时拼两遍 WAV
+function prepareKeepAliveSource(){
+    if(keepAliveUrl){
+        return Promise.resolve(keepAliveUrl);
+    }
+    if(!keepAlivePrepareTask){
+        keepAlivePrepareTask = (async function(){
+            try{
+                const blob = await ensureKeepAliveSilence();
+                if(blob && !keepAliveUrl){
+                    keepAliveUrl = URL.createObjectURL(blob);//整个开关期间复用同一个 URL
+                }
+            }catch(error){
+                console.info("[保活] 静音音频准备失败：", error);
+            }finally{
+                keepAlivePrepareTask = null;
+            }
+            return keepAliveUrl;
+        })();
+    }
+    return keepAlivePrepareTask;
+}
+
+//2.9 play() 的 Promise 在后台可能既不 resolve 也不 reject：不兜底会永久锁死后续重播
+function resetKeepAlivePending(){
+    keepAlivePendingTimer = null;
+    if(!keepAlivePending){
+        return;
+    }
+    keepAlivePending = false;
+    console.info("[保活] play() 3 秒仍未落地，已复位标记，允许下一次重播");
+}
+
+//播放：src 提前备好，play() 前面不留 await（否则用户手势已经作废）
 //浏览器要求先有用户手势，被拒时挂一次性监听，用户一碰屏幕就重播
 async function playKeepAlive(){
     if(!appSettings.keepAliveEnabled || keepAlivePending){
@@ -68,24 +106,61 @@ async function playKeepAlive(){
     if(!audio){
         return;
     }
+    if(!keepAliveUrl){
+        await prepareKeepAliveSource();//首次还没有数据：这一轮多半播不起来，靠下一轮手势同步播
+    }
+    if(!appSettings.keepAliveEnabled || !keepAliveUrl){
+        bindKeepAliveGesture();
+        return;//取数据期间用户又关掉了：别再播
+    }
+    if(!audio.src){
+        audio.src = keepAliveUrl;
+    }
     keepAlivePending = true;
+    keepAlivePendingTimer = setTimeout(resetKeepAlivePending, KEEP_ALIVE_PENDING_TIMEOUT_MS);
     try{
-        if(!keepAliveUrl){
-            const blob = await ensureKeepAliveSilence();
-            if(!blob || !appSettings.keepAliveEnabled){
-                return;//取数据期间用户又关掉了：别再播
-            }
-            keepAliveUrl = URL.createObjectURL(blob);//整个开关期间复用同一个 URL
-            audio.src = keepAliveUrl;
-        }
         await audio.play();
         unbindKeepAliveGesture();//播起来了，就不必再等手势
+        console.info("[保活] 静音音频已开始播放");
     }catch(error){
         //NotAllowedError（还没有用户手势）与其它失败都走同一条路：等一次手势再试，不弹窗打扰
+        console.info("[保活] 静音播放失败（" + ((error && error.name) || "unknown") + "），等下一次用户手势重试");
         bindKeepAliveGesture();
     }finally{
         keepAlivePending = false;
+        if(keepAlivePendingTimer){
+            clearTimeout(keepAlivePendingTimer);
+            keepAlivePendingTimer = null;
+        }
     }
+}
+
+//2.9 掉播看门狗：锁屏 / 循环结束 / 被系统暂停都要能在后台自愈
+//原来只有「回到前台」才检查，后台掉播就整段时间没有声音，页面随即被系统冻结
+function handleKeepAliveStopped(){
+    if(!appSettings.keepAliveEnabled || document.visibilityState === "visible"){
+        return;//前台交给开关与手势那套；关开关时 stopKeepAlive 也会触发 pause，这里不接
+    }
+    setTimeout(function(){
+        const audio = document.getElementById("keepAliveAudio");
+        if(appSettings.keepAliveEnabled && audio && audio.paused && document.visibilityState !== "visible"){
+            playKeepAlive();
+        }
+    }, 500);
+}
+
+//监听只绑一次：<audio> 是 index.html 里的固定节点，不会重建
+function bindKeepAliveWatchdog(){
+    if(keepAliveWatchdogBound){
+        return;
+    }
+    const audio = document.getElementById("keepAliveAudio");
+    if(!audio){
+        return;
+    }
+    keepAliveWatchdogBound = true;
+    audio.addEventListener("pause", handleKeepAliveStopped);
+    audio.addEventListener("ended", handleKeepAliveStopped);
 }
 
 //停止：pause + 清 src + revokeObjectURL，不留下泄漏的 URL 与解码数据
@@ -142,7 +217,9 @@ function renderKeepAliveSwitch(){
 //按当前设置让音频跟上：开就播、关就停（启动、点开关、导入备份后都走这里）
 function applyKeepAliveState(){
     renderKeepAliveSwitch();
+    bindKeepAliveWatchdog();
     if(appSettings.keepAliveEnabled){
+        prepareKeepAliveSource();//2.9 先把数据备好：手势到来时 play() 才能同步发出
         playKeepAlive();
     }else{
         stopKeepAlive();
@@ -173,3 +250,6 @@ document.addEventListener("visibilitychange", function(){
         playKeepAlive();
     }
 });
+
+//2.9 掉播看门狗在模块加载时就绑上：后台暂停不会等我们有机会再 bind
+bindKeepAliveWatchdog();

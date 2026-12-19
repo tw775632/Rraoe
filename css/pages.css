@@ -294,7 +294,6 @@
             #batchMoveBtn,
             #exportWordsBtn,
             #importWordsBtn,
-            #exportConfirmBtn,
             #emojiBtn,
             #recordBtn,
             .stepper button,
@@ -1161,7 +1160,7 @@
                 right: 3px;
                 font-size: 10px;
                 line-height: 1;
-                color: var(--tarot-border);
+                color: var(--tarot-accent);
                 pointer-events: none;
             }
 
@@ -1229,7 +1228,7 @@
                 resize: none;
             }
 
-            /* 2.53 塔罗消息：卡片形态，不再套气泡 */
+            /* 2.53 塔罗消息：中性卡片，不再套气泡（2026-12-19 去紫底 / 紫边，紫色只留 badge） */
             #messages .msgTarot {
                 flex: 0 0 auto;
                 position: relative;
@@ -1241,9 +1240,10 @@
                 background: var(--tarot-bg);
                 border: 1px solid var(--tarot-border);
                 border-radius: var(--tarot-radius);
+                box-shadow: var(--tarot-shadow);
                 box-sizing: border-box;
                 overflow: hidden;
-                padding: 4px;
+                padding: 8px 6px;
             }
 
             #messages .msgTarotInner {
@@ -1253,7 +1253,7 @@
                 flex-direction: column;
                 align-items: center;
                 justify-content: center;
-                gap: 2px;
+                gap: 8px;
                 text-align: center;
             }
 
@@ -1262,16 +1262,30 @@
                 /* 逆位：整卡内容倒置，容器占位不变 */
             }
 
-            #messages .msgTarotName {
-                font-size: 12px;
-                line-height: 1.2;
-                color: #4c1d95;
-                overflow-wrap: anywhere;
+            /* 卡内唯一保留紫色的语义标记：galaxy 圆 badge */
+            #messages .msgTarotBadge {
+                width: var(--tarot-badge-size);
+                height: var(--tarot-badge-size);
+                flex-shrink: 0;
+                border-radius: 50%;
+                background: var(--tarot-accent-bg);
+                color: var(--tarot-accent);
+                display: grid;
+                place-items: center;
             }
 
-            #messages .msgTarotPosition {
-                font-size: 10px;
-                color: #7c3aed;
+            #messages .msgTarotBadge svg {
+                width: 16px;
+                height: 16px;
+                stroke-width: 1.8;
+            }
+
+            #messages .msgTarotName {
+                font-size: var(--font-13);
+                font-weight: 600;
+                line-height: 1.35;
+                color: var(--text-strong);
+                overflow-wrap: anywhere;
             }
 
             .inputMiniBtn {
@@ -1725,15 +1739,10 @@
             }
 
             #callStartModal .modalRow button {
-                width: 100%;
-                min-height: 44px;
-                padding: 0 12px;
-                border: 1px solid var(--ui-border);
+
                 border-radius: 8px;
                 background: #fff;
-                font-family: inherit;
-                font-size: 15px;
-                color: #333;
+                font-family: inherit;
                 cursor: pointer;
             }
 
@@ -1985,7 +1994,6 @@
                 flex: 0 0 auto;
                 min-width: 0;
                 padding: 8px 10px;
-                font-size: 13px;
                 white-space: nowrap;
             }
 
@@ -2657,27 +2665,17 @@
 
             .fragmentsDialogFoot {
                 display: flex;
-                justify-content: flex-end;
                 gap: 8px;
                 margin-top: 12px;
             }
 
-            .fragmentsDialogFoot button {
-                min-width: 64px;
-                min-height: 36px;
-                padding: 0 12px;
-                border: 1px solid var(--ui-border);
+            .fragmentsDialogFoot button {
                 border-radius: 8px;
                 background: #fff;
-                font-size: 14px;
-                color: #333;
+                font-size: 14px;
                 cursor: pointer;
             }
-
-            #fragmentsCancelBtn {
-                border-color: var(--icon-red);
-                color: var(--icon-red);
-            }
+
 
             #fragmentsImgplaceholder {
                 display: flex;

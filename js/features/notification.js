@@ -103,14 +103,17 @@ function notificationChatTitle(){
 //真正发一条通知：只有「页面在后台」「权限已授予」「SW 就绪」三个条件都满足才发
 async function postNotification(typeKey, tag, extra){
     if(document.visibilityState !== "hidden"){
+        console.info("[通知] 未发送：页面在前台（visibilityState=" + document.visibilityState + "）");
         return false;//在前台不用系统通知，页面自己会显示
     }
     if(notificationStatus() !== "granted"){
+        console.info("[通知] 未发送：权限状态为 " + notificationStatus() + "（需要 granted）");
         return false;
     }
     const registration = await registerNotificationSW();
     const worker = registration && (registration.active || navigator.serviceWorker.controller);
     if(!worker){
+        console.info("[通知] 未发送：Service Worker 未就绪（swRegisterState=" + swRegisterState + "）");
         return false;
     }
     const type = NOTIFICATION_TYPES[typeKey];
@@ -140,14 +143,51 @@ function nextPeerBatchId(){
     return "peer-batch-" + Date.now() + "-" + peerBatchSeq;
 }
 
+//2.9 补发窗口：只在「刚落地就又锁屏」这种分不清看没看见的情况下补一次，
+//读过很久的批次不再翻旧账，避免重复打扰
+const PEER_NOTIFY_RETRY_MS = 15 * 1000;
+let pendingNotifyBatch = null;//{ batch, at }：没发送成功的批次，只留最近一批
+
 //一批只通知一次：由 runReplyBatch 在这一批第一条落地时调用
-function notifyPeerBatchOnce(batch){
-    if(!batch || batch.notified){
+//2.9 真的发出去了才写 notified：在前台被吞掉的批次不再一次性判死，切后台还能补发
+async function notifyPeerBatchOnce(batch){
+    if(!batch || batch.notified || batch.notifying){
+        return;//已通知过 / 正在通知中：同一批不会发第二次
+    }
+    batch.notifying = true;//2.9 异步期间挡住重入（补发与首次发送可能挨着到）
+    let sent = false;
+    try{
+        sent = await postNotification("peerMessage", batch.id);
+    }catch(error){
+        console.info("[通知] 发送异常：", error);//通知失败不致命，记一条就够
+        sent = false;
+    }finally{
+        batch.notifying = false;
+    }
+    if(sent){
+        batch.notified = true;
+        if(pendingNotifyBatch && pendingNotifyBatch.batch === batch){
+            pendingNotifyBatch = null;
+        }
         return;
     }
-    batch.notified = true;//先立标记，后面同一批再进来也不会发第二次
-    postNotification("peerMessage", batch.id);
+    pendingNotifyBatch = { batch:batch, at:Date.now() };//留着，等切到后台补发
 }
+
+//切到后台：补发那批「落地时还在前台」的通知；超过窗口就作废（用户当时就在看，不再打扰）
+function retryPendingNotifyOnHidden(){
+    if(document.visibilityState !== "hidden" || !pendingNotifyBatch){
+        return;
+    }
+    const item = pendingNotifyBatch;
+    pendingNotifyBatch = null;//先清空，补发失败时 notifyPeerBatchOnce 会重新登记
+    if(Date.now() - item.at > PEER_NOTIFY_RETRY_MS){
+        console.info("[通知] 跳过补发：这批消息落地已超过 " + Math.round(PEER_NOTIFY_RETRY_MS / 1000) + " 秒");
+        return;
+    }
+    notifyPeerBatchOnce(item.batch);
+}
+document.addEventListener("visibilitychange", retryPendingNotifyOnHidden);
 
 //系统页「消息通知」行：右侧状态文字按环境与权限实时刷新
 function renderNotificationRow(){

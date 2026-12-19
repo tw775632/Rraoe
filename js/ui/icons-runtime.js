@@ -8,7 +8,7 @@ function hydrateIcons(root){
     });
 }
 //图标自检：只写控制台，不弹窗、不改界面，生产环境也保留，方便自查
-const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","searchToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","exportConfirmBtn","emojiBtn","recordBtn","chatHistoryEntryBtn","chatHistoryBackBtn","chatHistoryMonthBtn","quoteCancelBtn","mailboxBackBtn","letterSendBtn","letterWriteCloseBtn","letterReadCloseBtn","letterReplyBtn","backupReminderCloseBtn","exportLiteBtn"];
+const ICON_BUTTON_IDS = ["backHomeBtn","chatMoreBtn","composerPlusBtn","chatDetailBackBtn","newGroupBtn","newCardBtn","selectToggleBtn","searchToggleBtn","groupPanelBtn","batchMoveBtn","exportWordsBtn","importWordsBtn","exportBtn","importBtn","emojiBtn","recordBtn","chatHistoryEntryBtn","chatHistoryBackBtn","chatHistoryMonthBtn","quoteCancelBtn","mailboxBackBtn","letterSendBtn","letterWriteCloseBtn","letterReadCloseBtn","letterReplyBtn","backupReminderCloseBtn","exportLiteBtn"];
 let iconCheckPassed = false;//自检通过只播报一次，后面各重绘点静默通过
 //把图标所在的按钮描述成 #id 或 button.class，方便定位
 function iconHost(el){

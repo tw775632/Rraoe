@@ -130,11 +130,20 @@
     --quote-x-bg: rgba(255, 255, 255, 0.55);
     --quote-x-color: var(--text-muted);
 
-    /* -- 2.53 塔罗卡（功能语义色，本轮不纳入） -- */
-    --tarot-bg: #f4ecff;
-    --tarot-border: #a78bfa;
+    /* -- 2.53 塔罗卡（2026-12-19：卡面改中性表面，紫色只留在 badge / 注释心形） -- */
+    --tarot-bg: var(--surface);
+    /* 卡面白底不透明：用户自选背景图时文字仍可读 */
+    --tarot-border: var(--color-border);
+    /* 极淡中性描边，替代原紫色描边 */
     --tarot-radius: var(--radius-sm);
+    --tarot-shadow: 0 2px 10px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.04);
     --tarot-aspect: 9 / 16;
+    --tarot-accent: #7c3aed;
+    /* 紫色前景：badge 里的 galaxy 图标与注释心形 */
+    --tarot-accent-bg: rgba(124, 58, 237, 0.12);
+    /* badge 淡紫底：紫色 12% 不透明度 */
+    --tarot-badge-size: 34px;
+    /* 卡宽 90 后按规格回 34：牌名 4 字仍单行、不截断 */
 
     /* -- 2.53-A 主页面桌面网格 -- */
     --home-side: 16px;

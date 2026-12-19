@@ -1,264 +1,281 @@
 //消息渲染：微信式气泡 + 塔罗卡；peer 注释通过长按操作
-function renderMessages() {
-    messages.innerHTML = "";
-    let lastWho = null;      //上一条的发送者
-    let lastDayKey = "";     //上一条所在日期
-    let lastMinuteKey = "";  //上一条的“日期+时:分”
-    messagesData.forEach(function (msg) {
-        if (msg.type === "callToast") {
-            //2.851 通话结果提示胶囊：居中、不带头像、无时间戳、不参与左右对齐
-            const toastItem = document.createElement("div");
-            toastItem.className = "msgItem";
-            const capsule = document.createElement("div");
-            capsule.className = "msgCallToast";
-            capsule.textContent = msg.text || "";
-            toastItem.appendChild(capsule);
-            messages.appendChild(toastItem);
-            return;//不接长按、不触发 peer 回复、不改上一条的发送者 / 时间标记
-        }
-        const isUser = msg.who === "user";
-        const msgDate = parseMsgTime(msg.time);
-        const dayKey = msgDate ? msgDayKey(msgDate) : "";
-        const showDay = !!msgDate && dayKey !== lastDayKey;//首条与跨天首条都显示日期
-        const clock = msgDate ? formatMsgClock(msgDate) : "";
-        const minuteKey = msgDate ? dayKey + " " + clock : "";
-        //同分钟只标第一条；换发送者重新标；跨天时也标
-        const showTime = !!msgDate && (showDay || lastWho !== msg.who || minuteKey !== lastMinuteKey);
+//2.9 渲染状态：上一条的发送者 / 日期键 / 分钟键（日期分隔与时间戳的判断依据）
+function createMsgRenderState() {
+    return { lastWho: null, lastDayKey: "", lastMinuteKey: "" };
+}
 
-        const item = document.createElement("div");
-        item.className = "msgItem " + (isUser ? "msgItemUser" : "msgItemPeer");
-        if (showDay) {
-            const dayLine = document.createElement("div");
-            dayLine.className = "msgDay";
-            dayLine.textContent = formatMsgDay(msgDate);
-            item.appendChild(dayLine);
-        }
-        if (showTime && msg.type !== "question") {//2.751 提问卡片不显示时间戳
-            const timeLine = document.createElement("div");
-            timeLine.className = "msgTime";
-            timeLine.textContent = clock;
-            item.appendChild(timeLine);
-        }
-        lastWho = msg.who;//换人判断按原始发送者
-        if (msgDate) {
-            item.dataset.date = dayKey;//2.553 日历跳转按日期定位到这条
-            lastDayKey = dayKey;
-            lastMinuteKey = minuteKey;
+//2.9 单条消息构建：原 renderMessages 的循环体原样搬进来，全量重绘与增量追加共用这一份
+//state 是「上一条」的状态；返回这条落地后的状态，同时把状态记到节点 dataset 上供增量追加回读
+function buildMsgItem(msg, state) {
+    const prev = state || createMsgRenderState();
+    let lastWho = prev.lastWho;              //上一条的发送者
+    let lastDayKey = prev.lastDayKey;        //上一条所在日期
+    let lastMinuteKey = prev.lastMinuteKey;  //上一条的“日期+时:分”
+    if (msg.type === "callToast") {
+        //2.851 通话结果提示胶囊：居中、不带头像、无时间戳、不参与左右对齐
+        const toastItem = document.createElement("div");
+        toastItem.className = "msgItem";
+        const capsule = document.createElement("div");
+        capsule.className = "msgCallToast";
+        capsule.textContent = msg.text || "";
+        toastItem.appendChild(capsule);
+        //2.9 胶囊只建节点、不改状态，append 交给调用方
+        return { el: toastItem, lastWho: lastWho, lastDayKey: lastDayKey, lastMinuteKey: lastMinuteKey };//不接长按、不触发 peer 回复、不改上一条的发送者 / 时间标记
+    }
+    const isUser = msg.who === "user";
+    const msgDate = parseMsgTime(msg.time);
+    const dayKey = msgDate ? msgDayKey(msgDate) : "";
+    const showDay = !!msgDate && dayKey !== lastDayKey;//首条与跨天首条都显示日期
+    const clock = msgDate ? formatMsgClock(msgDate) : "";
+    const minuteKey = msgDate ? dayKey + " " + clock : "";
+    //同分钟只标第一条；换发送者重新标；跨天时也标
+    const showTime = !!msgDate && (showDay || lastWho !== msg.who || minuteKey !== lastMinuteKey);
+
+    const item = document.createElement("div");
+    item.className = "msgItem " + (isUser ? "msgItemUser" : "msgItemPeer");
+    if (showDay) {
+        const dayLine = document.createElement("div");
+        dayLine.className = "msgDay";
+        dayLine.textContent = formatMsgDay(msgDate);
+        item.appendChild(dayLine);
+    }
+    if (showTime && msg.type !== "question") {//2.751 提问卡片不显示时间戳
+        const timeLine = document.createElement("div");
+        timeLine.className = "msgTime";
+        timeLine.textContent = clock;
+        item.appendChild(timeLine);
+    }
+    lastWho = msg.who;//换人判断按原始发送者
+    if (msgDate) {
+        item.dataset.date = dayKey;//2.553 日历跳转按日期定位到这条
+        lastDayKey = dayKey;
+        lastMinuteKey = minuteKey;
+    } else {
+        lastMinuteKey = "";//缺时间的消息之后，下一条有时间的重新标
+    }
+
+    const row = document.createElement("div");
+    row.className = "msgRow " + (isUser ? "msgRowUser" : "msgRowPeer");
+
+    const avatar = document.createElement("div");
+    avatar.className = "msgAvatar " + (isUser ? "msgAvatarUser" : "msgAvatarPeer");
+    applyAvatarImage(avatar, msg.who);//有头像铺图片，没有仍是灰方块
+
+    const stack = document.createElement("div");
+    stack.className = "msgStack " + (isUser ? "msgStackUser" : "msgStackPeer");
+    //气泡/卡片与下方元素（原消息、注释气泡）纵向排列，宽度上限沿用统一的变量
+    stack.style.display = "flex";
+    stack.style.flexDirection = "column";
+    stack.style.maxWidth = getComputedStyle(document.documentElement).getPropertyValue("--msg-max-width").trim() || "70%";
+    if (msg.type === "image") {
+        //2.5821 图片比文字窄一档：上限换成气泡最大宽度的 3/4；图本身更窄时仍按原图宽，不放大
+        stack.style.maxWidth = getComputedStyle(document.documentElement).getPropertyValue("--msg-image-max-width").trim() || "50%";
+    }
+    if (msg.type === "fragment") {
+        //2.65 碎片卡片按 --msg-max-width 的一半算宽度：先给 msgStack 一个确定的宽度
+        stack.style.width = "100%";
+    }
+    stack.style.minWidth = "0";
+    stack.style.alignItems = isUser ? "flex-end" : "flex-start";
+
+    const hasNote = !!msg.note;
+    const noteVisible = hasNote && !msg.noteHidden;
+    let contentEl;
+    let imageTapSrc = "";//2.582 取到图才记下来，占位图保持空串
+
+    if (msg.type === "image" || msg.type === "sticker") {
+        //2.64 聊天图片走 images 仓库（imageId），表情包仍走 media（mediaId）
+        const src = msg.type === "image" ? chatImageSrcOf(msg) : mediaSrcOf(msg);
+        if (src) {
+            contentEl = document.createElement("div");
+            contentEl.className = (msg.type === "sticker" ? "msgSticker" : "msgImage") + " " + (isUser ? "msgMediaUser" : "msgMediaPeer");
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = msg.type === "sticker" ? "表情包" : "图片";
+            if (msg.type === "image" && msg.width) {
+                //2.581 按原比例显示：宽度取记录的像素宽，超过气泡最大宽度由 CSS max-width 收住
+                img.style.width = msg.width + "px";
+                img.style.height = "auto";
+            }
+            contentEl.appendChild(img);
+            if (msg.type === "image") {
+                imageTapSrc = src;//2.582 轻点开大图用这张
+            }
         } else {
-            lastMinuteKey = "";//缺时间的消息之后，下一条有时间的重新标
+            //媒体不在本机（例如导入了轻量化备份）：给个占位提示，不报错
+            contentEl = document.createElement("div");
+            contentEl.className = "msgBubble " + (isUser ? "msgBubbleUser" : "msgBubblePeer") + " msgMediaMissing";
+            contentEl.textContent = "这张" + (msg.type === "sticker" ? "表情包" : "图片") + "不在本机（轻量化备份不含媒体）";
         }
+        stack.appendChild(contentEl);
+    } else if (msg.type === "tarotCard") {
+        //塔罗：卡片形态；尺寸固定 90×160（9:16），不随消息区行高变化
+        contentEl = document.createElement("div");
+        contentEl.className = "msgTarot";
+        contentEl.style.width = "90px";
+        contentEl.style.height = "160px";
 
-        const row = document.createElement("div");
-        row.className = "msgRow " + (isUser ? "msgRowUser" : "msgRowPeer");
+        const inner = document.createElement("div");
+        inner.className = "msgTarotInner" + (msg.position === "逆位" ? " reversed" : "");
+        const badge = document.createElement("div");//卡内紫色语义标记，图标由 hydrateIcons 填充
+        badge.className = "msgTarotBadge";
+        badge.setAttribute("data-icon", "galaxy");
+        inner.appendChild(badge);
+        const nameLine = document.createElement("div");
+        nameLine.className = "msgTarotName";
+        nameLine.textContent = msg.cardName;
+        inner.appendChild(nameLine);
+        contentEl.appendChild(inner);
 
-        const avatar = document.createElement("div");
-        avatar.className = "msgAvatar " + (isUser ? "msgAvatarUser" : "msgAvatarPeer");
-        applyAvatarImage(avatar, msg.who);//有头像铺图片，没有仍是灰方块
-
-        const stack = document.createElement("div");
-        stack.className = "msgStack " + (isUser ? "msgStackUser" : "msgStackPeer");
-        //气泡/卡片与下方元素（原消息、注释气泡）纵向排列，宽度上限沿用统一的变量
-        stack.style.display = "flex";
-        stack.style.flexDirection = "column";
-        stack.style.maxWidth = getComputedStyle(document.documentElement).getPropertyValue("--msg-max-width").trim() || "70%";
-        if (msg.type === "image") {
-            //2.5821 图片比文字窄一档：上限换成气泡最大宽度的 3/4；图本身更窄时仍按原图宽，不放大
-            stack.style.maxWidth = getComputedStyle(document.documentElement).getPropertyValue("--msg-image-max-width").trim() || "50%";
+        if (hasNote) {//有注释：右上角紫色心形，卡片不显示注释正文
+            const heart = document.createElement("div");
+            heart.className = "msgTarotHeart";
+            heart.textContent = "♥";
+            contentEl.appendChild(heart);
         }
-        if (msg.type === "fragment") {
-            //2.65 碎片卡片按 --msg-max-width 的一半算宽度：先给 msgStack 一个确定的宽度
-            stack.style.width = "100%";
+        stack.appendChild(contentEl);
+
+        if (noteVisible) {//有注释且未隐藏：气泡默认显示，临时展开状态不再决定可见性
+            const noteBubble = document.createElement("div");
+            noteBubble.className = "msgNoteBubble";
+            noteBubble.textContent = msg.note;
+            noteBubble.style.display = "";
+            expandedNoteEl = noteBubble;
+            if (!isUser) {
+                bindNoteLongPress(noteBubble, msg);
+            }
+            stack.appendChild(noteBubble);
         }
-        stack.style.minWidth = "0";
-        stack.style.alignItems = isUser ? "flex-end" : "flex-start";
-
-        const hasNote = !!msg.note;
-        const noteVisible = hasNote && !msg.noteHidden;
-        let contentEl;
-        let imageTapSrc = "";//2.582 取到图才记下来，占位图保持空串
-
-        if (msg.type === "image" || msg.type === "sticker") {
-            //2.64 聊天图片走 images 仓库（imageId），表情包仍走 media（mediaId）
-            const src = msg.type === "image" ? chatImageSrcOf(msg) : mediaSrcOf(msg);
+    } else if (msg.type === "fragment") {
+        //2.65 占位只带 fragmentId，内容按 id 去 fragments 里查
+        //2.851 兼容：早期占位把内容直接内嵌在消息里（没有 fragmentId），这种按内嵌内容渲染，
+        //查得到就用碎片库，查不到且消息自带 text 才降级「找不到」（不改用户已有数据）
+        const fragment = findFragmentById(msg.fragmentId) || (msg.text ? {
+            id: msg.fragmentId || "",
+            text: msg.text,
+            tag: msg.tag || "",
+            imageId: msg.imageId || "",
+        } : null);
+        contentEl = document.createElement("div");
+        contentEl.className = "msgFragmentCard";
+        if (!fragment) {
+            //查不到内容（老数据没 id / 只导入了 messages）：退化成灰色提示块
+            contentEl.classList.add("msgFragmentMissing");
+            contentEl.textContent = "[这块时光碎片已经找不到了]";
+        } else {
+            const imageBox = document.createElement("div");
+            imageBox.className = "msgFragmentImage";
+            const src = fragment.imageId ? (chatImageMap[fragment.imageId] || "") : "";
             if (src) {
-                contentEl = document.createElement("div");
-                contentEl.className = (msg.type === "sticker" ? "msgSticker" : "msgImage") + " " + (isUser ? "msgMediaUser" : "msgMediaPeer");
                 const img = document.createElement("img");
                 img.src = src;
-                img.alt = msg.type === "sticker" ? "表情包" : "图片";
-                if (msg.type === "image" && msg.width) {
-                    //2.581 按原比例显示：宽度取记录的像素宽，超过气泡最大宽度由 CSS max-width 收住
-                    img.style.width = msg.width + "px";
-                    img.style.height = "auto";
-                }
-                contentEl.appendChild(img);
-                if (msg.type === "image") {
-                    imageTapSrc = src;//2.582 轻点开大图用这张
-                }
+                img.alt = "碎片图片";
+                imageBox.appendChild(img);
             } else {
-                //媒体不在本机（例如导入了轻量化备份）：给个占位提示，不报错
-                contentEl = document.createElement("div");
-                contentEl.className = "msgBubble " + (isUser ? "msgBubbleUser" : "msgBubblePeer") + " msgMediaMissing";
-                contentEl.textContent = "这张" + (msg.type === "sticker" ? "表情包" : "图片") + "不在本机（轻量化备份不含媒体）";
+                imageBox.classList.add("empty");
             }
-            stack.appendChild(contentEl);
-        } else if (msg.type === "tarotCard") {
-            //塔罗：卡片形态；高度按消息区行高×4 推算，宽度由 9:16 推出
-            contentEl = document.createElement("div");
-            contentEl.className = "msgTarot";
-            const msgStyle = getComputedStyle(messages);
-            const msgLineHeight = parseFloat(msgStyle.lineHeight) || (parseFloat(msgStyle.fontSize) || 15) * 1.4;
-            const cardHeight = msgLineHeight * 6;
-            contentEl.style.height = cardHeight + "px";
-            contentEl.style.width = (cardHeight * 9 / 16) + "px";
+            contentEl.appendChild(imageBox);
 
-            const inner = document.createElement("div");
-            inner.className = "msgTarotInner" + (msg.position === "逆位" ? " reversed" : "");
-            const nameLine = document.createElement("div");
-            nameLine.className = "msgTarotName";
-            nameLine.textContent = msg.cardName;
-            inner.appendChild(nameLine);
-            const posLine = document.createElement("div");
-            posLine.className = "msgTarotPosition";
-            posLine.textContent = msg.position;
-            inner.appendChild(posLine);
-            contentEl.appendChild(inner);
+            const fragText = document.createElement("div");
+            fragText.className = "msgFragmentText";
+            fragText.textContent = fragment.text || "";
+            contentEl.appendChild(fragText);
 
-            if (hasNote) {//有注释：右上角紫色心形，卡片不显示注释正文
-                const heart = document.createElement("div");
-                heart.className = "msgTarotHeart";
-                heart.textContent = "♥";
-                contentEl.appendChild(heart);
-            }
-            stack.appendChild(contentEl);
+            //2.70 peer 回复区：后 3 行显示这块碎片收到的回复（三个空格连接）
+            const fragPeer = document.createElement("div");
+            fragPeer.className = "msgFragmentPeer";
+            fragPeer.textContent = fragmentPeerDisplayText(fragment.id);
+            contentEl.appendChild(fragPeer);
 
-            if (noteVisible) {//有注释且未隐藏：气泡默认显示，临时展开状态不再决定可见性
-                const noteBubble = document.createElement("div");
-                noteBubble.className = "msgNoteBubble";
-                noteBubble.textContent = msg.note;
-                noteBubble.style.display = "";
-                expandedNoteEl = noteBubble;
-                if (!isUser) {
-                    bindNoteLongPress(noteBubble, msg);
-                }
-                stack.appendChild(noteBubble);
-            }
-        } else if (msg.type === "fragment") {
-            //2.65 占位只带 fragmentId，内容按 id 去 fragments 里查
-            //2.851 兼容：早期占位把内容直接内嵌在消息里（没有 fragmentId），这种按内嵌内容渲染，
-            //查得到就用碎片库，查不到且消息自带 text 才降级「找不到」（不改用户已有数据）
-            const fragment = findFragmentById(msg.fragmentId) || (msg.text ? {
-                id: msg.fragmentId || "",
-                text: msg.text,
-                tag: msg.tag || "",
-                imageId: msg.imageId || "",
-            } : null);
-            contentEl = document.createElement("div");
-            contentEl.className = "msgFragmentCard";
-            if (!fragment) {
-                //查不到内容（老数据没 id / 只导入了 messages）：退化成灰色提示块
-                contentEl.classList.add("msgFragmentMissing");
-                contentEl.textContent = "[这块时光碎片已经找不到了]";
-            } else {
-                const imageBox = document.createElement("div");
-                imageBox.className = "msgFragmentImage";
-                const src = fragment.imageId ? (chatImageMap[fragment.imageId] || "") : "";
-                if (src) {
-                    const img = document.createElement("img");
-                    img.src = src;
-                    img.alt = "碎片图片";
-                    imageBox.appendChild(img);
-                } else {
-                    imageBox.classList.add("empty");
-                }
-                contentEl.appendChild(imageBox);
-
-                const fragText = document.createElement("div");
-                fragText.className = "msgFragmentText";
-                fragText.textContent = fragment.text || "";
-                contentEl.appendChild(fragText);
-
-                //2.70 peer 回复区：后 3 行显示这块碎片收到的回复（三个空格连接）
-                const fragPeer = document.createElement("div");
-                fragPeer.className = "msgFragmentPeer";
-                fragPeer.textContent = fragmentPeerDisplayText(fragment.id);
-                contentEl.appendChild(fragPeer);
-
-                const fragTag = document.createElement("div");
-                fragTag.className = "msgFragmentTag";
-                fragTag.textContent = fragment.tag || "#未分类";
-                contentEl.appendChild(fragTag);
-            }
-            stack.appendChild(contentEl);
-            if (fragment) {
-                bindFragmentTap(contentEl, fragment.id);//2.68 轻点打开放大详情页
-            }
-        } else if (msg.type === "fragmentGone") {
-            //2.65 墓碑：居中灰字，不带头像
-            contentEl = document.createElement("div");
-            contentEl.className = "msgFragmentGone";
-            contentEl.textContent = msg.text || "[这次曾经是一块时光碎片]";
-        } else if (msg.type === "question") {
-            //2.75 提问卡片：整条气泡宽、固定 6 行，问题一行，下方是状态 / 结果
-            contentEl = document.createElement("div");
-            contentEl.className = "msgQuestionCard";
-
-            const questionText = document.createElement("div");
-            questionText.className = "msgQuestionText";
-            questionText.textContent = msg.questionText || "";
-            contentEl.appendChild(questionText);
-
-            const questionBody = buildQuestionStatusBody(msg);//2.76 与「查找问题卡片」页共用
-            contentEl.appendChild(questionBody);
-            stack.appendChild(contentEl);
-        } else {
-            contentEl = document.createElement("div");
-            contentEl.className = "msgBubble " + (isUser ? "msgBubbleUser" : "msgBubblePeer");
-            contentEl.style.maxWidth = "100%";//宽度由外层 msgStack 统一限制
-            const textLine = document.createElement("div");
-            textLine.textContent = noteVisible ? msg.note : msg.text;
-            contentEl.appendChild(textLine);
-            if (noteVisible) {
-                const original = document.createElement("div");
-                original.className = "msgOriginal";
-                original.textContent = msg.text;
-                stack.appendChild(original);
-            }
-            stack.appendChild(contentEl);
+            const fragTag = document.createElement("div");
+            fragTag.className = "msgFragmentTag";
+            fragTag.textContent = fragment.tag || "#未分类";
+            contentEl.appendChild(fragTag);
         }
+        stack.appendChild(contentEl);
+        if (fragment) {
+            bindFragmentTap(contentEl, fragment.id);//2.68 轻点打开放大详情页
+        }
+    } else if (msg.type === "fragmentGone") {
+        //2.65 墓碑：居中灰字，不带头像
+        contentEl = document.createElement("div");
+        contentEl.className = "msgFragmentGone";
+        contentEl.textContent = msg.text || "[这次曾经是一块时光碎片]";
+    } else if (msg.type === "question") {
+        //2.75 提问卡片：整条气泡宽、固定 6 行，问题一行，下方是状态 / 结果
+        contentEl = document.createElement("div");
+        contentEl.className = "msgQuestionCard";
 
-        //碎片卡片、墓碑与提问卡片：不接长按，不出任何编辑栏
-        if (msg.type === "fragment" || msg.type === "fragmentGone" || msg.type === "question") {
-            contentEl.style.touchAction = "pan-y";
-        } else {
-            contentEl.style.touchAction = "pan-x pan-y";
-            const tapPreview = imageTapSrc
-                ? function () { openChatImagePreview(imageTapSrc); }
-                : null;
-            bindNoteLongPress(contentEl, msg, tapPreview);
-        }
+        const questionText = document.createElement("div");
+        questionText.className = "msgQuestionText";
+        questionText.textContent = msg.questionText || "";
+        contentEl.appendChild(questionText);
 
-        if (msg.type === "fragmentGone") {
-            item.appendChild(contentEl);//墓碑：不带头像、居中
-        } else if (msg.type === "question") {
-            item.appendChild(contentEl);//2.751 提问卡片：不带头像、不套 row，靠 CSS 居中
-        } else if (isUser) {
-            row.appendChild(stack);
-            row.appendChild(avatar);
-            item.appendChild(row);
-        } else {
-            row.appendChild(avatar);
-            row.appendChild(stack);
-            item.appendChild(row);
+        const questionBody = buildQuestionStatusBody(msg);//2.76 与「查找问题卡片」页共用
+        contentEl.appendChild(questionBody);
+        stack.appendChild(contentEl);
+    } else {
+        contentEl = document.createElement("div");
+        contentEl.className = "msgBubble " + (isUser ? "msgBubbleUser" : "msgBubblePeer");
+        contentEl.style.maxWidth = "100%";//宽度由外层 msgStack 统一限制
+        const textLine = document.createElement("div");
+        textLine.textContent = noteVisible ? msg.note : msg.text;
+        contentEl.appendChild(textLine);
+        if (noteVisible) {
+            const original = document.createElement("div");
+            original.className = "msgOriginal";
+            original.textContent = msg.text;
+            stack.appendChild(original);
         }
-        if (msg.quote) {//2.61 引用框移到气泡/塔罗卡下方（行内顺序：灰字 → 气泡 → 引用框），user / peer 通用
-            const quoteEl = document.createElement("div");
-            quoteEl.className = "msgQuote " + (isUser ? "msgQuoteUser" : "msgQuotePeer");
-            quoteEl.textContent = (msg.quote.name ? msg.quote.name + "：" : "") + (msg.quote.text || "");//昵称与内容同字号同色
-            item.appendChild(quoteEl);
-            item.classList.add("msgItemQuoted");//行下边距归零，间距由引用框 margin-top 控制
-        }
-        messages.appendChild(item);
+        stack.appendChild(contentEl);
+    }
+
+    //碎片卡片、墓碑与提问卡片：不接长按，不出任何编辑栏
+    if (msg.type === "fragment" || msg.type === "fragmentGone" || msg.type === "question") {
+        contentEl.style.touchAction = "pan-y";
+    } else {
+        contentEl.style.touchAction = "pan-x pan-y";
+        const tapPreview = imageTapSrc
+            ? function () { openChatImagePreview(imageTapSrc); }
+            : null;
+        bindNoteLongPress(contentEl, msg, tapPreview);
+    }
+
+    if (msg.type === "fragmentGone") {
+        item.appendChild(contentEl);//墓碑：不带头像、居中
+    } else if (msg.type === "question") {
+        item.appendChild(contentEl);//2.751 提问卡片：不带头像、不套 row，靠 CSS 居中
+    } else if (isUser) {
+        row.appendChild(stack);
+        row.appendChild(avatar);
+        item.appendChild(row);
+    } else {
+        row.appendChild(avatar);
+        row.appendChild(stack);
+        item.appendChild(row);
+    }
+    if (msg.quote) {//2.61 引用框移到气泡/塔罗卡下方（行内顺序：灰字 → 气泡 → 引用框），user / peer 通用
+        const quoteEl = document.createElement("div");
+        quoteEl.className = "msgQuote " + (isUser ? "msgQuoteUser" : "msgQuotePeer");
+        quoteEl.textContent = (msg.quote.name ? msg.quote.name + "：" : "") + (msg.quote.text || "");//昵称与内容同字号同色
+        item.appendChild(quoteEl);
+        item.classList.add("msgItemQuoted");//行下边距归零，间距由引用框 margin-top 控制
+    }
+    //2.9 这条落地后的状态记在节点上：增量追加时从最后一条节点回读，判断与全量重绘完全一致
+    item.dataset.lastWho = lastWho === null ? "" : lastWho;
+    item.dataset.lastDay = lastDayKey;
+    item.dataset.lastMinute = lastMinuteKey;
+    return { el: item, lastWho: lastWho, lastDayKey: lastDayKey, lastMinuteKey: lastMinuteKey };
+}
+
+//2.9 全量重绘：清空后逐条重建（启动、导入、跳转日期、删除碎片、改注释、改历史消息等仍走这里）
+function renderMessages() {
+    messages.innerHTML = "";
+    let state = createMsgRenderState();
+    messagesData.forEach(function (msg) {
+        const built = buildMsgItem(msg, state);
+        messages.appendChild(built.el);
+        state = { lastWho: built.lastWho, lastDayKey: built.lastDayKey, lastMinuteKey: built.lastMinuteKey };
     });
     hydrateIcons(messages);//消息重绘后补填动态图标
     checkIcons();//消息重绘后自检一次
@@ -274,6 +291,38 @@ function renderMessages() {
     if(typeof refreshFragmentDetailIfOpen === "function"){
         refreshFragmentDetailIfOpen();//2.70 详情页开着时，注释 / 回复变化跟着刷新
     }
+}
+
+//2.9 从当前 DOM 里读「上一条」的状态：找最后一条带状态的节点（通话胶囊不带状态，往前跳）
+//空列表或只有胶囊时返回初始状态，与全量重绘开头的状态相同
+function readLastMsgRenderState(host){
+    const state = createMsgRenderState();
+    for(let i = host.children.length - 1; i >= 0; i--){
+        const el = host.children[i];
+        if(el.dataset.lastWho === undefined){
+            continue;
+        }
+        state.lastWho = el.dataset.lastWho === "" ? null : el.dataset.lastWho;
+        state.lastDayKey = el.dataset.lastDay || "";
+        state.lastMinuteKey = el.dataset.lastMinute || "";
+        return state;
+    }
+    return state;
+}
+
+//2.9 增量追加一条消息：不重绘整个列表，只建这一条
+//上一条的状态从 DOM 回读，因此日期分隔 / 时间戳 / 左右对齐 / 居中类都与全量重绘逐项一致
+function appendMessage(msg){
+    const host = document.getElementById("messages");
+    const built = buildMsgItem(msg, readLastMsgRenderState(host));
+    host.appendChild(built.el);
+    hydrateIcons(built.el);//只补新节点里的图标
+    const area = document.getElementById("chatArea");
+    area.scrollTop = area.scrollHeight;//和全量重绘一样贴底
+    if(typeof refreshFragmentDetailIfOpen === "function"){
+        refreshFragmentDetailIfOpen();//详情页开着时，碎片回复 / 注释变化跟着刷新
+    }
+    return built.el;
 }
 
 //2.70 某块碎片的 peer 回复文字：按时间顺序、三个空格连接；注释优先（注释被隐藏则用原文）

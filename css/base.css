@@ -83,16 +83,6 @@
                 padding: 6px;
             }
 
-            .iconTextBtn {
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                gap: 6px;
-                min-width: 128px;
-                min-height: 40px;
-                padding: 8px 12px;
-            }
-
             html,
             body {
                 height: 100%;
